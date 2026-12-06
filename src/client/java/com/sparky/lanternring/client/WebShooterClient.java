@@ -181,6 +181,8 @@ public final class WebShooterClient {
 
 	/** What line {@code hand} of {@code player} points at (its last bend), or null. */
 	static Vec3 target(Player player, int hand) {
+		Vec3 grabbed = WebGrabClient.target(player, hand);
+		if (grabbed != null) return grabbed;
 		if (player == Minecraft.getInstance().player) {
 			Entity mob = PULL_LEFT[hand] > 0 && player.level() != null ? player.level().getEntity(PULLED[hand]) : null;
 			if (mob != null) return mob.getBoundingBox().getCenter();
@@ -261,6 +263,8 @@ public final class WebShooterClient {
 		boolean twice = clock - PRESSED[h] <= WebRope.DOUBLE_CLICK;
 		PRESSED[h] = clock;
 		SHOT_AGE[h] = 0;
+		// WEBGRAB's hook (Pass 443): Shift + click is a glob, a click on something loose grabs it.
+		if (WebGrabClient.press(player, h, twice)) return;
 		if (twice) {
 			LivingEntity mob = aimedMob(player);
 			if (mob != null) {
@@ -474,7 +478,7 @@ public final class WebShooterClient {
 	}
 
 	/** Where the first-person fist was last drawn, in the world, or null. */
-	private static Vec3 fistWorld(Minecraft mc, int hand) {
+	static Vec3 fistWorld(Minecraft mc, int hand) {
 		Vector3f at = FIST_VIEW[hand];
 		if (at == null || System.nanoTime() - FIST_AT[hand] > 200_000_000L) return null;
 		Camera camera = mc.gameRenderer.mainCamera();
@@ -547,7 +551,7 @@ public final class WebShooterClient {
 	}
 
 	/** One web line along {@code path}: a main strand thinning from the hand, and two fine strands twisted round it. */
-	private static void line(PoseStack.Pose pose, VertexConsumer buffer, Vec3[] path, Vec3 camera, double time, double thin) {
+	static void line(PoseStack.Pose pose, VertexConsumer buffer, Vec3[] path, Vec3 camera, double time, double thin) {
 		double total = 0;
 		for (int i = 1; i < path.length; i++) total += path[i].distanceTo(path[i - 1]);
 		if (total < 1e-3) return;

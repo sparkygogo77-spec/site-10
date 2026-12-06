@@ -89,6 +89,7 @@ public class LanternRing implements ModInitializer {
 		com.sparky.lanternring.web.WebShooters.register();
 		// Pass 442: Titanfall slide, speed slam, feet-first landings, pin kick, dizzy, body-type reactions.
 		com.sparky.lanternring.slide.SlideSlam.register();
+		com.sparky.lanternring.web.WebGrab.register();
 		Anvils.register();
 		HammerSlams.register();
 		Deluges.register();
