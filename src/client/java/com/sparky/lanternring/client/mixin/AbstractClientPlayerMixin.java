@@ -44,6 +44,14 @@ public abstract class AbstractClientPlayerMixin {
 		if (cir.getReturnValueF() > cap) cir.setReturnValue(cap);
 	}
 
+	/** A web-shooter fling widens the view a little with its speed (WebShooterClient.rush; J: "subtly affect FOV"). */
+	@Inject(method = "getFieldOfViewModifier", at = @At("RETURN"), cancellable = true)
+	private void lanternring$webFlingRush(boolean firstPerson, float effectScale, CallbackInfoReturnable<Float> cir) {
+		if ((Object) this != Minecraft.getInstance().player) return;
+		float rush = com.sparky.lanternring.client.WebShooterClient.rush(1f);
+		if (rush > 0.001f) cir.setReturnValue(cir.getReturnValueF() * (1f + 0.1f * effectScale * rush));
+	}
+
 	/** Your own sonic boom kicks the field of view out a few degrees and lets it spring back (RingShake.fovKick). */
 	@Inject(method = "getFieldOfViewModifier", at = @At("RETURN"), cancellable = true)
 	private void lanternring$sonicBoomKick(boolean firstPerson, float effectScale, CallbackInfoReturnable<Float> cir) {

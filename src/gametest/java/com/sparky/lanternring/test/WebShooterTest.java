@@ -242,15 +242,21 @@ public class WebShooterTest implements FabricClientGameTest {
 			// 10: the stretch slingshot: hold back (S) on a line to a wall 9 high, let go: over the wall, not into it.
 			server.runCommand("kill @e[type=!player]");
 			server.runCommand(String.format("fill %d %d %d %d %d %d stone", x - 12, y, z - 6, x - 12, y + 8, z + 6));
+			// A long flat run west for the landing, 45-100 past the wall.
+			server.runCommand(String.format("forceload add %d %d %d %d", x - 140, z - 16, x - 40, z + 16));
+			server.runCommand(String.format("fill %d %d %d %d %d %d stone", x - 140, y - 1, z - 8, x - 31, y - 1, z + 8));
+			for (int layer = 0; layer < 80; layer += 8) {
+				server.runCommand(String.format("fill %d %d %d %d %d %d air", x - 140, y + layer, z - 8, x - 31, y + layer + 7, z + 8));
+			}
 			teleport(server, x + 0.5, y, z + 0.5);
 			ctx.getInput().lookAt(90f, -25f);
 			ctx.waitTicks(3);
 			int[] fl = {0, 0};
-			double[] sl = {0, -99, 99, 999, 0};
+			double[] sl = {0, -99, 99, 999, 0, 0};
 			ctx.runOnClient(mc -> fl[0] = WebShooterClient.flings);
 			ctx.getInput().holdKey(o2 -> o2.keyDown);
 			ctx.getInput().holdKey(o2 -> o2.keyAttack);
-			for (int t = 0; t < 110; t++) {
+			for (int t = 0; t < 230; t++) {
 				if (t == 50) ctx.getInput().releaseKey(o2 -> o2.keyDown);
 				if (t == 52) ctx.getInput().releaseKey(o2 -> o2.keyAttack);
 				ctx.waitTicks(1);
@@ -261,13 +267,16 @@ public class WebShooterTest implements FabricClientGameTest {
 					sl[2] = Math.min(sl[2], px2);
 					if (px2 < -10.7 && px2 > -12.3) sl[3] = Math.min(sl[3], py2);
 					sl[4] = Math.max(sl[4], px2);
+					sl[5] = Math.max(sl[5], WebShooterClient.rush(1f));
 				});
+				if (t == 70) ctx.takeScreenshot("webshooter_fling_streaks");
 			}
 			ctx.runOnClient(mc -> fl[1] = WebShooterClient.flings - fl[0]);
 			System.out.println("[WebShooterTest] slingshot: tension " + sl[0] + ", pulled back to x " + sl[4] + ", flings " + fl[1] + ", highest " + sl[1]
-					+ ", lowest over the wall " + sl[3] + " (top 9), got to x " + sl[2]);
+					+ ", lowest over the wall " + sl[3] + " (top 9), got to x " + sl[2] + ", rush " + sl[5]);
 			if (fl[1] != 1 || sl[0] < WebRope.STRETCH_MIN) throw new AssertionError("[WebShooterTest] holding back on the line did not stretch and fling");
-			if (sl[2] > -13) throw new AssertionError("[WebShooterTest] the fling did not carry over the wall (got to x " + sl[2] + ")");
+			if (sl[2] > -12 - 50) throw new AssertionError("[WebShooterTest] the fling did not carry 50 past the wall (got to x " + sl[2] + ")");
+			if (sl[5] < 0.3) throw new AssertionError("[WebShooterTest] no rush (streaks, view) while flung: " + sl[5]);
 			if (sl[3] < 9.5) throw new AssertionError("[WebShooterTest] the fling went into the wall instead of over it (" + sl[3] + " at the wall)");
 		}
 	}

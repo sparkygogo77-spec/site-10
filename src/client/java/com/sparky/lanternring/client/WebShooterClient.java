@@ -42,7 +42,8 @@ import org.joml.Vector3f;
  * boost up, more the faster you swing, then none until a new line sticks. Shot steeply down at the ground
  * while in the air: a slam line that drags you down; the server lands the slam (the old safety net is gone).
  * Holding back (S) on one or two lines stretches them (no pull, moving away slower the tighter they get);
- * letting go of S, or the full stretch, flings you over the anchor and the wall it is on.
+ * letting go of S flings you in an arc over the anchor and the wall it is on and 45-100 blocks on, by the
+ * tension; while flung, air streaks and a slightly wider view show the speed.
  * Lines are drawn thin and white from the hand, thinning along their length (J, 28 Nov: "a line that
  * gets thinner along its length, led by the hand").
  */
@@ -72,7 +73,12 @@ public final class WebShooterClient {
 	/** The stretch slingshot: held back on the lines now, how tight (0..1), and flying from a fling (its own air till you land). */
 	private static boolean charging, flung;
 	private static double tension;
+	/** The fling's plan: which way, and its speed sideways and up now, blocks/tick. */
+	private static Vec3 flingDir = Vec3.ZERO;
+	private static double flingSide, flingUp;
 	private static final double[] TIGHT = new double[2];
+	/** The rush of a fling, 0..1, last tick and now (streaks and the view's widening). */
+	private static float rush, prevRush;
 	/** Tests: boosts given, zips arrived, flings, the mode of the last line shot. */
 	public static int boosts, zipsArrived, flings;
 	public static Mode lastMode = Mode.SWING;
@@ -93,6 +99,7 @@ public final class WebShooterClient {
 		LevelRenderEvents.COLLECT_SUBMITS.register(WebShooterClient::render);
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> reset());
 		ClientTickEvents.START_CLIENT_TICK.register(WebShooterClient::countClicks);
+		net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addFirst(com.sparky.lanternring.LanternRing.id("web_streaks"), WebShooterClient::streaks);
 	}
 
 	/** Clicks since last tick, per hand: a click shorter than a tick is never seen as held, so they are counted here. */
@@ -145,6 +152,44 @@ public final class WebShooterClient {
 
 	public static Mode mode(int hand) {
 		return MODE[hand];
+	}
+
+	/** How strong the fling's rush is, 0..1 (the view's widening, streaks, tests). */
+	public static float rush(float partial) {
+		return prevRush + (rush - prevRush) * partial;
+	}
+
+	/**
+	 * Air streaks while flung: fine white dashes running out from the middle of the screen towards its edges,
+	 * fainter and fewer the slower you go, so they show the speed without hiding the view.
+	 */
+	private static void streaks(net.minecraft.client.gui.GuiGraphicsExtractor g, net.minecraft.client.DeltaTracker delta) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.player == null || !mc.options.getCameraType().isFirstPerson()) return;
+		float a = rush(delta.getGameTimeDeltaPartialTick(false));
+		if (a < 0.03f) return;
+		int w = g.guiWidth(), h = g.guiHeight();
+		double cx = w / 2.0, cy = h / 2.0, big = Math.hypot(cx, cy);
+		double time = clock + delta.getGameTimeDeltaPartialTick(false);
+		int n = 10 + Math.round(22 * a);
+		for (int i = 0; i < n; i++) {
+			double h1 = frac(Math.sin(i * 12.9898) * 43758.5453), h2 = frac(Math.sin(i * 78.233) * 12543.31);
+			double angle = i * 2.399963 + h1 * 0.4;
+			double phase = frac(time * (0.07 + 0.05 * h2) * (0.6 + a) + h1);
+			double r0 = (0.42 + 0.55 * phase) * big, len = (0.05 + 0.12 * a) * big;
+			int alpha = (int) Math.round(255 * a * 0.32 * Math.sin(phase * Math.PI));
+			if (alpha < 4) continue;
+			int colour = alpha << 24 | 0xFFFFFF;
+			double c = Math.cos(angle), s = Math.sin(angle);
+			for (double r = r0; r < r0 + len; r += 2) {
+				int x = (int) (cx + c * r), y = (int) (cy + s * r);
+				g.fill(x, y, x + 1, y + 1, colour);
+			}
+		}
+	}
+
+	private static double frac(double v) {
+		return v - Math.floor(v);
 	}
 
 	/** How tight the lines are pulled back, 0..1 (arms, lines, tests). */
@@ -226,6 +271,10 @@ public final class WebShooterClient {
 			if (SHOT_AGE[h] < 99) SHOT_AGE[h]++;
 			if (PULL_LEFT[h] > 0) PULL_LEFT[h]--;
 		}
+		prevRush = rush;
+		double speed = player.getDeltaMovement().length();
+		float want = flung ? (float) Math.max(0, Math.min(1, (speed - 0.6) / 2.4)) : 0f;
+		rush += (want - rush) * (want > rush ? 0.35f : 0.12f);
 		boolean jump = mc.options.keyJump.isDown();
 		boolean jumpPress = jumpClicks > 0 || jump && !wasJump;
 		jumpClicks = 0;
@@ -327,11 +376,14 @@ public final class WebShooterClient {
 		Vec3 moved = player.position().subtract(lastPos);
 		lastPos = player.position();
 		if (flung) {
-			// A fling keeps the line's air sideways (the game's would stop it short of the wall) till you land or shoot again.
-			if (player.onGround() || player.isInWater() || held(0) || held(1) || player.getAbilities().flying) flung = false;
+			// A fling flies its planned arc to the letter (a brief flying moment) till you land, hit something or shoot again;
+			// the game's own air would cut it short (measured: 45 past the wall, not 82).
+			if (player.onGround() || player.horizontalCollision || player.isInWater() || held(0) || held(1) || player.getAbilities().flying) flung = false;
 			else {
-				Vec3 f = player.getDeltaMovement();
-				player.setDeltaMovement(f.x * WebRope.DRAG / 0.91, f.y, f.z * WebRope.DRAG / 0.91);
+				flingSide *= WebRope.DRAG;
+				flingUp = (flingUp - 0.08) * 0.98;
+				player.setDeltaMovement(flingDir.scale(flingSide).add(0, flingUp, 0));
+				player.resetFallDistance();
 			}
 		}
 		if (perch > 0) {
@@ -428,10 +480,7 @@ public final class WebShooterClient {
 			}
 		}
 		player.setDeltaMovement(v);
-		if (charging) {
-			tension = Math.max(TIGHT[0], TIGHT[1]);
-			if (tension >= 0.98) fling(player);
-		}
+		if (charging) tension = Math.max(TIGHT[0], TIGHT[1]);
 	}
 
 	/**
@@ -453,8 +502,9 @@ public final class WebShooterClient {
 		over = over.scale(1.0 / n);
 		Vec3 feet = player.position();
 		Vec3 flat = new Vec3(over.x - feet.x, 0, over.z - feet.z);
-		if (flat.lengthSqr() > 1e-6) over = over.add(flat.normalize().scale(WebRope.FLING_PAST));
 		double clear = Math.max(top, over.y) + WebRope.FLING_CLEAR + WebRope.FLING_EXTRA * tension * (n > 1 ? 1.5 : 1);
+		// Read before the tension is let go below (it was read after, so every fling came down at the least, 45).
+		double past = (WebRope.FLING_FAR_MIN + WebRope.FLING_FAR * tension) * (n > 1 ? 1.25 : 1);
 		for (int h = 0; h < 2; h++) if (MODE[h] == Mode.SWING) drop(h);
 		charging = false;
 		tension = TIGHT[0] = TIGHT[1] = 0;
@@ -462,7 +512,12 @@ public final class WebShooterClient {
 		boostReady = true;
 		// Off the ground at once, or its first tick would lose near half the speed sideways to the ground's friction.
 		player.setOnGround(false);
-		player.setDeltaMovement(WebRope.slingshot(feet, over, clear));
+		Vec3 go = WebRope.slingshot(feet, over, clear, past);
+		Vec3 flatGo = new Vec3(go.x, 0, go.z);
+		flingSide = flatGo.length();
+		flingDir = flingSide < 1e-6 ? Vec3.ZERO : flatGo.scale(1 / flingSide);
+		flingUp = go.y;
+		player.setDeltaMovement(go);
 		player.playSound(SoundEvents.CROSSBOW_SHOOT, 0.8f, 1.3f);
 		flings++;
 	}
