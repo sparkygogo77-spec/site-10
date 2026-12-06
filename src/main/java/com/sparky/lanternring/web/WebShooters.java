@@ -160,6 +160,8 @@ public final class WebShooters {
 
 	/** The slam's mob types (REACTMAP reactions.json, its "slam" rows, BELIEVED first guesses): {damage scale, bounce}. */
 	static double[] slamReaction(LivingEntity e) {
+		// SLIDESLAM's hook: the reactions data file (data/*/reactions/*.json) decides; the table below is the stand-in.
+		if (com.sparky.lanternring.slide.Reactions.files > 0) return com.sparky.lanternring.slide.Reactions.slamRow(e);
 		EntityType<?> t = e.getType();
 		float hp = e.getMaxHealth();
 		double vol = e.getBbWidth() * e.getBbWidth() * e.getBbHeight();
