@@ -23,13 +23,15 @@ public abstract class LocalPlayerMixin {
 	/** The power landing's slide and stop dead (PowerSlide) take the movement keys. */
 	@Inject(method = "modifyInput", at = @At("RETURN"), cancellable = true)
 	private void lanternring$powerSlide(CallbackInfoReturnable<Vec2> cir) {
-		if (PowerSlide.locked() || com.sparky.lanternring.client.CombatInput.locked()) cir.setReturnValue(Vec2.ZERO);
+		if (PowerSlide.locked() || com.sparky.lanternring.client.CombatInput.locked()
+				|| com.sparky.lanternring.client.SlideSlamClient.locked()) cir.setReturnValue(Vec2.ZERO);
 	}
 
 	/** Web-shooters: the clicks and the lines' flight, before the move (WebShooterClient). */
 	@Inject(method = "aiStep", at = @At("HEAD"))
 	private void lanternring$webBefore(CallbackInfo ci) {
 		com.sparky.lanternring.client.WebShooterClient.beforeMove((LocalPlayer) (Object) this);
+		com.sparky.lanternring.client.SlideSlamClient.beforeMove((LocalPlayer) (Object) this);
 	}
 
 	/** Vanilla lands a flying player as soon as they touch the ground; the glide skims over it instead. */
@@ -39,5 +41,7 @@ public abstract class LocalPlayerMixin {
 		if (self.onGround() && (FastFlight.isGliding(self) || FlightMoves.grounded())) self.setOnGround(false);
 		// Web-shooters: the line's air, the slingshot, the corner wraps and the rope's pull, after the game's move.
 		com.sparky.lanternring.client.WebShooterClient.afterMove(self);
+		// Pass 442: the slide, the speed slam and the feet-first landings (SlideSlamClient).
+		com.sparky.lanternring.client.SlideSlamClient.afterMove(self);
 	}
 }
