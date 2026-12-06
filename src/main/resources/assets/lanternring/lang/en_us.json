@@ -895,6 +895,7 @@
 	"lab.lanternring.tab.flight": "Flight",
 	"message.lanternring.super_jump_charge": "Super jump %s%%",
 	"key.lanternring.omega_beams": "Omega beams (hold while aiming)",
+	"key.lanternring.coord_book": "Coordinator book (open / close)",
 	"lab.lanternring.omega_start": "Omega beams: start",
 	"lab.lanternring.omega_start.e1": "Pass 225 · E1 Snap",
 	"lab.lanternring.omega_start.e2": "Pass 225 · E2 Smoulder",
