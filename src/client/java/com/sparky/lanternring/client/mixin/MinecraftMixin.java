@@ -24,6 +24,8 @@ public abstract class MinecraftMixin {
 	private void lanternring$placeLantern(CallbackInfo ci) {
 		Minecraft mc = (Minecraft) (Object) this;
 		if (LanternPlaceInput.consumesUse(mc) || LanternChargeInput.beforeUse(mc)) ci.cancel();
+		// Right click with a web-shooter is its line (WebShooterClient reads the key itself).
+		else if (com.sparky.lanternring.client.WebShooterClient.ownsRightClick(mc)) ci.cancel();
 	}
 
 	/** Left-click picks the Anvil's size, recalls the Deluge, charges from the lantern or picks Lasso mobs, instead of hitting or mining. */
@@ -31,7 +33,8 @@ public abstract class MinecraftMixin {
 	private void lanternring$anvilNoAttack(CallbackInfoReturnable<Boolean> cir) {
 		Minecraft mc = (Minecraft) (Object) this;
 		if (AnvilInput.ownsLeftClick(mc) || DelugeRecallInput.ownsLeftClick(mc) || LanternChargeInput.ownsLeftClick(mc) || LassoFx.picking(mc)
-				|| com.sparky.lanternring.client.CombatInput.ownsLeftClick(mc)) cir.setReturnValue(false);
+				|| com.sparky.lanternring.client.CombatInput.ownsLeftClick(mc)
+				|| com.sparky.lanternring.client.WebShooterClient.ownsLeftClick(mc)) cir.setReturnValue(false);
 	}
 
 	/** The Soul Stone outlines what it sees (ring wearers get the soft aura instead, RingAuraLayer). */
@@ -44,7 +47,8 @@ public abstract class MinecraftMixin {
 	private void lanternring$anvilNoMining(boolean down, CallbackInfo ci) {
 		Minecraft mc = (Minecraft) (Object) this;
 		if (AnvilInput.ownsLeftClick(mc) || DelugeRecallInput.ownsLeftClick(mc) || LanternChargeInput.ownsLeftClick(mc) || LassoFx.picking(mc)
-				|| com.sparky.lanternring.client.CombatInput.ownsLeftClick(mc)) {
+				|| com.sparky.lanternring.client.CombatInput.ownsLeftClick(mc)
+				|| com.sparky.lanternring.client.WebShooterClient.ownsLeftClick(mc)) {
 			if (mc.gameMode != null && mc.gameMode.isDestroying()) mc.gameMode.stopDestroyBlock();
 			ci.cancel();
 		}
