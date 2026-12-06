@@ -21,7 +21,8 @@ import net.minecraft.world.phys.Vec3;
  * Pass 440, the web-shooters (WebRope, WebShooters, WebShooterClient):
  * the rope's length holds while it swings; it wraps a block corner, keeping out from it, and unwraps
  * when the swing comes back; with one shooter left click still attacks a zombie; with two, left click
- * shoots the left line; landing on a web net does no fall damage.
+ * shoots the left line. Pass 441: the line shot last pulls on its own; a double-click zips to a wall and
+ * pulls a mob in an arc; one Space boost per swing; shooting down at the ground in the air slams, hurting a husk.
  */
 public class WebShooterTest implements FabricClientGameTest {
 	@Override
@@ -113,29 +114,138 @@ public class WebShooterTest implements FabricClientGameTest {
 			System.out.println("[WebShooterTest] two shooters: left line held " + left[0] + ", server knows " + left[1] + ", let go " + left[2]);
 			if (!left[0] || !left[1] || !left[2]) throw new AssertionError("[WebShooterTest] two shooters: left click did not shoot and hold the left line");
 
-			// 5: a web net in a hole: fall 20 blocks onto it, no damage.
+			// 5 (Pass 441): the line shot last pulls on its own: left line west, then right line east.
 			server.runCommand(String.format("fill %d %d %d %d %d %d air", x - 6, y, z - 12, x + 6, y + 8, z - 12));
-			float[] health = new float[2];
+			server.runCommand(String.format("fill %d %d %d %d %d %d stone", x - 12, y, z - 6, x - 12, y + 30, z + 6));
+			server.runCommand(String.format("fill %d %d %d %d %d %d stone", x + 12, y, z - 6, x + 12, y + 30, z + 6));
+			teleport(server, x + 0.5, y + 14, z + 0.5);
+			ctx.getInput().lookAt(90f, -15f);
+			ctx.waitTicks(1);
+			double[] px = new double[4];
+			ctx.runOnClient(mc -> px[0] = mc.player.getX());
+			ctx.getInput().holdKey(o2 -> o2.keyAttack);
+			ctx.waitTicks(8);
+			ctx.runOnClient(mc -> px[1] = mc.player.getX());
+			ctx.getInput().lookAt(-90f, -15f);
+			ctx.getInput().holdKey(o2 -> o2.keyUse);
+			ctx.waitTicks(3);
+			ctx.runOnClient(mc -> px[2] = mc.player.getX());
+			ctx.waitTicks(8);
+			ctx.runOnClient(mc -> px[3] = mc.player.getX());
+			ctx.getInput().releaseKey(o2 -> o2.keyUse);
+			ctx.getInput().releaseKey(o2 -> o2.keyAttack);
+			System.out.println("[WebShooterTest] auto pull: x " + (px[0] - x) + " -> left line " + (px[1] - x) + " -> right line " + (px[2] - x) + " -> " + (px[3] - x));
+			if (px[1] > px[0] - 0.3) throw new AssertionError("[WebShooterTest] auto pull: the left line did not pull west on its own");
+			if (px[3] < px[2] + 0.3) throw new AssertionError("[WebShooterTest] auto pull: the right line (shot last) did not pull east");
+			ctx.waitTicks(30);
+
+			// 6: double-click the west wall: a zip that arrives and holds you there.
+			teleport(server, x + 0.5, y, z + 0.5);
+			ctx.getInput().lookAt(90f, 0f);
+			ctx.waitTicks(3);
+			int[] zips = new int[1];
+			ctx.runOnClient(mc -> zips[0] = WebShooterClient.zipsArrived);
+			ctx.getInput().pressKey(o2 -> o2.keyAttack);
+			ctx.waitTicks(1);
+			ctx.getInput().pressKey(o2 -> o2.keyAttack);
+			boolean[] zip = new boolean[1];
+			ctx.waitTicks(2);
+			ctx.runOnClient(mc -> zip[0] = WebShooterClient.lastMode == WebShooterClient.Mode.ZIP);
+			ctx.waitTicks(30);
+			double[] zx = new double[1];
+			ctx.runOnClient(mc -> {
+				zx[0] = mc.player.getX() - x;
+				zips[0] = WebShooterClient.zipsArrived - zips[0];
+			});
+			System.out.println("[WebShooterTest] double-click zip: a zip " + zip[0] + ", arrived " + zips[0] + ", x " + zx[0]);
+			if (!zip[0] || zips[0] < 1 || zx[0] > -9) throw new AssertionError("[WebShooterTest] double-click did not zip to the wall");
+			ctx.waitTicks(20);
+
+			// 7: double-click a husk 16 away: it is thrown to you in an arc.
+			server.runCommand(String.format("fill %d %d %d %d %d %d air", x - 12, y, z - 6, x - 12, y + 30, z + 6));
+			server.runCommand(String.format("fill %d %d %d %d %d %d air", x + 12, y, z - 6, x + 12, y + 30, z + 6));
+			teleport(server, x + 0.5, y, z + 0.5);
+			server.runCommand(String.format("summon husk %d %d %d {Silent:1b,PersistenceRequired:1b}", x, y, z - 16));
+			ctx.getInput().lookAt(180f, 2.5f);
+			ctx.waitTicks(3);
+			double[] mob = {0, -999, 0};
+			ctx.getInput().pressKey(o2 -> o2.keyUse);
+			ctx.waitTicks(1);
+			ctx.getInput().pressKey(o2 -> o2.keyUse);
+			for (int t = 0; t < 30; t++) {
+				ctx.waitTicks(1);
+				server.runOnServer(s -> {
+					ServerPlayer p = s.getPlayerList().getPlayers().get(0);
+					for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(30), e -> !(e instanceof ServerPlayer))) {
+						mob[1] = Math.max(mob[1], e.getY() - y);
+						mob[2] = e.distanceTo(p);
+					}
+				});
+			}
+			System.out.println("[WebShooterTest] mob pull: highest " + mob[1] + " above the ground, now " + mob[2] + " away");
+			if (mob[2] > 6) throw new AssertionError("[WebShooterTest] double-click on a mob did not pull it to you (" + mob[2] + " away)");
+			if (mob[1] < 1) throw new AssertionError("[WebShooterTest] the pulled mob did not fly in an arc");
+			server.runCommand("kill @e[type=!player]");
+
+			// 8: one exit boost per swing.
+			server.runCommand(String.format("fill %d %d %d %d %d %d stone", x - 12, y, z - 6, x - 12, y + 30, z + 6));
+			teleport(server, x + 0.5, y + 14, z + 0.5);
+			ctx.getInput().lookAt(90f, -20f);
+			ctx.waitTicks(2);
+			int[] boosts = new int[2];
+			double[] vy = new double[1];
+			ctx.runOnClient(mc -> boosts[0] = WebShooterClient.boosts);
+			ctx.getInput().holdKey(o2 -> o2.keyAttack);
+			ctx.waitTicks(6);
+			ctx.getInput().pressKey(o2 -> o2.keyJump);
+			ctx.waitTicks(1);
+			ctx.runOnClient(mc -> vy[0] = mc.player.getDeltaMovement().y);
+			ctx.waitTicks(3);
+			ctx.getInput().pressKey(o2 -> o2.keyJump);
+			ctx.waitTicks(2);
+			ctx.runOnClient(mc -> boosts[1] = WebShooterClient.boosts - boosts[0]);
+			ctx.getInput().releaseKey(o2 -> o2.keyAttack);
+			System.out.println("[WebShooterTest] boost: " + boosts[1] + " boosts for two Space presses, up speed after it " + vy[0]);
+			if (boosts[1] != 1) throw new AssertionError("[WebShooterTest] expected exactly one boost per swing, got " + boosts[1]);
+			if (vy[0] <= 0.2) throw new AssertionError("[WebShooterTest] the boost did not lift you (" + vy[0] + ")");
+			ctx.waitTicks(60);
+
+			// 9: the ground slam: shoot straight down from 12 up; a husk beside the landing is hurt, you are not.
+			server.runCommand(String.format("fill %d %d %d %d %d %d air", x - 12, y, z - 6, x - 12, y + 30, z + 6));
+			server.runCommand(String.format("summon husk %d %d %d {NoAI:1b,Silent:1b}", x + 2, y, z));
+			teleport(server, x + 0.5, y + 12, z + 0.5);
+			ctx.getInput().lookAt(0f, 89f);
+			ctx.waitTicks(2);
+			float[] hp2 = {20f, 0f, 0f};
+			int[] slams = {WebShooters.slams, 0};
+			server.runOnServer(s -> hp2[1] = s.getPlayerList().getPlayers().get(0).getHealth());
+			ctx.getInput().pressKey(o2 -> o2.keyUse);
+			boolean[] slamLine = new boolean[1];
+			ctx.waitTicks(2);
+			ctx.runOnClient(mc -> slamLine[0] = WebShooterClient.lastMode == WebShooterClient.Mode.SLAM);
+			ctx.waitTicks(40);
 			server.runOnServer(s -> {
 				ServerPlayer p = s.getPlayerList().getPlayers().get(0);
-				p.getInventory().clearContent();
-				WebShooters.net(p.level(), new Vec3(x + 8.5, y, z + 0.5));
-				health[0] = p.getHealth();
-				p.teleportTo(x + 8.5, y + 24, z + 0.5);
-				p.setDeltaMovement(Vec3.ZERO);
+				hp2[2] = p.getHealth();
+				for (LivingEntity e : p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(10), e -> !(e instanceof ServerPlayer))) hp2[0] = e.getHealth();
+				slams[1] = WebShooters.slams - slams[0];
 			});
-			ctx.waitTicks(80);
-			boolean[] net = new boolean[1];
-			server.runOnServer(s -> {
-				ServerPlayer p = s.getPlayerList().getPlayers().get(0);
-				health[1] = p.getHealth();
-				net[0] = p.level().getBlockState(new BlockPos(x + 8, y + 1, z)).is(ModRegistry.WEB_NET);
-			});
-			ctx.takeScreenshot("webshooter_net");
-			System.out.println("[WebShooterTest] web net there " + net[0] + "; health before " + health[0] + " after a 22 block fall " + health[1]);
-			if (!net[0]) throw new AssertionError("[WebShooterTest] the web net was not spread 1.5 above the floor");
-			if (health[1] < health[0]) throw new AssertionError("[WebShooterTest] fell onto the web net and took damage");
+			ctx.takeScreenshot("webshooter_slam");
+			System.out.println("[WebShooterTest] slam: line " + slamLine[0] + ", slams " + slams[1] + ", hits " + WebShooters.lastSlamHits
+					+ ", husk health " + hp2[0] + ", player " + hp2[1] + " -> " + hp2[2]);
+			if (!slamLine[0] || slams[1] != 1) throw new AssertionError("[WebShooterTest] shooting down at the ground in the air did not slam");
+			if (hp2[0] >= 20f) throw new AssertionError("[WebShooterTest] the slam did not hurt the husk beside it");
+			if (hp2[2] < hp2[1]) throw new AssertionError("[WebShooterTest] the slam hurt the player");
 		}
+	}
+
+	private static void teleport(net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext server, double x, double y, double z) {
+		server.runOnServer(s -> {
+			ServerPlayer p = s.getPlayerList().getPlayers().get(0);
+			p.teleportTo(x, y, z);
+			p.setDeltaMovement(Vec3.ZERO);
+			p.resetFallDistance();
+		});
 	}
 
 	/** A rope 8 long dropped from level: its length must hold through 200 ticks of swing. */

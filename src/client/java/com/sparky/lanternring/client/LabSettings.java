@@ -332,6 +332,8 @@ public final class LabSettings {
 	public enum TakeoffStand { S1, S2A, S2B }
 	/** Pass 403 free arm in the R3 dart and laid-out flight: A2 a little forward (default), A1 flush along the side (J dropped A3, 2026-10-15). */
 	public enum FreeArm { A2, A1 }
+	/** Pass 441 web-shooter ground slam: K1 hurts and throws mobs, no blocks broken (default); K2 also breaks soft blocks under you. */
+	public enum WebSlam { K1, K2 }
 	/** Pass 404 ring arm leading flight by 0.08 s: D1 pure lead (default), D3 adds a bank (J dropped D2, 2026-10-15). */
 	public enum ArmLead { D1, D3 }
 	/**
@@ -411,6 +413,7 @@ public final class LabSettings {
 	public DashStrike dashStrike = DashStrike.R3A3;
 	public TakeoffStand takeoffStand = TakeoffStand.S1;
 	public FreeArm freeArm = FreeArm.A2;
+	public WebSlam webSlam = WebSlam.K1;
 	public ArmLead armLead = ArmLead.D1;
 	public SoftLanding softLanding = SoftLanding.L4;
 	public SoulSightMode soulSight = SoulSightMode.PLAYERS_AND_MOBS;
@@ -568,6 +571,7 @@ public final class LabSettings {
 			new Option<>(Group.MOVEMENT, "takeoff", Takeoff.class, s -> s.takeoff, (s, v) -> s.takeoff = v),
 			new Option<>(Group.MOVEMENT, "takeoff_stand", TakeoffStand.class, s -> s.takeoffStand, (s, v) -> s.takeoffStand = v).withPick(TakeoffStand.S2B),
 			new Option<>(Group.MOVEMENT, "free_arm", FreeArm.class, s -> s.freeArm, (s, v) -> s.freeArm = v),
+			new Option<>(Group.MOVEMENT, "web_slam", WebSlam.class, s -> s.webSlam, (s, v) -> s.webSlam = v),
 			new Option<>(Group.MOVEMENT, "soft_landing", SoftLanding.class, s -> s.softLanding, (s, v) -> s.softLanding = v),
 			new Option<>(Group.MOVEMENT, "ground_halt", GroundHalt.class, s -> s.groundHalt, (s, v) -> s.groundHalt = v),
 			new Option<>(Group.MOVEMENT, "super_fall_arm", SuperFallArm.class, s -> s.superFallArm, (s, v) -> s.superFallArm = v).withPick(SuperFallArm.D1B),

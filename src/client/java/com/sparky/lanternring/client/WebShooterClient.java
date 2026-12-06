@@ -11,6 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.Camera;
@@ -21,6 +22,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -31,8 +33,14 @@ import org.joml.Vector3f;
  * shooter in the off hand, left click holds the left line (J, 6 Dec: "left click is left hand right
  * click is right handed"). Player movement is the client's, so the swing runs here, line for line the
  * Builder's (WebRope): the rope only pulls and takes up its own slack, Shift reels it in, the air on a
- * line keeps 0.99 a tick, and the rope wraps round corners. Holding Space on a line in the air is the
- * self-slingshot: both hands haul you along it (the zip's pull) and let go as you arrive, flinging you on.
+ * line keeps 0.99 a tick, and the rope wraps round corners.
+ * <p>
+ * Pass 441 (J, 6 Dec, after playing it): no Space to be hauled. The line you shot last pulls you along it on
+ * its own ({@link WebRope#AUTO_PULL}, gravity whole, so it draws you in along an arc) and lets go at the
+ * anchor, flinging you on. Double-click a surface: a zip straight to it, kept after you let go, holding
+ * you on it as you arrive; double-click a mob: it is thrown to you in an arc. Space mid-swing: one exit
+ * boost up, more the faster you swing, then none until a new line sticks. Shot steeply down at the ground
+ * while in the air: a slam line that drags you down; the server lands the slam (the old safety net is gone).
  * Lines are drawn thin and white from the hand, thinning along their length (J, 28 Nov: "a line that
  * gets thinner along its length, led by the hand").
  */
@@ -47,6 +55,21 @@ public final class WebShooterClient {
 	/** Ticks since each hand last fired (the hand turns as it fires). */
 	private static final int[] SHOT_AGE = {99, 99};
 	private static boolean hauling;
+	/** What each line is: a swing (held while the button is), a zip or a slam (both kept until they arrive). */
+	public enum Mode { SWING, ZIP, SLAM }
+	private static final Mode[] MODE = {Mode.SWING, Mode.SWING};
+	/** The local clock, ticks: when each hand was last pressed and last shot. */
+	private static long clock;
+	private static final long[] PRESSED = {-99, -99}, SHOT = {-99, -99};
+	/** A mob pulled by each hand: its id and ticks left to draw the line to it. */
+	private static final int[] PULLED = {-1, -1}, PULL_LEFT = new int[2];
+	/** One exit boost per swing; a zip's perch; Space last tick; where the body was last tick; ticks a zip or slam has pulled. */
+	private static boolean boostReady, wasJump;
+	private static int perch, pulling;
+	private static Vec3 lastPos = Vec3.ZERO;
+	/** Tests: boosts given, zips arrived, the mode of the last line shot. */
+	public static int boosts, zipsArrived;
+	public static Mode lastMode = Mode.SWING;
 	/** How many lines and first-person arms were last drawn (tests). */
 	public static int drawnLines, drawnArms;
 	private static int haulTicks;
@@ -63,12 +86,29 @@ public final class WebShooterClient {
 		ClientPlayNetworking.registerGlobalReceiver(WebLinePayload.TYPE, (payload, context) -> handle(payload));
 		LevelRenderEvents.COLLECT_SUBMITS.register(WebShooterClient::render);
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> reset());
+		ClientTickEvents.START_CLIENT_TICK.register(WebShooterClient::countClicks);
+	}
+
+	/** Clicks since last tick, per hand: a click shorter than a tick is never seen as held, so they are counted here. */
+	private static final int[] CLICKS = new int[2];
+	private static int jumpClicks;
+
+	/** Before the game handles its keys: the shooters' clicks are theirs (the mixin cancels them anyway). */
+	private static void countClicks(Minecraft mc) {
+		if (mc.player == null || mc.gui.screen() != null) return;
+		while (WebShooterItem.canShoot(mc.player, 0) && mc.options.keyUse.consumeClick()) CLICKS[0]++;
+		while (WebShooterItem.canShoot(mc.player, 1) && mc.options.keyAttack.consumeClick()) CLICKS[1]++;
+		// Nothing else takes Space's clicks; a tap shorter than a tick still boosts.
+		while (mc.options.keyJump.consumeClick()) jumpClicks++;
 	}
 
 	private static void reset() {
 		ROPES[0] = ROPES[1] = null;
 		WAS[0] = WAS[1] = false;
 		hauling = false;
+		boostReady = false;
+		perch = 0;
+		PULL_LEFT[0] = PULL_LEFT[1] = 0;
 		REMOTE.clear();
 	}
 
@@ -95,6 +135,14 @@ public final class WebShooterClient {
 		return haulTicks;
 	}
 
+	public static Mode mode(int hand) {
+		return MODE[hand];
+	}
+
+	public static boolean boostReady() {
+		return boostReady;
+	}
+
 	static int shotAge(int hand) {
 		return SHOT_AGE[hand];
 	}
@@ -117,6 +165,8 @@ public final class WebShooterClient {
 	/** What line {@code hand} of {@code player} points at (its last bend), or null. */
 	static Vec3 target(Player player, int hand) {
 		if (player == Minecraft.getInstance().player) {
+			Entity mob = PULL_LEFT[hand] > 0 && player.level() != null ? player.level().getEntity(PULLED[hand]) : null;
+			if (mob != null) return mob.getBoundingBox().getCenter();
 			WebRope r = ROPES[hand];
 			return r == null ? null : r.state == WebRope.State.HELD ? r.pivot() : r.anchor();
 		}
@@ -131,48 +181,114 @@ public final class WebShooterClient {
 		else if (p.action() == WebLinePayload.DROP) lines[p.hand()] = null;
 	}
 
-	/** LocalPlayer.aiStep, before the move: the clicks, the lines' flight, and the slingshot. */
+	/** LocalPlayer.aiStep, before the move: the clicks, the lines' flight, and Space's exit boost. */
 	public static void beforeMove(LocalPlayer player) {
 		Minecraft mc = Minecraft.getInstance();
+		clock++;
 		boolean[] down = {
 				mc.options.keyUse.isDown() && WebShooterItem.canShoot(player, 0),
 				mc.options.keyAttack.isDown() && WebShooterItem.canShoot(player, 1)};
 		for (int h = 0; h < 2; h++) {
-			if (down[h] && !WAS[h]) shoot(mc, player, h);
-			if (!down[h] && ROPES[h] != null) drop(h);
+			int presses = Math.max(CLICKS[h], down[h] && !WAS[h] ? 1 : 0);
+			CLICKS[h] = 0;
+			for (int k = 0; k < Math.min(presses, 2); k++) press(player, h);
+			// A swing is held with the button; a zip or a slam goes on till it arrives.
+			if (!down[h] && ROPES[h] != null && MODE[h] == Mode.SWING) drop(h);
 			WAS[h] = down[h];
 			Vec3 at = hand(player, h);
 			WebRope r = ROPES[h];
 			if (r != null && r.fly(at)) {
-				send(h, WebLinePayload.STICK, r.anchor());
+				if (MODE[h] == Mode.SLAM) send(h, WebLinePayload.SLAM, r.anchor(), LabSettings.get().webSlam == LabSettings.WebSlam.K2 ? 1 : 0);
+				else {
+					send(h, WebLinePayload.STICK, r.anchor());
+					boostReady = true;
+				}
 				player.playSound(SoundEvents.SLIME_BLOCK_STEP, 0.4f, 1.8f);
 			}
 			BEFORE[h] = at;
 			if (SHOT_AGE[h] < 99) SHOT_AGE[h]++;
+			if (PULL_LEFT[h] > 0) PULL_LEFT[h]--;
 		}
-		boolean held = held(0) || held(1);
-		hauling = held && !player.onGround() && mc.options.keyJump.isDown();
+		boolean jump = mc.options.keyJump.isDown();
+		boolean jumpPress = jumpClicks > 0 || jump && !wasJump;
+		jumpClicks = 0;
+		if (jumpPress && boostReady && !player.onGround() && !player.getAbilities().flying) boost(player);
+		wasJump = jump;
+		if (player.onGround() && !held(0) && !held(1)) boostReady = false;
+		hauling = latest() >= 0 && MODE[latest()] != Mode.SWING;
 		haulTicks = hauling ? haulTicks + 1 : 0;
+	}
+
+	/** Space mid-swing: let go of the lines and rise, more the faster you swing; one a swing. */
+	private static void boost(LocalPlayer player) {
+		boostReady = false;
+		perch = 0;
+		for (int h = 0; h < 2; h++) if (ROPES[h] != null && MODE[h] != Mode.SLAM) drop(h);
+		player.setDeltaMovement(WebRope.boost(player.getDeltaMovement()));
+		player.playSound(SoundEvents.WOOL_PLACE, 0.6f, 1.6f);
+		boosts++;
 	}
 
 	private static boolean held(int h) {
 		return ROPES[h] != null && ROPES[h].state == WebRope.State.HELD;
 	}
 
-	private static void shoot(Minecraft mc, LocalPlayer player, int h) {
-		WebRope r = WebRope.shoot(player.level(), player.getEyePosition(), player.getLookAngle(), hand(player, h));
+	/** The held line shot most recently (it is the one that pulls), or -1. */
+	private static int latest() {
+		int best = -1;
+		for (int h = 0; h < 2; h++) if (held(h) && (best < 0 || SHOT[h] > SHOT[best])) best = h;
+		return best;
+	}
+
+	private static void press(LocalPlayer player, int h) {
+		boolean twice = clock - PRESSED[h] <= WebRope.DOUBLE_CLICK;
+		PRESSED[h] = clock;
 		SHOT_AGE[h] = 0;
+		if (twice) {
+			LivingEntity mob = aimedMob(player);
+			if (mob != null) {
+				drop(h);
+				PULLED[h] = mob.getId();
+				PULL_LEFT[h] = com.sparky.lanternring.web.WebShooters.pullTicks(mob.distanceTo(player));
+				send(h, WebLinePayload.PULL, mob.position(), mob.getId());
+				player.playSound(SoundEvents.SLIME_SQUISH_SMALL, 0.6f, 1.4f);
+				return;
+			}
+		}
+		WebRope r = WebRope.shoot(player.level(), player.getEyePosition(), player.getLookAngle(), hand(player, h));
 		if (r == null) {
 			player.playSound(SoundEvents.DISPENSER_FAIL, 0.3f, 2f);
 			return;
 		}
 		player.playSound(SoundEvents.SLIME_SQUISH_SMALL, 0.5f, 1.9f);
-		// Shot down into a hole: a safety net, not a line.
-		if (r.face == net.minecraft.core.Direction.UP && player.getEyePosition().y - r.anchor().y > 3 && player.getXRot() > 35) {
-			send(h, WebLinePayload.NET, r.anchor());
-			return;
-		}
+		drop(h);
+		boolean slam = !player.onGround() && r.face == net.minecraft.core.Direction.UP
+				&& player.getEyePosition().y - r.anchor().y > WebRope.SLAM_DEPTH && player.getXRot() > WebRope.SLAM_PITCH;
 		ROPES[h] = r;
+		MODE[h] = slam ? Mode.SLAM : twice ? Mode.ZIP : Mode.SWING;
+		lastMode = MODE[h];
+		SHOT[h] = clock;
+		pulling = 0;
+	}
+
+	/** The living thing under the crosshair within a line's reach, before any block, or null. */
+	private static LivingEntity aimedMob(LocalPlayer player) {
+		Vec3 eye = player.getEyePosition(), look = player.getLookAngle().normalize();
+		Vec3 end = eye.add(look.scale(WebRope.RANGE));
+		var block = player.level().clip(new net.minecraft.world.level.ClipContext(eye, end, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+				net.minecraft.world.level.ClipContext.Fluid.NONE, player));
+		if (block.getType() != net.minecraft.world.phys.HitResult.Type.MISS) end = block.getLocation();
+		LivingEntity best = null;
+		double nearest = Double.MAX_VALUE;
+		for (LivingEntity e : player.level().getEntitiesOfClass(LivingEntity.class, player.getBoundingBox().expandTowards(end.subtract(eye)).inflate(1),
+				e -> e != player && e.isAlive() && !(e instanceof Player))) {
+			var hit = e.getBoundingBox().inflate(0.3).clip(eye, end);
+			if (hit.isPresent() && hit.get().distanceToSqr(eye) < nearest) {
+				nearest = hit.get().distanceToSqr(eye);
+				best = e;
+			}
+		}
+		return best;
 	}
 
 	private static void drop(int h) {
@@ -182,11 +298,24 @@ public final class WebShooterClient {
 	}
 
 	private static void send(int h, int action, Vec3 at) {
-		if (ClientPlayNetworking.canSend(WebLinePayload.TYPE)) ClientPlayNetworking.send(new WebLinePayload(0, h, action, at.x, at.y, at.z));
+		send(h, action, at, 0);
 	}
 
-	/** LocalPlayer.aiStep, after the game moved the player: the line's own air, the haul, the wraps and the rope's pull. */
+	private static void send(int h, int action, Vec3 at, int entity) {
+		if (ClientPlayNetworking.canSend(WebLinePayload.TYPE)) ClientPlayNetworking.send(new WebLinePayload(entity, h, action, at.x, at.y, at.z));
+	}
+
+	/** LocalPlayer.aiStep, after the game moved the player: the line's own air, the pull, the wraps and the rope. */
 	public static void afterMove(LocalPlayer player) {
+		Vec3 moved = player.position().subtract(lastPos);
+		lastPos = player.position();
+		if (perch > 0) {
+			// A zip arrived: held on the surface a moment.
+			perch--;
+			player.setDeltaMovement(Vec3.ZERO);
+			player.resetFallDistance();
+			return;
+		}
 		if (!held(0) && !held(1)) return;
 		Minecraft mc = Minecraft.getInstance();
 		Vec3 v = player.getDeltaMovement();
@@ -195,25 +324,35 @@ public final class WebShooterClient {
 			// The game's air keeps 0.91 a tick sideways and 0.98 up and down; on a line it is the Builder's 0.99.
 			v = new Vec3(v.x * WebRope.DRAG / 0.91, v.y / 0.98 * WebRope.DRAG, v.z * WebRope.DRAG / 0.91);
 		}
-		if (hauling) {
-			Vec3 target = Vec3.ZERO;
-			int n = 0;
-			for (int h = 0; h < 2; h++) if (held(h)) { target = target.add(ROPES[h].pivot()); n++; }
-			target = target.scale(1.0 / n);
-			Vec3 from = player.position().add(0, WebRope.HAND_UP, 0);
-			Vec3 dir = target.subtract(from);
-			if (dir.length() < WebRope.ZIP_ARRIVE) {
-				// Arrived: let go and fly on (the slingshot).
-				drop(0);
-				drop(1);
-				hauling = false;
-				player.setDeltaMovement(v);
-				return;
+		int h0 = latest();
+		if (h0 >= 0) {
+			WebRope r = ROPES[h0];
+			Mode m = MODE[h0];
+			pulling++;
+			Vec3 dir = r.pivot().subtract(hand(player, h0));
+			boolean stalled = m != Mode.SWING && pulling > 4 && moved.length() < 0.05;
+			boolean landed = m == Mode.SLAM && player.onGround() && pulling > 1;
+			if (dir.length() < WebRope.ZIP_ARRIVE || stalled || landed) {
+				if (r.points.size() > 1 && !landed) r.unbend();
+				else {
+					// Arrived: a swing lets go and flies on (the slingshot); a zip holds you on the surface.
+					drop(h0);
+					if (m == Mode.ZIP) {
+						perch = WebRope.PERCH;
+						v = Vec3.ZERO;
+						zipsArrived++;
+					}
+					player.setDeltaMovement(v);
+					return;
+				}
+			} else {
+				double accel = m == Mode.SWING ? WebRope.AUTO_PULL : m == Mode.ZIP ? WebRope.ZIP_PULL : WebRope.SLAM_PULL;
+				double weight = m == Mode.ZIP ? WebRope.ZIP_WEIGHT : 1;
+				double top = (m == Mode.SLAM ? WebRope.SLAM_TOP : WebRope.ZIP_TOP) / 20.0;
+				// The pull along the line (blocks/s² to blocks/tick²), and for a zip most of gravity taken away.
+				v = v.add(dir.normalize().scale(accel / 400.0)).add(0, 0.08 * 0.98 * (1 - weight), 0);
+				if (v.length() > top) v = v.scale(top / v.length());
 			}
-			// The pull along the line, and most of gravity taken away (0.08 a tick, kept 0.98).
-			v = v.add(dir.normalize().scale(WebRope.ZIP_PULL / 400.0)).add(0, 0.08 * 0.98 * (1 - WebRope.ZIP_WEIGHT), 0);
-			double top = WebRope.ZIP_TOP / 20.0;
-			if (v.length() > top) v = v.scale(top / v.length());
 		}
 		boolean reel = air && mc.options.keyShift.isDown();
 		for (int h = 0; h < 2; h++) {
@@ -221,6 +360,11 @@ public final class WebShooterClient {
 			WebRope r = ROPES[h];
 			Vec3 at = hand(player, h);
 			r.wrap(player.level(), BEFORE[h], at);
+			if (h != h0) {
+				// The older line pays out while the newer one pulls (it is still drawn, and pulls again once that goes).
+				r.free = Math.max(r.free, at.distanceTo(r.pivot()));
+				continue;
+			}
 			r.takeUpSlack(at);
 			if (reel) r.reel(WebRope.REEL / 20.0);
 			Vec3 back = r.pull(at);
@@ -286,11 +430,21 @@ public final class WebShooterClient {
 		}
 		for (Int2ObjectMap.Entry<Vec3[]> e : REMOTE.int2ObjectEntrySet()) {
 			Entity entity = mc.level.getEntity(e.getIntKey());
+			if (entity == null) continue;
 			if (!(entity instanceof Player p) || p == self) continue;
 			for (int h = 0; h < 2; h++) {
 				Vec3 a = e.getValue()[h];
 				if (a != null) paths.add(new Vec3[] {thirdPersonHand(p, h, a, partial), a});
 			}
+		}
+		for (int h = 0; h < 2; h++) {
+			if (PULL_LEFT[h] <= 0) continue;
+			Entity mob = mc.level.getEntity(PULLED[h]);
+			if (mob == null) continue;
+			Vec3 tip = mob.getPosition(partial).add(0, mob.getBbHeight() * 0.6, 0);
+			Vec3 start = firstPerson ? fistWorld(mc, h) : null;
+			if (start == null) start = thirdPersonHand(self, h, tip, partial);
+			paths.add(new Vec3[] {start, tip});
 		}
 		drawnLines = paths.size();
 		if (paths.isEmpty()) return;

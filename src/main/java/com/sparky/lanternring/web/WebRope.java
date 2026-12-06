@@ -47,6 +47,22 @@ public final class WebRope {
 	public static final double HAND_UP = 1.9, HAND_SIDE = 0.35;
 	/** At most this many bends at once. */
 	public static final int MAX_WRAPS = 8;
+	/**
+	 * Pass 441: the line you shot last pulls you along it on its own, blocks/s² (J, 6 Dec: "i dont like having to
+	 * hold space ... the pull/boost should be automatically ... toward the most recently shot webshooter hand").
+	 * More than gravity (32), so you are drawn in along an arc and let go at the anchor; gravity stays whole.
+	 */
+	public static final double AUTO_PULL = 40;
+	/** A second press of the same hand within this many ticks is a double-click: a zip, or a mob pulled. */
+	public static final int DOUBLE_CLICK = 6;
+	/** A zip that arrives holds you on the surface this many ticks. */
+	public static final int PERCH = 10;
+	/** The ground slam: the pull down, blocks/s², and its top speed, blocks/s. */
+	public static final double SLAM_PULL = 80, SLAM_TOP = 40;
+	/** A slam line is shot down at least this steep, degrees, and at ground at least this far below the eyes. */
+	public static final double SLAM_PITCH = 35, SLAM_DEPTH = 3;
+	/** Space mid-swing: the boost up, blocks/tick (a jump), plus this much of the swing's speed, up to {@link #BOOST_MOST}. */
+	public static final double BOOST_UP = 0.42, BOOST_PER_SPEED = 0.25, BOOST_MOST = 2.0;
 
 	public enum State { FLYING, HELD }
 
@@ -222,6 +238,24 @@ public final class WebRope {
 		// The rope's length is kept: what is wrapped is taken off what hangs free.
 		free = Math.max(MIN_LENGTH, free - seg);
 		return 1;
+	}
+
+	/** Takes off the last bend, its length back onto the free rope (the pull reached it). */
+	public void unbend() {
+		if (points.size() < 2) return;
+		free += pivot().distanceTo(points.get(points.size() - 2));
+		points.remove(points.size() - 1);
+		turns.remove(turns.size() - 1);
+	}
+
+	/**
+	 * The swing's exit boost (J, 6 Dec: "a small double jump like boost ... it should give you height depending on
+	 * your swing like an exit upward"): any fall is stopped, then a jump's lift plus a share of the swing's speed.
+	 * {@code v} in blocks/tick.
+	 */
+	public static Vec3 boost(Vec3 v) {
+		double lift = BOOST_UP + BOOST_PER_SPEED * Math.min(BOOST_MOST, v.length());
+		return new Vec3(v.x, Math.max(0, v.y) + lift, v.z);
 	}
 
 	/** Whether nothing solid lies between {@code a} and {@code b}. */
