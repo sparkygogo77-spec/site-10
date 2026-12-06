@@ -51,6 +51,7 @@ public class LanternRingClient implements ClientModInitializer {
 	private static KeyMapping cycleKey;
 	private static KeyMapping lanternKey;
 	private static KeyMapping omegaKey;
+	private static KeyMapping coordKey;
 
 	/** The Deluge's liquid colour: the ring's bright green, a touch toward jade. */
 	private static final int HARD_LIGHT_LIQUID_TINT = 0xFF3FC489;
@@ -77,6 +78,10 @@ public class LanternRingClient implements ClientModInitializer {
 		// options.txt under the old one doesn't keep it on Z.
 		omegaKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.lanternring.omega_beams",
 				InputConstants.Type.KEYBOARD, InputConstants.KEY_X, CATEGORY));
+
+		// The coordinator book (J, 2026-12-06): Polio's coordinator panel as a book over the game.
+		coordKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.lanternring.coord_book",
+				InputConstants.Type.KEYBOARD, InputConstants.KEY_GRAVE, CATEGORY));
 
 		// White Constructs pack: flowing textures that run seamlessly across neighbouring blocks.
 		FlowConstructModel.register();
@@ -262,6 +267,10 @@ public class LanternRingClient implements ClientModInitializer {
 			}
 			while (labKey.consumeClick()) {
 				client.setScreenAndShow(new RingLabScreen(null));
+			}
+			CoordBookScreen.Snap.tick(client);
+			while (coordKey.consumeClick()) {
+				if (client.player != null && client.gui.screen() == null) client.setScreenAndShow(new CoordBookScreen(coordKey));
 			}
 			LanternKeyInput.tick(client, lanternKey);
 			while (wheelKey.consumeClick()) {
