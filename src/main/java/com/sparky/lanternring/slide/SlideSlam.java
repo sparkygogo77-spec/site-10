@@ -103,7 +103,12 @@ public final class SlideSlam {
 				if (v.length() > FASTEST) v = v.normalize().scale(FASTEST);
 				impact(player, target, v);
 			}
-			case SlideSlamPayload.SLIDE -> WhatsNew.done(player, "slide");
+			case SlideSlamPayload.SLIDE -> {
+				WhatsNew.done(player, "slide");
+				// Pass 444: everyone watching sees the slide pose.
+				send(player, null, new SlideSlamPayload(SlideSlamPayload.POSE, player.getId(), SlideSlamPayload.SLIDE_ON, 0, 0, 0));
+			}
+			case SlideSlamPayload.SLIDE_END -> send(player, null, new SlideSlamPayload(SlideSlamPayload.POSE, player.getId(), SlideSlamPayload.SLIDE_OFF, 0, 0, 0));
 			default -> {
 			}
 		}

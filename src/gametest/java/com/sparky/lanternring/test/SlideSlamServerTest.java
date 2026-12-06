@@ -2,6 +2,7 @@ package com.sparky.lanternring.test;
 
 import com.sparky.lanternring.net.SlideSlamPayload;
 import com.sparky.lanternring.slide.Reactions;
+import com.sparky.lanternring.slide.SlideGround;
 import com.sparky.lanternring.slide.SlidePhysics;
 import com.sparky.lanternring.slide.SlideSlam;
 import com.sparky.lanternring.web.WebShooters;
@@ -12,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.level.block.Blocks;
@@ -125,6 +127,83 @@ public class SlideSlamServerTest {
 		// Vanilla crouch-walking for comparison: 0.3 of a walk.
 		h.assertTrue(s > 0.13 * 0.3 * 5, "far faster than crouch-walking");
 		h.succeed();
+	}
+
+	/** Pass 444: a slide starts from any speed past the Ring Lab's (default 5 b/s): a sprint does, a walk does not. */
+	@GameTest(maxTicks = 20)
+	public void slideStartsAboveSpeed(GameTestHelper h) {
+		double walk = 4.317 / 20, sprint = SlidePhysics.SPRINT, fly = 10.0 / 20;
+		h.assertTrue(SlidePhysics.canStart(sprint, SlidePhysics.START), "a sprint starts a slide");
+		h.assertTrue(SlidePhysics.canStart(fly, SlidePhysics.START), "anything faster (a web swing, a sprint-jump) starts one too");
+		h.assertFalse(SlidePhysics.canStart(walk, SlidePhysics.START), "a walk does not");
+		h.assertTrue(SlidePhysics.canStart(walk, 4.0 / 20), "with the slider at 4 b/s a walk does");
+		h.assertFalse(SlidePhysics.canStart(sprint, 8.0 / 20), "with the slider at 8 b/s a plain sprint does not");
+		h.succeed();
+	}
+
+	/** Pass 444: no sliding up blocks: a full step or a slab in the way stops the slide; open ground or a step down does not. */
+	@GameTest(maxTicks = 20)
+	public void noSlideUpAStep(GameTestHelper h) {
+		for (int x = 0; x < 8; x++) for (int z = 0; z < 7; z++) h.setBlock(x, 1, z, Blocks.STONE);
+		h.setBlock(4, 2, 3, Blocks.STONE);
+		h.setBlock(4, 2, 1, Blocks.STONE_SLAB);
+		h.setBlock(4, 2, 5, Blocks.MOSS_CARPET);
+		h.setBlock(1, 1, 5, Blocks.AIR);
+		ServerPlayer p = player(h, 3.5, 2, 3.5);
+		Vec3 fast = new Vec3(SlidePhysics.entry(SlidePhysics.SPRINT), -0.08, 0);
+		h.assertTrue(SlideGround.blockedAhead(p, fast), "a block step ahead stops the slide");
+		h.assertFalse(SlideGround.blockedAhead(p, fast.multiply(-1, 1, 1)), "open floor behind does not");
+		ServerPlayer q = player(h, 3.5, 2, 1.5);
+		h.assertTrue(SlideGround.blockedAhead(q, fast), "a slab ahead stops it too (no sliding up half steps)");
+		ServerPlayer r = player(h, 2.5, 2, 5.5);
+		h.assertFalse(SlideGround.blockedAhead(r, fast.multiply(-1, 1, 1)), "a hole (a step down) ahead does not");
+		ServerPlayer c = player(h, 3.5, 2, 5.5);
+		h.assertFalse(SlideGround.blockedAhead(c, fast), "a carpet lip does not");
+		h.succeed();
+	}
+
+	/**
+	 * Pass 444: sliding down five one-block steps glides: never off the ground more than a tick, never stopped, and the
+	 * speed is kept (J: "like your sliding like in bo3 zombies or csgo surfing make it smooth").
+	 */
+	@GameTest(maxTicks = 40)
+	public void glideDownFiveSteps(GameTestHelper h) {
+		// Steps along +x: x 0 stands at y 6, x 5 at y 1, then a run-out at y 1 (the test space ends at y 8).
+		for (int x = 0; x < 8; x++) for (int z = 0; z < 7; z++) {
+			int top = 5 - Math.min(x, 5);
+			for (int y = 0; y <= top; y++) h.setBlock(x, y, z, Blocks.STONE);
+		}
+		h.runAfterDelay(1, () -> {
+			ServerPlayer p = player(h, 0.5, 6.05, 3.5);
+			p.move(MoverType.SELF, new Vec3(0, -0.2, 0));
+			h.assertTrue(p.onGround(), "starts on the top step");
+			double origin = h.absoluteVec(Vec3.ZERO).x, start = SlidePhysics.entry(SlidePhysics.SPRINT), s = start;
+			int air = 0, mostAir = 0, glides = 0, ticks = 0;
+			while (p.getX() - origin < 6.9 && ticks++ < 60) {
+				Vec3 v = new Vec3(s, -0.08, 0);
+				if (SlideGround.blockedAhead(p, v)) {
+					StringBuilder hit = new StringBuilder();
+					var box = p.getBoundingBox().move(v.x, SlidePhysics.LIP, 0);
+					for (var shape : p.level().getBlockCollisions(p, box)) hit.append(shape.bounds().move(-origin, -h.absoluteVec(Vec3.ZERO).y, -h.absoluteVec(Vec3.ZERO).z)).append(' ');
+					h.fail("going down is never blocked (tick " + ticks + ", at " + h.relativeVec(p.position()) + ", box " + box.minY + ".." + box.maxY + ", hits " + hit + ")");
+				}
+				double y0 = p.getY();
+				p.setDeltaMovement(v);
+				p.move(MoverType.SELF, v);
+				if (!p.onGround() && SlideGround.snapDown(p, SlidePhysics.STEP_DOWN) > 0) glides++;
+				air = p.onGround() ? 0 : air + 1;
+				mostAir = Math.max(mostAir, air);
+				s = SlidePhysics.step(s, p.getY() - y0);
+			}
+			double bottom = h.absoluteVec(new Vec3(0, 1, 0)).y;
+			System.out.println("[SlideSlamServerTest] glide: " + ticks + " ticks, " + glides + " step-downs hugged, most air " + mostAir + " tick(s), speed " + start + " -> " + s + " b/t");
+			h.assertTrue(p.getX() - origin >= 6.9, "reached the bottom (x " + (p.getX() - origin) + ", " + ticks + " ticks)");
+			h.assertTrue(Math.abs(p.getY() - bottom) < 0.01, "on the bottom floor (y " + (p.getY() - bottom) + " off)");
+			h.assertTrue(mostAir <= 1, "never off the ground more than a tick (most " + mostAir + ")");
+			h.assertTrue(glides >= 5, "hugged all five steps (" + glides + ")");
+			h.assertTrue(s >= start, "kept its speed down the steps: " + start + " -> " + s);
+			h.succeed();
+		});
 	}
 
 	@GameTest(maxTicks = 20)

@@ -14,6 +14,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Third person: flight poses for the arms, legs and head, the ring Shield raised on its arm, the lantern carried out in front, and charging from the lantern. */
 @Mixin(PlayerModel.class)
 public abstract class PlayerModelMixin {
+	/** Pass 444: a sliding player is drawn in the slide, not hunched in vanilla's crouch. */
+	@Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V", at = @At("HEAD"))
+	private void lanternring$slideNoCrouch(AvatarRenderState state, CallbackInfo ci) {
+		com.sparky.lanternring.client.SlideSlamPoses.unCrouch(state);
+	}
+
 	@Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V", at = @At("TAIL"))
 	private void lanternring$flightPose(AvatarRenderState state, CallbackInfo ci) {
 		FlightPoses.pose((PlayerModel) (Object) this, state);

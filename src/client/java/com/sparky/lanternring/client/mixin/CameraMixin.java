@@ -45,9 +45,16 @@ public abstract class CameraMixin {
 		}
 		RingShake.update();
 		float tilt = SuperJumpInput.tilt(partialTicks);
-		if (RingShake.pitch == 0f && RingShake.yaw == 0f && RingShake.roll == 0f && tilt == 0f) return;
+		// Pass 444: the slide drops the view low, eases out each step down, and rolls (half as much in third person).
+		float slideRoll = 0f;
+		if (entity() instanceof net.minecraft.client.player.LocalPlayer) {
+			double drop = com.sparky.lanternring.client.SlideSlamClient.cameraDrop(partialTicks);
+			if (drop != 0) setPosition(position().add(0, drop, 0));
+			slideRoll = com.sparky.lanternring.client.SlideSlamClient.cameraRoll(partialTicks) * (detached ? 0.5f : 1f);
+		}
+		if (RingShake.pitch == 0f && RingShake.yaw == 0f && RingShake.roll == 0f && tilt == 0f && slideRoll == 0f) return;
 		setRotation(yRot + RingShake.yaw, xRot + RingShake.pitch + tilt);
-		rotation.rotateZ(RingShake.roll * ((float) Math.PI / 180f));
+		rotation.rotateZ((RingShake.roll + slideRoll) * ((float) Math.PI / 180f));
 		rotation.transform(0f, 0f, -1f, forwards);
 		rotation.transform(0f, 1f, 0f, up);
 		rotation.transform(-1f, 0f, 0f, left);

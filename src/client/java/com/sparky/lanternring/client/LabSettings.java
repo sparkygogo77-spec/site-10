@@ -336,6 +336,21 @@ public final class LabSettings {
 	public enum WebSlam { K1, K2 }
 	/** Pass 442 Titanfall slide: T1 crouch while sprinting to slide, jump out to keep the speed (default), or off. */
 	public enum SlideMove { T1, OFF }
+	/** Pass 444 (J, 6 Dec): a slide starts whenever you are going at least this fast (blocks a second), not only from a sprint. Walk 4.3, sprint 5.6. */
+	public enum SlideStart {
+		V4(4), V5(5), V6(6), V8(8), V10(10);
+
+		private final double bps;
+
+		SlideStart(double bps) {
+			this.bps = bps;
+		}
+
+		/** The speed in blocks a tick. */
+		public double perTick() {
+			return bps / 20;
+		}
+	}
 	/** Pass 442 speed slam: running or flying into a mob past this many blocks a second hurts and throws it. S10 is the Builder's sprint-jump speed (sprint 5.6 + jump push 4). */
 	public enum SpeedSlam {
 		S7(7), S10(9.6), S12(12), S16(16), S20(20), OFF(1e9);
@@ -434,6 +449,7 @@ public final class LabSettings {
 	public FreeArm freeArm = FreeArm.A2;
 	public WebSlam webSlam = WebSlam.K1;
 	public SlideMove slideMove = SlideMove.T1;
+	public SlideStart slideStart = SlideStart.V5;
 	public SpeedSlam speedSlam = SpeedSlam.S10;
 	public FeetLanding feetLanding = FeetLanding.L1;
 	public ArmLead armLead = ArmLead.D1;
@@ -595,6 +611,7 @@ public final class LabSettings {
 			new Option<>(Group.MOVEMENT, "free_arm", FreeArm.class, s -> s.freeArm, (s, v) -> s.freeArm = v),
 			new Option<>(Group.MOVEMENT, "web_slam", WebSlam.class, s -> s.webSlam, (s, v) -> s.webSlam = v),
 			new Option<>(Group.MOVEMENT, "slide_move", SlideMove.class, s -> s.slideMove, (s, v) -> s.slideMove = v),
+			new Option<>(Group.MOVEMENT, "slide_start", SlideStart.class, s -> s.slideStart, (s, v) -> s.slideStart = v),
 			new Option<>(Group.MOVEMENT, "speed_slam", SpeedSlam.class, s -> s.speedSlam, (s, v) -> s.speedSlam = v),
 			new Option<>(Group.MOVEMENT, "feet_landing", FeetLanding.class, s -> s.feetLanding, (s, v) -> s.feetLanding = v),
 			new Option<>(Group.MOVEMENT, "soft_landing", SoftLanding.class, s -> s.softLanding, (s, v) -> s.softLanding = v),
