@@ -38,6 +38,13 @@ public abstract class CameraMixin {
 
 	@Inject(method = "alignWithEntity", at = @At("TAIL"))
 	private void lanternring$shotKick(float partialTicks, CallbackInfo ci) {
+		// Freeze markup's free camera (FreezeCam): fly from the eye while the body stays put, drawn from outside.
+		if (com.sparky.lanternring.client.FreezeCam.active) {
+			setPosition(com.sparky.lanternring.client.FreezeCam.pos);
+			setRotation(com.sparky.lanternring.client.FreezeCam.yaw, com.sparky.lanternring.client.FreezeCam.pitch);
+			detached = true;
+			return;
+		}
 		// J's charge takes: in first person the view kneels and leans with the body (LanternShrine.eye).
 		if (!detached && entity() instanceof net.minecraft.client.player.LocalPlayer player && com.sparky.lanternring.client.LanternShrine.active()) {
 			setPosition(com.sparky.lanternring.client.LanternShrine.eye(position(), player.getPosition(partialTicks),

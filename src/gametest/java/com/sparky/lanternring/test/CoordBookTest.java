@@ -83,6 +83,7 @@ public class CoordBookTest implements FabricClientGameTest {
 			world.getServer().runCommand("time set 6000");
 			ctx.waitTicks(40);
 
+			com.sparky.lanternring.client.PanelSettings.get().mode = com.sparky.lanternring.client.PanelSettings.Mode.OVER;
 			tap(ctx, InputConstants.KEY_GRAVE);
 			boolean open = ctx.computeOnClient(mc -> mc.gui.screen() instanceof CoordBookScreen);
 			if (!open) throw new AssertionError("the book key did not open the book");

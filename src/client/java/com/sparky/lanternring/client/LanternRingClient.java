@@ -46,12 +46,10 @@ import net.minecraft.core.particles.SimpleParticleType;
 public class LanternRingClient implements ClientModInitializer {
 	private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(LanternRing.id("lanternring"));
 	private static KeyMapping flightKey;
-	private static KeyMapping labKey;
 	private static KeyMapping wheelKey;
 	private static KeyMapping cycleKey;
 	private static KeyMapping lanternKey;
 	private static KeyMapping omegaKey;
-	private static KeyMapping coordKey;
 
 	/** The Deluge's liquid colour: the ring's bright green, a touch toward jade. */
 	private static final int HARD_LIGHT_LIQUID_TINT = 0xFF3FC489;
@@ -63,8 +61,6 @@ public class LanternRingClient implements ClientModInitializer {
 		RingSlotScreens.register();
 		flightKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.lanternring.flight",
 				InputConstants.Type.KEYBOARD, InputConstants.KEY_V, CATEGORY));
-		labKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.lanternring.lab",
-				InputConstants.Type.KEYBOARD, InputConstants.KEY_K, CATEGORY));
 		// R belongs to the lantern now (J, 2026-10-13); the wheel moved to G under a new id, so a saved
 		// R binding from before doesn't land on both.
 		wheelKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.lanternring.ring_wheel",
@@ -80,8 +76,8 @@ public class LanternRingClient implements ClientModInitializer {
 				InputConstants.Type.KEYBOARD, InputConstants.KEY_X, CATEGORY));
 
 		// The coordinator book (J, 2026-12-06): Polio's coordinator panel as a book over the game.
-		coordKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.lanternring.coord_book",
-				InputConstants.Type.KEYBOARD, InputConstants.KEY_GRAVE, CATEGORY));
+		// J's in-game tools (MCPANEL2): the toggle, screenshot, freeze and Lab keys live in PanelHost.
+		PanelHost.register(CATEGORY);
 
 		// White Constructs pack: flowing textures that run seamlessly across neighbouring blocks.
 		FlowConstructModel.register();
@@ -259,13 +255,7 @@ public class LanternRingClient implements ClientModInitializer {
 					ClientPlayNetworking.send(new ToggleFlightPayload());
 				}
 			}
-			while (labKey.consumeClick()) {
-				client.setScreenAndShow(new RingLabScreen(null));
-			}
-			CoordBookScreen.Snap.tick(client);
-			while (coordKey.consumeClick()) {
-				if (client.player != null && client.gui.screen() == null) client.setScreenAndShow(new CoordBookScreen(coordKey));
-			}
+			PanelHost.tick(client);
 			LanternKeyInput.tick(client, lanternKey);
 			while (wheelKey.consumeClick()) {
 				if (client.player == null) continue;

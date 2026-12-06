@@ -131,7 +131,8 @@
 			"com.sparky.lanternring.test.LassoWreckTest",
 			"com.sparky.lanternring.test.RedShineTest",
 			"com.sparky.lanternring.test.RedSizeTest",
-			"com.sparky.lanternring.test.CoordBookTest"
+			"com.sparky.lanternring.test.CoordBookTest",
+			"com.sparky.lanternring.test.PanelFreezeTest"
 		]
 	},
 	"depends": {
