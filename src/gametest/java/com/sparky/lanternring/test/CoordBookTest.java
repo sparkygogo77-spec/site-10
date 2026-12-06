@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.sparky.lanternring.client.CoordBookScreen;
+import com.sparky.lanternring.client.CoordDisk;
 import com.sparky.lanternring.client.CoordHelper;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
@@ -25,7 +26,7 @@ public class CoordBookTest implements FabricClientGameTest {
 			+ "\"options\":[{\"key\":\"A\",\"label\":\"A \u00b7 Parchment\",\"desc\":\"warm\"},{\"key\":\"B\",\"label\":\"B \u00b7 Slate\",\"desc\":\"cool\"},{\"key\":\"C\",\"label\":\"C \u00b7 Green\",\"desc\":\"ring\"}]}],"
 			+ "\"coordinators\":[{\"id\":\"c1\",\"name\":\"Coordinator 70\",\"chats\":["
 			+ "{\"id\":\"local_coord\",\"name\":\"C70\",\"code\":\"C70\",\"emoji\":\"\ud83e\uddec\",\"state\":\"work\",\"kind\":\"coordinator\",\"note\":\"Running the lanes.\",\"last\":\"Merged two.\",\"messages\":[{\"at\":\"t\",\"text\":\"Merged two PRs \u2014 live checked.\"}]},"
-			+ "{\"id\":\"local_lane\",\"name\":\"MCPANEL\",\"code\":\"MCPANEL\",\"emoji\":\"\ud83d\udcd6\",\"state\":\"work\",\"kind\":\"lane\",\"note\":\"Book panel.\",\"last\":\"Building.\"},"
+			+ "{\"id\":\"local_lane\",\"name\":\"MCPANEL\",\"code\":\"MCPANEL\",\"emoji\":\"\ud83d\udcd6\",\"state\":\"work\",\"kind\":\"lane\",\"note\":\"Book panel.\",\"last\":\"Building.\",\"log\":[{\"at\":\"2026-12-06T11:38:38.177Z\",\"text\":\"Compile the screen\",\"kind\":\"run\"},{\"at\":\"2026-12-06T11:39:38.177Z\",\"text\":\"Run the gametest\",\"kind\":\"run\"}]},"
 			+ "{\"id\":\"local_done\",\"name\":\"OLD\",\"code\":\"OLD\",\"state\":\"done\",\"kind\":\"lane\"}]}]},"
 			+ "\"beats\":[{\"session\":\"s\",\"name\":\"MCPANEL\",\"at\":1}],\"now\":1}";
 
@@ -68,6 +69,13 @@ public class CoordBookTest implements FabricClientGameTest {
 			ex.getResponseBody().write(out);
 			ex.close();
 		});
+		java.nio.file.Path pleo = java.nio.file.Files.createTempDirectory("pleo-test");
+		java.nio.file.Files.createDirectories(pleo.resolve("handovers/open"));
+		java.nio.file.Files.createDirectories(pleo.resolve("agents/running"));
+		java.nio.file.Files.writeString(pleo.resolve("handovers/open/webshooter2-try.json"),
+				"[{\"try\":\"Fire a web at a wall and hold nothing\",\"expect\":\"You are pulled along the line without holding space\"},{\"try\":\"Double-click a wall\",\"expect\":\"You zip to it\"}]");
+		java.nio.file.Files.writeString(pleo.resolve("agents/running/1.json"), "{\"session\":\"MCPANEL\",\"purpose\":\"Gametest copy\",\"port\":1234}");
+		CoordDisk.root = pleo;
 		fake.start();
 		CoordHelper.base = "http://127.0.0.1:" + fake.getAddress().getPort();
 		try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
@@ -132,6 +140,32 @@ public class CoordBookTest implements FabricClientGameTest {
 			});
 			until(ctx, () -> posts.stream().anyMatch(p -> p.startsWith("/lanes/answer")), "answer");
 
+			// The Try page: the lane's tries from disk; Pass sends a note press aimed at "<lane>-try".
+			if (CoordBookScreen.DRAFT.tries.size() != 2 || CoordBookScreen.DRAFT.running.size() != 1) throw new AssertionError("tries/running not read from disk");
+			ctx.computeOnClient(mc -> {
+				CoordBookScreen.DRAFT.tab = CoordBookScreen.Tab.TRY;
+				CoordBookScreen.DRAFT.note = "Felt great";
+				mc.gui.screen().onClose();
+				return null;
+			});
+			tap(ctx, InputConstants.KEY_GRAVE);
+			ctx.waitTicks(4);
+			ctx.takeScreenshot("coord_book_try");
+			ctx.computeOnClient(mc -> {
+				((CoordBookScreen) mc.gui.screen()).sendTry("pass");
+				return null;
+			});
+			until(ctx, () -> posts.stream().anyMatch(p -> p.contains("webshooter2-try") && p.contains("TRY PASS")), "try verdict");
+			CoordBookScreen.DRAFT.tab = CoordBookScreen.Tab.CHATS;
+			CoordBookScreen.DRAFT.selectedChat = "local_lane";
+			ctx.computeOnClient(mc -> {
+				mc.gui.screen().onClose();
+				return null;
+			});
+			tap(ctx, InputConstants.KEY_GRAVE);
+			ctx.waitTicks(4);
+			ctx.takeScreenshot("coord_book_chat_detail");
+
 			String say = posts.stream().filter(p -> p.contains("\"say\"")).findFirst().orElseThrow();
 			JsonObject s = JsonParser.parseString(say.substring(say.indexOf(' ') + 1)).getAsJsonObject();
 			String snap = posts.stream().filter(p -> p.contains("\"snapshot\"")).findFirst().orElseThrow();
@@ -149,6 +183,7 @@ public class CoordBookTest implements FabricClientGameTest {
 			if (!ok) throw new AssertionError("a press had the wrong JSON: " + s + " | " + n + " | " + a + " | " + origins);
 		} finally {
 			fake.stop(0);
+			CoordDisk.root = java.nio.file.Path.of("C:/Users/Josh/Downloads/New folder");
 			CoordHelper.base = "http://127.0.0.1:47821";
 		}
 	}

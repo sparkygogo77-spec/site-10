@@ -35,7 +35,7 @@ public final class CoordHelper {
 
 	/** One working chat as the book shows it. */
 	public record Chat(String id, String code, String emoji, String state, String note, String last, String kind, String model,
-			List<String> lines, boolean beating, boolean asking) {
+			List<String> lines, List<String> logs, boolean beating, boolean asking) {
 		/** Red: waits on J. Blue: working now. Green: through its turns, doing nothing. */
 		public int colour() {
 			return asking ? 0xFFE5484D : beating ? 0xFF3E8BFF : 0xFF46C37B;
@@ -122,6 +122,15 @@ public final class CoordHelper {
 		return post("/lanes/press", b);
 	}
 
+	/** A note press: words for a chat or a lane's try list ("<lane>-try"). */
+	public static CompletableFuture<Sent> note(String target, String text) {
+		JsonObject b = new JsonObject();
+		b.addProperty("kind", "note");
+		b.addProperty("target", target);
+		b.addProperty("text", text);
+		return post("/lanes/press", b);
+	}
+
 	/** An answer: the chosen option keys, joined as the Builder does ("A, C"), or words. */
 	public static CompletableFuture<Sent> answer(String id, String answer) {
 		JsonObject b = new JsonObject();
@@ -199,9 +208,18 @@ public final class CoordHelper {
 							JsonArray m = ch.getAsJsonArray("history");
 							for (int i = Math.max(0, m.size() - 3); i < m.size(); i++) lines.add(plain(str(m.get(i).getAsJsonObject(), "text")));
 						}
+						List<String> logs = new ArrayList<>();
+						if (ch.has("log")) {
+							JsonArray m = ch.getAsJsonArray("log");
+							for (int i = Math.max(0, m.size() - 8); i < m.size(); i++) {
+								JsonObject l = m.get(i).getAsJsonObject();
+								String at = str(l, "at");
+								logs.add((at.length() >= 16 ? at.substring(11, 16) + " " : "") + plain(str(l, "text")));
+							}
+						}
 						String id = str(ch, "id");
 						chats.add(new Chat(id, plain(code.isEmpty() ? name : code), str(ch, "emoji"), state, plain(str(ch, "note")), plain(str(ch, "last")),
-								str(ch, "kind"), str(ch, "model"), lines, beating.contains(name.toLowerCase()) || beating.contains(code.toLowerCase()), askers.contains(id)));
+								str(ch, "kind"), str(ch, "model"), lines, logs, beating.contains(name.toLowerCase()) || beating.contains(code.toLowerCase()), askers.contains(id)));
 					}
 				}
 			}

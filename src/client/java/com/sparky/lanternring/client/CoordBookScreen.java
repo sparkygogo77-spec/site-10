@@ -37,7 +37,7 @@ import net.minecraft.util.FormattedCharSequence;
  */
 public class CoordBookScreen extends Screen {
 	public enum Tab {
-		CHATS("Chats"), NOTES("Notes"), QUESTIONS("Questions");
+		CHATS("Chats"), NOTES("Notes"), QUESTIONS("Questions"), TRY("Try");
 
 		final String label;
 
@@ -63,6 +63,10 @@ public class CoordBookScreen extends Screen {
 		public int statusColour = 0xFF555555;
 		public CoordHelper.Feed feed = CoordHelper.Feed.failed("reading the Helper...");
 		public long fedAt;
+		public String selectedTry = "";
+		public java.util.List<CoordDisk.Try> tries = java.util.List.of();
+		public java.util.List<CoordDisk.Running> running = java.util.List.of();
+		public final java.util.Map<String, String> verdicts = new java.util.HashMap<>();
 	}
 
 	public static final Draft DRAFT = new Draft();
@@ -90,7 +94,7 @@ public class CoordBookScreen extends Screen {
 		bx = (width - bw) / 2;
 		by = (height - bh) / 2;
 		pageW = (bw - 28) / 2;
-		int tabW = Math.min(76, (bw - 24) / 3);
+		int tabW = Math.min(66, (bw - 24) / 4);
 		for (Tab t : Tab.values()) {
 			int x = bx + 12 + t.ordinal() * (tabW + 3);
 			addRenderableWidget(Button.builder(Component.literal(t == d.tab ? "> " + t.label + (t == Tab.QUESTIONS ? " " + d.feed.questions().size() : "") : t.label + (t == Tab.QUESTIONS ? " " + d.feed.questions().size() : "")), b -> {
@@ -135,6 +139,22 @@ public class CoordBookScreen extends Screen {
 				addRenderableWidget(Button.builder(Component.literal(d.picture == null ? "Send note" : "Send note + picture"), b -> sendNote())
 						.bounds(rx, by + bh - 28, rw, 16).build());
 			}
+			case TRY -> {
+				noteBox = MultiLineEditBox.builder().setX(bx + 14).setY(by + bh - 62).setPlaceholder(Component.literal("Note (optional)..."))
+						.setTextColor(0xFFFFFFFF).build(font, pageW - 4, 36, Component.literal("Note"));
+				noteBox.setCharacterLimit(2000);
+				noteBox.setValue(d.note);
+				noteBox.setValueListener(v -> d.note = v);
+				addRenderableWidget(noteBox);
+				if (tryItem() != null) {
+					int half = (rw - 4) / 2;
+					addRenderableWidget(Button.builder(Component.literal("Pass"), b -> sendTry("pass")).bounds(rx, by + bh - 46, half, 16).build());
+					addRenderableWidget(Button.builder(Component.literal("Fail"), b -> sendTry("fail")).bounds(rx + half + 4, by + bh - 46, half, 16).build());
+					int half2 = half;
+					addRenderableWidget(Button.builder(Component.literal(d.picture == null ? "Snap the game" : "Snap again"), b -> snap()).bounds(rx, by + bh - 28, half2, 16).build());
+					addRenderableWidget(Button.builder(Component.literal("Send note"), b -> sendTry("note")).bounds(rx + half + 4, by + bh - 28, half, 16).build());
+				}
+			}
 			case QUESTIONS -> {
 				CoordHelper.Question q = question();
 				if (q != null) {
@@ -159,6 +179,43 @@ public class CoordBookScreen extends Screen {
 	private CoordHelper.Chat selected() {
 		for (CoordHelper.Chat c : d.feed.chats()) if (c.id().equals(d.selectedChat)) return c;
 		return d.feed.chats().isEmpty() ? null : d.feed.chats().get(0);
+	}
+
+	private CoordDisk.Try tryItem() {
+		for (CoordDisk.Try t : d.tries) if (t.key().equals(d.selectedTry)) return t;
+		return d.tries.isEmpty() ? null : d.tries.get(0);
+	}
+
+	/** A verdict (or a plain note) on one thing a lane asked J to try, with the snap if one is attached. */
+	public void sendTry(String verdict) {
+		CoordDisk.Try t = tryItem();
+		if (t == null || sending) return;
+		String words = d.note.trim();
+		if (verdict.equals("note") && words.isEmpty() && d.picture == null) {
+			note("Write something first.", 0xFFAA2222);
+			return;
+		}
+		sending = true;
+		String where = d.picture != null && !d.where.isEmpty() ? d.where : where(minecraft);
+		String head = verdict.equals("note") ? "TRY NOTE" : "TRY " + verdict.toUpperCase(java.util.Locale.ROOT);
+		String full = head + " - " + t.text() + (words.isEmpty() ? "" : "\n" + words) + "\n\n[from Minecraft: " + where + "]";
+		String target = t.lane() + "-try";
+		note("Sending...", MUTED);
+		var future = d.picture == null ? CoordHelper.note(target, full)
+				: CoordHelper.snapshot(target, full, "image/jpeg", d.picture, d.pictureW, d.pictureH, "Minecraft: " + where);
+		future.thenAccept(r -> minecraft.execute(() -> {
+			sending = false;
+			if (r.ok()) {
+				if (!verdict.equals("note")) d.verdicts.put(t.key(), verdict);
+				d.note = "";
+				d.picture = null;
+				d.pictureInfo = "";
+				note("Sent " + verdict + " for " + t.lane() + ".", 0xFF1F7A3A);
+			} else {
+				note("Not sent: " + r.error(), 0xFFAA2222);
+			}
+			if (minecraft.gui.screen() == this) rebuildWidgets();
+		}));
 	}
 
 	private CoordHelper.Question question() {
@@ -261,8 +318,10 @@ public class CoordBookScreen extends Screen {
 
 	private void refresh() {
 		CoordHelper.fetch().thenAccept(f -> minecraft.execute(() -> {
-			boolean changed = !f.equals(d.feed);
+			boolean changed = !f.equals(d.feed) || !CoordDisk.tries().equals(d.tries) || !CoordDisk.running().equals(d.running);
 			d.feed = f;
+			d.tries = CoordDisk.tries();
+			d.running = CoordDisk.running();
 			d.fedAt = System.currentTimeMillis();
 			if (changed && minecraft.gui.screen() == this && !(getFocused() instanceof MultiLineEditBox)) rebuildWidgets();
 		}));
@@ -396,6 +455,7 @@ public class CoordBookScreen extends Screen {
 			case CHATS -> drawChats(g, lx, ly, mouseX, mouseY);
 			case NOTES -> drawNotes(g, lx, ly);
 			case QUESTIONS -> drawQuestions(g, lx, ly, mouseX, mouseY);
+			case TRY -> drawTry(g, lx, ly);
 		}
 		// The line at the foot: what happened last.
 		String foot = !d.status.isEmpty() ? d.status : d.feed.error().isEmpty() ? "" : d.feed.error();
@@ -437,6 +497,21 @@ public class CoordBookScreen extends Screen {
 		g.outline(rx, y + 1, 7, 7, INK);
 		g.text(font, sel.code() + "  " + sel.stateWord() + (sel.model().isEmpty() ? "" : " - " + sel.model()), rx + 12, y + 1, INK, false);
 		y += 14;
+		for (CoordDisk.Running r : d.running) {
+			if (!r.session().equalsIgnoreCase(sel.code())) continue;
+			g.text(font, clip("Running: " + r.purpose() + (r.port() > 0 ? " (port " + r.port() + ")" : ""), rw), rx, y, 0xFF1F5FA8, false);
+			y += 10;
+		}
+		if (!sel.logs().isEmpty()) {
+			g.text(font, "Doing:", rx, y, MUTED, false);
+			y += 10;
+			for (String l : sel.logs().subList(Math.max(0, sel.logs().size() - 4), sel.logs().size())) {
+				if (y > by + bh - 44) return;
+				g.text(font, clip(l, rw), rx, y, INK, false);
+				y += 10;
+			}
+			y += 4;
+		}
 		for (String text : textsOf(sel)) {
 			for (FormattedCharSequence line : wrapped(text, rw)) {
 				if (y > by + bh - 44) return;
@@ -453,6 +528,47 @@ public class CoordBookScreen extends Screen {
 		for (String l : c.lines()) if (!l.isEmpty() && !l.equals(c.note())) out.add("- " + l);
 		if (!c.last().isEmpty() && !out.contains("- " + c.last())) out.add(c.last());
 		return out;
+	}
+
+	private void drawTry(GuiGraphicsExtractor g, int lx, int ly) {
+		if (d.tries.isEmpty()) {
+			for (FormattedCharSequence line : wrapped("Nothing to try yet. A lane writes handovers/open/<lane>-try.json and its tries show here.", pageW - 8)) {
+				g.text(font, line, lx, ly, INK, false);
+				ly += 10;
+			}
+			return;
+		}
+		CoordDisk.Try sel = tryItem();
+		int rows = (bh - 100) / 12;
+		scroll = Math.max(0, Math.min(scroll, Math.max(0, d.tries.size() - rows)));
+		for (int i = 0; i < rows && i + scroll < d.tries.size(); i++) {
+			CoordDisk.Try t = d.tries.get(i + scroll);
+			int y = ly + i * 12;
+			if (t == sel) g.fill(lx - 3, y - 1, lx + pageW - 6, y + 11, 0x66B88A2E);
+			String v = d.verdicts.get(t.key());
+			int c = v == null ? 0xFFB0A080 : v.equals("pass") ? 0xFF46C37B : 0xFFE5484D;
+			g.fill(lx, y + 1, lx + 7, y + 8, c);
+			g.outline(lx, y + 1, 7, 7, INK);
+			g.text(font, clip(t.lane() + ": " + t.text(), pageW - 24), lx + 12, y + 1, INK, false);
+		}
+		if (sel == null) return;
+		int rx = bx + 14 + pageW + 6, rw = pageW - 4, y = ly;
+		g.text(font, sel.lane() + " - try " + sel.n(), rx, y, MUTED, false);
+		y += 12;
+		for (FormattedCharSequence line : wrapped(sel.text(), rw)) {
+			if (y > by + bh - 90) break;
+			g.text(font, line, rx, y, INK, false);
+			y += 10;
+		}
+		y += 4;
+		g.text(font, "Should happen:", rx, y, MUTED, false);
+		y += 10;
+		for (FormattedCharSequence line : wrapped(sel.expect(), rw)) {
+			if (y > by + bh - 62) break;
+			g.text(font, line, rx, y, INK, false);
+			y += 10;
+		}
+		if (d.picture != null) g.text(font, "Picture ready: " + d.pictureInfo, rx, by + bh - 58, 0xFF1F7A3A, false);
 	}
 
 	private void drawNotes(GuiGraphicsExtractor g, int lx, int ly) {
@@ -516,6 +632,11 @@ public class CoordBookScreen extends Screen {
 		int row = (int) ((my - ly) / 12) + scroll;
 		if (d.tab == Tab.CHATS && row >= 0 && row < d.feed.chats().size() && (my - ly) / 12 < (bh - 70) / 12) {
 			d.selectedChat = d.feed.chats().get(row).id();
+			rebuildWidgets();
+			return true;
+		}
+		if (d.tab == Tab.TRY && row >= 0 && row < d.tries.size() && (my - ly) / 12 < (bh - 100) / 12) {
+			d.selectedTry = d.tries.get(row).key();
 			rebuildWidgets();
 			return true;
 		}
