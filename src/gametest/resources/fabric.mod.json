@@ -6,7 +6,8 @@
 	"environment": "*",
 	"entrypoints": {
 		"fabric-gametest": [
-			"com.sparky.lanternring.test.SlideSlamServerTest"
+			"com.sparky.lanternring.test.SlideSlamServerTest",
+			"com.sparky.lanternring.test.WebGrabGameTest"
 		],
 		"fabric-client-gametest": [
 			"com.sparky.lanternring.test.ChargeArmTest",
