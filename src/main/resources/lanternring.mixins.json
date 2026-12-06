@@ -14,7 +14,10 @@
 		"PlayerToolMixin",
 		"MineshaftStructureMixin",
 		"StructurePiecesBuilderAccessor",
-		"ChunkGeneratorMixin"
+		"ChunkGeneratorMixin",
+		"WebbedBowArmMixin",
+		"WebbedMouthMixin",
+		"WebbedSightMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

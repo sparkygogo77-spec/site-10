@@ -174,6 +174,7 @@ public class LanternRingClient implements ClientModInitializer {
 		NukeHold.register();
 		WebShooterClient.register();
 		SlideSlamClient.register();
+		WebGrabClient.register();
 		AirburstFx.register();
 		FearGasFx.register();
 		LanternGlare.register();
