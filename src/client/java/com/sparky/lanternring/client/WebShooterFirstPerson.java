@@ -75,7 +75,14 @@ public final class WebShooterFirstPerson {
 				float t = (WebShooterClient.haulTicks() + partialTick) * 0.7f + (line == 0 ? 0f : Mth.PI);
 				reach -= 0.32f * Math.max(0f, Mth.sin(t));
 			}
+			float tight = (float) WebShooterClient.tension();
+			// Pulled back on a stretched line: the fist drawn in toward the shoulder, shaking a little with the strain.
+			reach -= 0.22f * tight;
 			fist = new Vector3f(along).mul(reach).add(shoulder);
+			if (tight > 0f) {
+				float t = (player.tickCount + partialTick) * 2.9f + line * 1.7f;
+				fist.add(0.012f * tight * Mth.sin(t), 0.012f * tight * Mth.cos(t * 1.3f), 0f);
+			}
 			fist.y -= equip * 0.6f;
 			// The back of the hand up, turned a quarter as the shot leaves it.
 			Vector3f back = new Vector3f(0f, 1f, 0f);

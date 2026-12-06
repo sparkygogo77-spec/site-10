@@ -61,6 +61,19 @@ public final class WebRope {
 	public static final double SLAM_PULL = 80, SLAM_TOP = 40;
 	/** A slam line is shot down at least this steep, degrees, and at ground at least this far below the eyes. */
 	public static final double SLAM_PITCH = 35, SLAM_DEPTH = 3;
+	/**
+	 * The stretch slingshot (J, 6 Dec: "if i pull back on two anchored webs or even one ... you can slowly move away
+	 * from the anchor and cause tension that should launch me over walls"): holding back (S) on a line lets it
+	 * stretch up to this share of its length, at most {@link #STRETCH_MOST} blocks; moving away gets slower the
+	 * tighter it is. Letting go of S (or the full stretch) flings you over the anchor.
+	 */
+	public static final double STRETCH = 0.5, STRETCH_MOST = 8;
+	/** Less tension than this lets go without a fling. */
+	public static final double STRETCH_MIN = 0.15;
+	/** The fling clears the wall top by this, blocks, plus up to {@link #FLING_EXTRA} more at full tension (×1.5 with two lines). */
+	public static final double FLING_CLEAR = 3, FLING_EXTRA = 6;
+	/** It lands this far past the anchor, and never faster sideways than this, blocks/tick. */
+	public static final double FLING_PAST = 1.5, FLING_FASTEST = 3;
 	/** Space mid-swing: the boost up, blocks/tick (a jump), plus this much of the swing's speed, up to {@link #BOOST_MOST}. */
 	public static final double BOOST_UP = 0.42, BOOST_PER_SPEED = 0.25, BOOST_MOST = 2.0;
 
@@ -256,6 +269,43 @@ public final class WebRope {
 	public static Vec3 boost(Vec3 v) {
 		double lift = BOOST_UP + BOOST_PER_SPEED * Math.min(BOOST_MOST, v.length());
 		return new Vec3(v.x, Math.max(0, v.y) + lift, v.z);
+	}
+
+	/**
+	 * The top of the wall {@code anchor} is stuck to: the first open block above the one behind its face, up to 8
+	 * up; past that (a ceiling) a block above the anchor.
+	 */
+	public static double wallTop(Level level, Vec3 anchor, Direction face) {
+		BlockPos behind = BlockPos.containing(anchor.x - face.getStepX() * 0.2, anchor.y - face.getStepY() * 0.2, anchor.z - face.getStepZ() * 0.2);
+		for (int k = 1; k <= 8; k++) {
+			BlockPos up = behind.above(k);
+			if (level.getBlockState(up).getCollisionShape(level, up).isEmpty()) return up.getY();
+		}
+		return anchor.y + 1;
+	}
+
+	/**
+	 * The fling's speed, blocks/tick: from {@code feet} up so the feet top out at {@code clearY} right over
+	 * {@code over}, in the air the fling keeps (the game's fall, 0.08 down and 0.98 kept; {@link #DRAG} sideways).
+	 */
+	public static Vec3 slingshot(Vec3 feet, Vec3 over, double clearY) {
+		double h = Math.max(1, clearY - feet.y);
+		double vy = Math.sqrt(2 * 0.08 * h);
+		for (int i = 0; i < 60 && apex(vy) < h; i++) vy *= 1.03;
+		int t = 0;
+		for (double v = vy; v > 0; v = (v - 0.08) * 0.98) t++;
+		Vec3 flat = new Vec3(over.x - feet.x, 0, over.z - feet.z);
+		double d = flat.length();
+		if (d < 1e-4) return new Vec3(0, vy, 0);
+		double side = Math.min(FLING_FASTEST, d * (1 - DRAG) / (1 - Math.pow(DRAG, Math.max(1, t))));
+		return flat.scale(side / d).add(0, vy, 0);
+	}
+
+	/** How high a fall-air jump at {@code vy} blocks/tick goes. */
+	static double apex(double vy) {
+		double y = 0;
+		for (double v = vy; v > 0; v = (v - 0.08) * 0.98) y += v;
+		return y;
 	}
 
 	/** Whether nothing solid lies between {@code a} and {@code b}. */

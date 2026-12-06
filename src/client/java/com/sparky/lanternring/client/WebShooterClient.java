@@ -41,6 +41,8 @@ import org.joml.Vector3f;
  * you on it as you arrive; double-click a mob: it is thrown to you in an arc. Space mid-swing: one exit
  * boost up, more the faster you swing, then none until a new line sticks. Shot steeply down at the ground
  * while in the air: a slam line that drags you down; the server lands the slam (the old safety net is gone).
+ * Holding back (S) on one or two lines stretches them (no pull, moving away slower the tighter they get);
+ * letting go of S, or the full stretch, flings you over the anchor and the wall it is on.
  * Lines are drawn thin and white from the hand, thinning along their length (J, 28 Nov: "a line that
  * gets thinner along its length, led by the hand").
  */
@@ -67,8 +69,12 @@ public final class WebShooterClient {
 	private static boolean boostReady, wasJump;
 	private static int perch, pulling;
 	private static Vec3 lastPos = Vec3.ZERO;
-	/** Tests: boosts given, zips arrived, the mode of the last line shot. */
-	public static int boosts, zipsArrived;
+	/** The stretch slingshot: held back on the lines now, how tight (0..1), and flying from a fling (its own air till you land). */
+	private static boolean charging, flung;
+	private static double tension;
+	private static final double[] TIGHT = new double[2];
+	/** Tests: boosts given, zips arrived, flings, the mode of the last line shot. */
+	public static int boosts, zipsArrived, flings;
 	public static Mode lastMode = Mode.SWING;
 	/** How many lines and first-person arms were last drawn (tests). */
 	public static int drawnLines, drawnArms;
@@ -108,6 +114,8 @@ public final class WebShooterClient {
 		hauling = false;
 		boostReady = false;
 		perch = 0;
+		charging = flung = false;
+		tension = TIGHT[0] = TIGHT[1] = 0;
 		PULL_LEFT[0] = PULL_LEFT[1] = 0;
 		REMOTE.clear();
 	}
@@ -137,6 +145,15 @@ public final class WebShooterClient {
 
 	public static Mode mode(int hand) {
 		return MODE[hand];
+	}
+
+	/** How tight the lines are pulled back, 0..1 (arms, lines, tests). */
+	public static double tension() {
+		return charging ? tension : 0;
+	}
+
+	public static boolean flung() {
+		return flung;
 	}
 
 	public static boolean boostReady() {
@@ -309,6 +326,14 @@ public final class WebShooterClient {
 	public static void afterMove(LocalPlayer player) {
 		Vec3 moved = player.position().subtract(lastPos);
 		lastPos = player.position();
+		if (flung) {
+			// A fling keeps the line's air sideways (the game's would stop it short of the wall) till you land or shoot again.
+			if (player.onGround() || player.isInWater() || held(0) || held(1) || player.getAbilities().flying) flung = false;
+			else {
+				Vec3 f = player.getDeltaMovement();
+				player.setDeltaMovement(f.x * WebRope.DRAG / 0.91, f.y, f.z * WebRope.DRAG / 0.91);
+			}
+		}
 		if (perch > 0) {
 			// A zip arrived: held on the surface a moment.
 			perch--;
@@ -325,7 +350,20 @@ public final class WebShooterClient {
 			v = new Vec3(v.x * WebRope.DRAG / 0.91, v.y / 0.98 * WebRope.DRAG, v.z * WebRope.DRAG / 0.91);
 		}
 		int h0 = latest();
-		if (h0 >= 0) {
+		// Holding back (S) on swing lines stretches them; letting go of S flings you over the anchor.
+		boolean pullBack = mc.options.keyDown.isDown() && h0 >= 0 && MODE[h0] == Mode.SWING;
+		if (charging && !pullBack) {
+			charging = false;
+			if (tension >= WebRope.STRETCH_MIN) {
+				fling(player);
+				return;
+			}
+		}
+		if (pullBack && !charging) {
+			charging = true;
+			tension = 0;
+		}
+		if (h0 >= 0 && !charging) {
 			WebRope r = ROPES[h0];
 			Mode m = MODE[h0];
 			pulling++;
@@ -360,6 +398,18 @@ public final class WebShooterClient {
 			WebRope r = ROPES[h];
 			Vec3 at = hand(player, h);
 			r.wrap(player.level(), BEFORE[h], at);
+			if (charging && MODE[h] == Mode.SWING) {
+				// Stretched: past its length it gives, harder the tighter it is, up to its most.
+				double most = Math.min(r.free * (1 + WebRope.STRETCH), r.free + WebRope.STRETCH_MOST);
+				double d = at.distanceTo(r.pivot());
+				Vec3 out = r.outward(at);
+				TIGHT[h] = Math.max(0, Math.min(1, (d - r.free) / Math.max(1e-3, most - r.free)));
+				if (d > most) player.move(MoverType.SELF, out.scale(most - d));
+				double away = v.dot(out);
+				if (away > 0) v = v.subtract(out.scale(away * (d > most ? 1 : TIGHT[h])));
+				continue;
+			}
+			TIGHT[h] = 0;
 			if (h != h0) {
 				// The older line pays out while the newer one pulls (it is still drawn, and pulls again once that goes).
 				r.free = Math.max(r.free, at.distanceTo(r.pivot()));
@@ -378,6 +428,43 @@ public final class WebShooterClient {
 			}
 		}
 		player.setDeltaMovement(v);
+		if (charging) {
+			tension = Math.max(TIGHT[0], TIGHT[1]);
+			if (tension >= 0.98) fling(player);
+		}
+	}
+
+	/**
+	 * The fling: off the stretched lines, over their anchors and the wall they are on, clearing its top by
+	 * {@link WebRope#FLING_CLEAR} and more the tighter they were; two lines go higher, aimed between them.
+	 */
+	private static void fling(LocalPlayer player) {
+		Vec3 over = Vec3.ZERO;
+		double top = -1e9;
+		int n = 0;
+		for (int h = 0; h < 2; h++) {
+			if (!held(h) || MODE[h] != Mode.SWING) continue;
+			WebRope r = ROPES[h];
+			over = over.add(r.anchor());
+			top = Math.max(top, WebRope.wallTop(player.level(), r.anchor(), r.face));
+			n++;
+		}
+		if (n == 0) return;
+		over = over.scale(1.0 / n);
+		Vec3 feet = player.position();
+		Vec3 flat = new Vec3(over.x - feet.x, 0, over.z - feet.z);
+		if (flat.lengthSqr() > 1e-6) over = over.add(flat.normalize().scale(WebRope.FLING_PAST));
+		double clear = Math.max(top, over.y) + WebRope.FLING_CLEAR + WebRope.FLING_EXTRA * tension * (n > 1 ? 1.5 : 1);
+		for (int h = 0; h < 2; h++) if (MODE[h] == Mode.SWING) drop(h);
+		charging = false;
+		tension = TIGHT[0] = TIGHT[1] = 0;
+		flung = true;
+		boostReady = true;
+		// Off the ground at once, or its first tick would lose near half the speed sideways to the ground's friction.
+		player.setOnGround(false);
+		player.setDeltaMovement(WebRope.slingshot(feet, over, clear));
+		player.playSound(SoundEvents.CROSSBOW_SHOOT, 0.8f, 1.3f);
+		flings++;
 	}
 
 	/** The first-person fist for line {@code hand} was drawn here (view space, hand-view scale). */
@@ -413,6 +500,7 @@ public final class WebShooterClient {
 		float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
 		Vec3 camera = context.levelState().cameraRenderState.pos;
 		List<Vec3[]> paths = new ArrayList<>();
+		List<Double> thin = new ArrayList<>();
 		LocalPlayer self = mc.player;
 		boolean firstPerson = mc.options.getCameraType().isFirstPerson() && mc.getCameraEntity() == self;
 		for (int h = 0; h < 2; h++) {
@@ -427,6 +515,8 @@ public final class WebShooterClient {
 				for (int i = r.points.size() - 1; i >= 0; i--) path.add(r.points.get(i));
 			} else path.add(tip);
 			paths.add(path.toArray(new Vec3[0]));
+			// Pulled tight: thinner and straight.
+			thin.add(charging ? 1 - 0.55 * TIGHT[h] : 1);
 		}
 		for (Int2ObjectMap.Entry<Vec3[]> e : REMOTE.int2ObjectEntrySet()) {
 			Entity entity = mc.level.getEntity(e.getIntKey());
@@ -446,17 +536,18 @@ public final class WebShooterClient {
 			if (start == null) start = thirdPersonHand(self, h, tip, partial);
 			paths.add(new Vec3[] {start, tip});
 		}
+		while (thin.size() < paths.size()) thin.add(1.0);
 		drawnLines = paths.size();
 		if (paths.isEmpty()) return;
 		double time = self.tickCount + partial;
 		context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.entityTranslucent(STRAND),
 				(pose, buffer) -> {
-					for (Vec3[] path : paths) line(pose, buffer, path, camera, time);
+					for (int i = 0; i < paths.size(); i++) line(pose, buffer, paths.get(i), camera, time, thin.get(i));
 				});
 	}
 
 	/** One web line along {@code path}: a main strand thinning from the hand, and two fine strands twisted round it. */
-	private static void line(PoseStack.Pose pose, VertexConsumer buffer, Vec3[] path, Vec3 camera, double time) {
+	private static void line(PoseStack.Pose pose, VertexConsumer buffer, Vec3[] path, Vec3 camera, double time, double thin) {
 		double total = 0;
 		for (int i = 1; i < path.length; i++) total += path[i].distanceTo(path[i - 1]);
 		if (total < 1e-3) return;
@@ -469,7 +560,7 @@ public final class WebShooterClient {
 			for (int k = 0; k < pieces; k++) {
 				double f0 = (done + len * k / pieces) / total, f1 = (done + len * (k + 1) / pieces) / total;
 				Vec3 p0 = a.lerp(b, k / (double) pieces), p1 = a.lerp(b, (k + 1) / (double) pieces);
-				double r0 = 0.045 - 0.028 * f0, r1 = 0.045 - 0.028 * f1;
+				double r0 = (0.045 - 0.028 * f0) * thin, r1 = (0.045 - 0.028 * f1) * thin;
 				tube(pose, buffer, p0, p1, r0, r1, camera, 0.97f);
 				// The fine strands round it, a few twists a block, fading out along the line.
 				for (int s = 0; s < 2; s++) {
