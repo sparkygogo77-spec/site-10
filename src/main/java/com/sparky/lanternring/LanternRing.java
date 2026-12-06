@@ -52,6 +52,7 @@ public class LanternRing implements ModInitializer {
 		com.sparky.lanternring.corps.CorpsMobs.init();
 		com.sparky.lanternring.corps.FlierHighway.init();
 		com.sparky.lanternring.corps.BlueDefence.init();
+		com.sparky.lanternring.mob.MobEggs.init();
 		ModEffects.init();
 		PayloadTypeRegistry.serverboundPlay().register(ToggleFlightPayload.TYPE, ToggleFlightPayload.CODEC);
 		ModeWheel.register();
