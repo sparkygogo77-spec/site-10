@@ -106,6 +106,7 @@ public class CoordBookTest implements FabricClientGameTest {
 				return null;
 			});
 			until(ctx, () -> posts.stream().anyMatch(p -> p.startsWith("/lanes/press") && p.contains("\"say\"")), "say press");
+			until(ctx, () -> CoordBookScreen.DRAFT.status.startsWith("Sent to"), "say confirmed on screen");
 
 			// A picture note: Snap closes the book, takes the game, brings the book back.
 			ctx.computeOnClient(mc -> {
@@ -165,6 +166,31 @@ public class CoordBookTest implements FabricClientGameTest {
 			tap(ctx, InputConstants.KEY_GRAVE);
 			ctx.waitTicks(4);
 			ctx.takeScreenshot("coord_book_chat_detail");
+
+			// The real Helper (read only): the panes and the questions with the live feed, for a picture.
+			CoordHelper.base = "http://127.0.0.1:47821";
+			CoordDisk.root = java.nio.file.Path.of("C:/Users/Josh/Downloads/New folder");
+			ctx.computeOnClient(mc -> {
+				CoordBookScreen.DRAFT.tab = CoordBookScreen.Tab.CHATS;
+				CoordBookScreen.DRAFT.feed = CoordHelper.Feed.failed("reading");
+				mc.gui.screen().onClose();
+				return null;
+			});
+			tap(ctx, InputConstants.KEY_GRAVE);
+			for (int i = 0; i < 40 && CoordBookScreen.DRAFT.feed.chats().size() < 2; i++) ctx.waitTicks(5);
+			ctx.waitTicks(10);
+			ctx.takeScreenshot("coord_book_live_chats");
+			ctx.computeOnClient(mc -> {
+				CoordBookScreen.DRAFT.tab = CoordBookScreen.Tab.QUESTIONS;
+				CoordBookScreen.DRAFT.selectedQuestion = "";
+				mc.gui.screen().onClose();
+				return null;
+			});
+			tap(ctx, InputConstants.KEY_GRAVE);
+			ctx.waitTicks(40);
+			ctx.takeScreenshot("coord_book_live_questions");
+			CoordBookScreen.DRAFT.tab = CoordBookScreen.Tab.CHATS;
+			CoordHelper.base = "http://127.0.0.1:" + fake.getAddress().getPort();
 
 			String say = posts.stream().filter(p -> p.contains("\"say\"")).findFirst().orElseThrow();
 			JsonObject s = JsonParser.parseString(say.substring(say.indexOf(' ') + 1)).getAsJsonObject();
