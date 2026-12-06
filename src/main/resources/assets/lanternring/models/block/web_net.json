@@ -1,0 +1,25 @@
+{
+	"textures": {
+		"particle": "minecraft:block/cobweb",
+		"web": "minecraft:block/cobweb"
+	},
+	"elements": [
+		{
+			"from": [0, 8, 0],
+			"to": [16, 8, 16],
+			"faces": {
+				"up": {"uv": [0, 0, 16, 16], "texture": "#web"},
+				"down": {"uv": [0, 0, 16, 16], "texture": "#web"}
+			}
+		},
+		{
+			"from": [0, 8.01, 0],
+			"to": [16, 8.01, 16],
+			"rotation": {"angle": 45, "axis": "y", "origin": [8, 8, 8]},
+			"faces": {
+				"up": {"uv": [0, 0, 16, 16], "texture": "#web"},
+				"down": {"uv": [0, 0, 16, 16], "texture": "#web"}
+			}
+		}
+	]
+}

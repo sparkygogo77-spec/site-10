@@ -834,6 +834,8 @@
 	"message.lanternring.fear_nuke_thrown": "Fear Nuke thrown",
 	"message.lanternring.fear_nuke_unbuilt": "Let go too soon: the Fear Nuke came apart",
 	"item.lanternring.pistol_1911": "1911",
+	"item.lanternring.web_shooter": "Web-Shooter",
+	"block.lanternring.web_net": "Web Net",
 	"item.lanternring.pistol_1911.desc": "Right-click to fire, sneak + right-click or R to reload",
 	"message.lanternring.pistol_rounds": "%s / %s rounds",
 	"message.lanternring.pistol_reload": "Reloading...",

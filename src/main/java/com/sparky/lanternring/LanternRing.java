@@ -86,6 +86,7 @@ public class LanternRing implements ModInitializer {
 		Saws.register();
 		BlastDrills.register();
 		Lasso.register();
+		com.sparky.lanternring.web.WebShooters.register();
 		Anvils.register();
 		HammerSlams.register();
 		Deluges.register();
@@ -121,7 +122,10 @@ public class LanternRing implements ModInitializer {
 		com.sparky.lanternring.city.CityBuilds.register();
 		com.sparky.lanternring.city.HardLightSet.register();
 
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(output -> output.accept(ModRegistry.PISTOL_1911));
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(output -> {
+			output.accept(ModRegistry.PISTOL_1911);
+			output.accept(ModRegistry.WEB_SHOOTER);
+		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(output -> {
 			output.accept(ModRegistry.POWER_RING);
 			output.accept(ModRegistry.POWER_BATTERY_ITEM);

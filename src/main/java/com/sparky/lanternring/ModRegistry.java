@@ -161,6 +161,20 @@ public final class ModRegistry {
 			.rarity(Rarity.UNCOMMON)
 			.component(ModComponents.ROUNDS, com.sparky.lanternring.item.Pistol1911Item.MAGAZINE));
 
+	/** Pass 440: the web-shooter (J, 6 Dec: "make it its own item: webshooters"); see web/WebShooters. */
+	public static final Item WEB_SHOOTER = item("web_shooter", com.sparky.lanternring.item.WebShooterItem::new, new Item.Properties()
+			.stacksTo(1)
+			.rarity(Rarity.UNCOMMON));
+	/** The web-shooter's safety net: no fall damage, a strong bounce, gone after 30 s (web/WebNetBlock). */
+	public static final Block WEB_NET = block("web_net", com.sparky.lanternring.web.WebNetBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.WOOL)
+			.strength(0.2f)
+			.sound(SoundType.WOOL)
+			.noOcclusion()
+			.noLootTable()
+			.bounceRestitution(0.6f)
+			.pushReaction(PushReaction.POPPED));
+
 	/** The yellow construct weapons the Fear Nuke's gas hands frenzied mobs (see corps/FearFrenzy); they fade with the frenzy. */
 	public static final Item CONSTRUCT_RIFLE = item("construct_rifle", com.sparky.lanternring.item.ConstructWeaponItem::new,
 			new Item.Properties().stacksTo(1));

@@ -1,0 +1,265 @@
+package com.sparky.lanternring.web;
+
+import java.util.ArrayList;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+
+/**
+ * One web-shooter line (Pass 440): the Builder's web swing (playtest/physics.ts step()) ported to the
+ * game's 20 ticks a second, plus the corner wrap J asked for on 6 Dec ("physics that helps you swing
+ * around corners a little away from whatever you attach to and go around").
+ * <p>
+ * The line flies from the hand at {@link #LINE_SPEED}; once it sticks it is a rope that only pulls,
+ * takes up its own slack and never pays out. When something comes between the hand and the point the
+ * rope hangs from, the rope bends round that block's nearest edge, {@link #WRAP_OUT} out from it, and
+ * swings on from there with what is left of its length; when the swing comes back round the bend
+ * straightens and the rope unwraps. Pure maths plus block ray casts, so the client (the player's own
+ * swing) and the game tests run the very same code.
+ */
+public final class WebRope {
+	/** The line flies at this speed, blocks/s (the Builder: 160). */
+	public static final double LINE_SPEED = 160;
+	/** The farthest a line reaches, blocks. */
+	public static final double RANGE = 50;
+	/** Nearer than this no rope is made, blocks. */
+	public static final double SHORTEST = 3;
+	/** Shift reels the rope in, blocks/s. */
+	public static final double REEL = 1.5;
+	/** The rope is never shorter than this, blocks. */
+	public static final double MIN_LENGTH = 1.5;
+	/** Speed kept each tick in the air on a line (the game's own air keeps 0.91 sideways). */
+	public static final double DRAG = 0.99;
+	/** The self-slingshot: the pull along the line, blocks/s², its top speed, and how much of gravity is left. */
+	public static final double ZIP_PULL = 80, ZIP_TOP = 36, ZIP_WEIGHT = 0.1;
+	/** The slingshot lets go this near its anchor, blocks. */
+	public static final double ZIP_ARRIVE = 1.5;
+	/** How far out from a block's edge the rope bends round it, blocks. */
+	public static final double WRAP_OUT = 0.5;
+	/** The hand held up: where the line pulls on the body, blocks above the feet, and out to the side. */
+	public static final double HAND_UP = 1.9, HAND_SIDE = 0.35;
+	/** At most this many bends at once. */
+	public static final int MAX_WRAPS = 8;
+
+	public enum State { FLYING, HELD }
+
+	public State state;
+	/** The anchor first, then each bend the rope is wrapped round, in order; the last is where it hangs from. */
+	public final List<Vec3> points = new ArrayList<>();
+	/** Each bend's turn (the sign it unwraps on), one per point after the anchor. */
+	private final List<Vec3> turns = new ArrayList<>();
+	/** The rope left between the last point and the hand, blocks. */
+	public double free;
+	/** While flying: how far it has to go and how far it has gone. */
+	public double distance, flown;
+	/** The face the anchor stuck to. */
+	public Direction face = Direction.UP;
+
+	private WebRope(Vec3 anchor) {
+		points.add(anchor);
+	}
+
+	/** A rope already stuck at {@code anchor}, {@code length} long (tests). */
+	public static WebRope held(Vec3 anchor, double length) {
+		WebRope r = new WebRope(anchor);
+		r.state = State.HELD;
+		r.free = length;
+		return r;
+	}
+
+	/** Shoots a line from {@code eye} along {@code look}: null when nothing is in range or it is too close. */
+	public static WebRope shoot(Level level, Vec3 eye, Vec3 look, Vec3 hand) {
+		BlockHitResult hit = level.clip(new ClipContext(eye, eye.add(look.normalize().scale(RANGE)), ClipContext.Block.COLLIDER,
+				ClipContext.Fluid.NONE, CollisionContext.empty()));
+		if (hit.getType() != HitResult.Type.BLOCK) return null;
+		if (hit.getLocation().distanceTo(eye) < SHORTEST) return null;
+		// A hair off the face, so the anchor's own block never counts as being in the way.
+		Vec3 anchor = hit.getLocation().add(new Vec3(hit.getDirection().getStepX(), hit.getDirection().getStepY(), hit.getDirection().getStepZ()).scale(0.05));
+		WebRope r = new WebRope(anchor);
+		r.face = hit.getDirection();
+		r.state = State.FLYING;
+		r.distance = anchor.distanceTo(hand);
+		r.flown = 0;
+		r.free = r.distance;
+		return r;
+	}
+
+	public Vec3 anchor() {
+		return points.get(0);
+	}
+
+	/** The point the rope hangs from: the last bend, or the anchor. */
+	public Vec3 pivot() {
+		return points.get(points.size() - 1);
+	}
+
+	/** The rope's whole length, bends included. */
+	public double total() {
+		double t = free;
+		for (int i = 1; i < points.size(); i++) t += points.get(i).distanceTo(points.get(i - 1));
+		return t;
+	}
+
+	/** The line's flight for one tick; true on the tick it sticks. */
+	public boolean fly(Vec3 hand) {
+		if (state != State.FLYING) return false;
+		flown += LINE_SPEED / 20.0;
+		if (flown < distance) return false;
+		state = State.HELD;
+		free = Math.max(MIN_LENGTH, anchor().distanceTo(hand));
+		return true;
+	}
+
+	/** Where the flying line's tip is now. */
+	public Vec3 tip(Vec3 hand) {
+		if (state == State.HELD || distance <= 0) return anchor();
+		return hand.lerp(anchor(), Math.min(1, flown / distance));
+	}
+
+	/** The rope winds in its own slack: never longer than the hand is from the pivot now. */
+	public void takeUpSlack(Vec3 hand) {
+		free = Math.max(MIN_LENGTH, Math.min(free, hand.distanceTo(pivot())));
+	}
+
+	public void reel(double blocks) {
+		free = Math.max(MIN_LENGTH, free - blocks);
+	}
+
+	/**
+	 * Past its length the hand is put back on the circle: the move that does it (zero when the rope is
+	 * slack). The caller also takes away the speed along {@link #outward}.
+	 */
+	public Vec3 pull(Vec3 hand) {
+		Vec3 d = hand.subtract(pivot());
+		double dl = d.length();
+		if (dl <= free || dl < 1e-6) return Vec3.ZERO;
+		return d.scale(-(dl - free) / dl);
+	}
+
+	/** From the pivot out to the hand, unit length. */
+	public Vec3 outward(Vec3 hand) {
+		Vec3 d = hand.subtract(pivot());
+		double dl = d.length();
+		return dl < 1e-6 ? Vec3.ZERO : d.scale(1 / dl);
+	}
+
+	/**
+	 * Bends and unbends the rope for the hand's move from {@code before} to {@code after} this tick.
+	 * Returns +1 when it wrapped, -1 when it unwrapped, 0 otherwise.
+	 */
+	public int wrap(Level level, Vec3 before, Vec3 after) {
+		if (state != State.HELD) return 0;
+		int changed = 0;
+		// Unwrap: the bend has straightened (the hand came back past the line through the last two points).
+		while (points.size() > 1) {
+			Vec3 w = pivot(), prev = points.get(points.size() - 2);
+			Vec3 turn = turns.get(turns.size() - 1);
+			Vec3 now = w.subtract(prev).cross(after.subtract(w));
+			if (now.dot(turn) < 0 && clear(level, prev, after)) {
+				free += w.distanceTo(prev);
+				points.remove(points.size() - 1);
+				turns.remove(turns.size() - 1);
+				changed = -1;
+			} else break;
+		}
+		Vec3 pivot = pivot();
+		BlockHitResult hit = clip(level, pivot, after);
+		if (hit.getType() != HitResult.Type.BLOCK || points.size() > MAX_WRAPS) return changed;
+		// The last hand position (between before and after) the pivot could still see.
+		Vec3 lo = before, hi = after;
+		if (clear(level, pivot, before)) {
+			for (int i = 0; i < 10; i++) {
+				Vec3 mid = lo.lerp(hi, 0.5);
+				if (clear(level, pivot, mid)) lo = mid;
+				else hi = mid;
+			}
+		}
+		BlockPos bp = hit.getBlockPos();
+		AABB box = new AABB(bp);
+		// The edge of that block the rope grazes: the nearest of its 12 edges to the rope as it was.
+		Vec3 bestPoint = null, bestDir = null;
+		double best = Double.MAX_VALUE;
+		double[] xs = {box.minX, box.maxX}, ys = {box.minY, box.maxY}, zs = {box.minZ, box.maxZ};
+		for (double y : ys) for (double z : zs) {
+			Vec3[] e = closest(new Vec3(box.minX, y, z), new Vec3(box.maxX, y, z), pivot, lo);
+			double d = e[0].distanceToSqr(e[1]);
+			if (d < best) { best = d; bestPoint = e[0]; bestDir = new Vec3(1, 0, 0); }
+		}
+		for (double x : xs) for (double z : zs) {
+			Vec3[] e = closest(new Vec3(x, box.minY, z), new Vec3(x, box.maxY, z), pivot, lo);
+			double d = e[0].distanceToSqr(e[1]);
+			if (d < best) { best = d; bestPoint = e[0]; bestDir = new Vec3(0, 1, 0); }
+		}
+		for (double x : xs) for (double y : ys) {
+			Vec3[] e = closest(new Vec3(x, y, box.minZ), new Vec3(x, y, box.maxZ), pivot, lo);
+			double d = e[0].distanceToSqr(e[1]);
+			if (d < best) { best = d; bestPoint = e[0]; bestDir = new Vec3(0, 0, 1); }
+		}
+		if (bestPoint == null) return changed;
+		// Out from the block, square to that edge, so the rope rounds it a little away.
+		Vec3 out = bestPoint.subtract(box.getCenter());
+		out = out.subtract(bestDir.scale(out.dot(bestDir)));
+		if (out.lengthSqr() < 1e-9) return changed;
+		out = out.normalize();
+		Vec3 w = bestPoint.add(out.scale(WRAP_OUT));
+		if (!clear(level, pivot, w)) {
+			w = bestPoint.add(out.scale(0.05));
+			if (!clear(level, pivot, w)) return changed;
+		}
+		double seg = pivot.distanceTo(w);
+		if (seg < 0.25 || seg >= free) return changed;
+		Vec3 turn = w.subtract(pivot).cross(after.subtract(w));
+		if (turn.lengthSqr() < 1e-9) return changed;
+		points.add(w);
+		turns.add(turn.normalize());
+		// The rope's length is kept: what is wrapped is taken off what hangs free.
+		free = Math.max(MIN_LENGTH, free - seg);
+		return 1;
+	}
+
+	/** Whether nothing solid lies between {@code a} and {@code b}. */
+	public static boolean clear(Level level, Vec3 a, Vec3 b) {
+		return clip(level, a, b).getType() != HitResult.Type.BLOCK;
+	}
+
+	private static BlockHitResult clip(Level level, Vec3 a, Vec3 b) {
+		return level.clip(new ClipContext(a, b, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
+	}
+
+	/** The closest points between segment p0-p1 and segment q0-q1: {on p, on q}. */
+	static Vec3[] closest(Vec3 p0, Vec3 p1, Vec3 q0, Vec3 q1) {
+		Vec3 d1 = p1.subtract(p0), d2 = q1.subtract(q0), r = p0.subtract(q0);
+		double a = d1.dot(d1), e = d2.dot(d2), f = d2.dot(r);
+		double s, t;
+		if (e < 1e-12) {
+			t = 0;
+			s = a < 1e-12 ? 0 : clamp(-d1.dot(r) / a);
+		} else {
+			double c = d1.dot(r), b = d1.dot(d2), denom = a * e - b * b;
+			s = denom > 1e-12 ? clamp((b * f - c * e) / denom) : 0;
+			t = (b * s + f) / e;
+			if (t < 0) { t = 0; s = clamp(-c / a); }
+			else if (t > 1) { t = 1; s = clamp((b - c) / a); }
+		}
+		return new Vec3[] {p0.add(d1.scale(s)), q0.add(d2.scale(t))};
+	}
+
+	private static double clamp(double v) {
+		return v < 0 ? 0 : v > 1 ? 1 : v;
+	}
+
+	/** Where a hand is: held up {@link #HAND_UP} above the feet, out to its side ({@code side} +1 right, -1 left). */
+	public static Vec3 hand(Vec3 feet, float yawDeg, int side) {
+		double yaw = Math.toRadians(yawDeg);
+		// The body's right, for a yaw where 0 faces +z.
+		double rx = -Math.cos(yaw), rz = -Math.sin(yaw);
+		return feet.add(rx * HAND_SIDE * side, HAND_UP, rz * HAND_SIDE * side);
+	}
+}

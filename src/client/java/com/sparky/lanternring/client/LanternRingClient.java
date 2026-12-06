@@ -170,6 +170,7 @@ public class LanternRingClient implements ClientModInitializer {
 		GhostMimicRenderer.register();
 		ChargeMeter.register();
 		NukeHold.register();
+		WebShooterClient.register();
 		AirburstFx.register();
 		FearGasFx.register();
 		LanternGlare.register();
