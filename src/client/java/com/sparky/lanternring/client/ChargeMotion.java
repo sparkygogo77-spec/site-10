@@ -83,6 +83,11 @@ final class ChargeMotion {
 	/** The local player's weights this frame, easing back down after letting go early. */
 	static Weights local(float partialTick) {
 		Minecraft mc = Minecraft.getInstance();
+		// GAMEANIMMAP2: a Charging step from the animation map drives the arms on its own clock.
+		if (AnimRehearsal.charging()) {
+			if (AnimRehearsal.releasing()) return release(LanternCharge.SETTLE * AnimRehearsal.progress(partialTick), FULL);
+			return at(AnimRehearsal.chargeTicks(partialTick));
+		}
 		float t = LanternFirstPerson.held(partialTick);
 		if (t >= 0) {
 			last = at(t);

@@ -1,7 +1,9 @@
 package com.sparky.lanternring.test;
 
 import com.sparky.lanternring.animmap.AnimMap;
+import com.sparky.lanternring.animmap.AnimMoves;
 import com.sparky.lanternring.animmap.AnimQueue;
+import com.sparky.lanternring.web.WebState;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -103,6 +105,36 @@ public final class AnimMapUnitTest {
 		ok(q.items().isEmpty(), "clear");
 		for (int i = 0; i < AnimQueue.MAX + 3; i++) q.add(AnimQueue.item(charge, charge.chain().get(0), null));
 		ok(q.items().size() == AnimQueue.MAX, "the queue is capped");
+
+		// GAMEANIMMAP2: the step id -> real move table.
+		ok(AnimMoves.of("charge-in", "").equals(new AnimMoves.Move(AnimMoves.Kind.CHARGE, AnimMoves.Phase.IN, "GAME")), "charge-in: the game's lift");
+		ok(AnimMoves.of("charge-out", "").phase() == AnimMoves.Phase.OUT, "charge-out lets go");
+		String[][] takes = {{"charge-game", "GAME"}, {"charge-slow", "SLOW"}, {"charge-pump", "L1C"}, {"charge-cradle", "K3C"}};
+		for (String[] t : takes) {
+			AnimMoves.Move m = AnimMoves.of("charge-loop", t[0]);
+			ok(m.kind() == AnimMoves.Kind.CHARGE && m.phase() == AnimMoves.Phase.LOOP && m.what().equals(t[1]), "variant " + t[0] + " -> take " + t[1]);
+		}
+		ok(AnimMoves.of("charge-loop", "").what().equals("GAME"), "a charge loop with no variant plays the game's take");
+		ok(AnimMoves.of("construct-loop", "construct-hammer").equals(new AnimMoves.Move(AnimMoves.Kind.CONSTRUCT, AnimMoves.Phase.LOOP, "HAMMER")), "construct hammer");
+		ok(AnimMoves.of("construct-loop", "construct-shield").what().equals("SHIELD") && AnimMoves.of("construct-loop", "").what().equals("WALL"), "construct shield; wall by default");
+		for (WebState s : WebState.values()) {
+			AnimMoves.Move m = AnimMoves.of("web-" + s.name().toLowerCase(java.util.Locale.ROOT), "");
+			ok(m.kind() == AnimMoves.Kind.WEB && m.what().equals(s.name()), "web-" + s + " -> WebState." + s);
+		}
+		ok(!AnimMoves.of("web-dance", "").plays() && !AnimMoves.of("walk-bob", "").plays() && !AnimMoves.of(null, null).plays(), "unknown steps play nothing");
+		// Every step and variation in the two real files has a move (the ring's universal ones have no chain yet).
+		for (AnimMap m : new AnimMap[] {ring, web}) {
+			for (AnimMap.Anim a : m.anims) {
+				for (AnimMap.Step s : a.chain()) {
+					if (s.variants().isEmpty()) ok(AnimMoves.of(s.id(), "").plays(), m.id + " " + s.id() + " has a move");
+					for (AnimMap.Variant v : s.variants()) {
+						AnimMoves.Move mv = AnimMoves.of(s.id(), v.id());
+						ok(mv.plays() && (mv.kind() != AnimMoves.Kind.CHARGE || AnimMoves.TAKES.containsKey(v.id()))
+								&& (mv.kind() != AnimMoves.Kind.CONSTRUCT || AnimMoves.CONSTRUCTS.containsKey(v.id())), m.id + " " + v.id() + " has its own move");
+					}
+				}
+			}
+		}
 
 		System.out.println("AnimMapUnitTest: " + (checks - failed) + "/" + checks + " checks passed");
 		if (failed > 0) System.exit(1);

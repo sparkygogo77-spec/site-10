@@ -50,8 +50,14 @@ public final class TakePoses {
 		float[][] pose = null;
 		float w = 0f;
 		if (mc.player != null && state.id == mc.player.getId()) {
-			ChargeTakes.Take take = LanternShrine.take();
-			if (take != null) {
+			ChargeTakes.Take take = LanternShrine.take(), rehearsed = AnimRehearsal.take();
+			if (rehearsed != null) {
+				// GAMEANIMMAP2: an animation map step plays the take on its own charge clock.
+				float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+				float t = AnimRehearsal.chargeTicks(partial);
+				pose = ChargeTakes.pose(ChargeTakes.data(rehearsed), ChargeTakes.tick(rehearsed, t, -1f));
+				w = ChargeTakes.weight(rehearsed, t, -1f);
+			} else if (take != null) {
 				float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
 				pose = LanternShrine.takePose(partial);
 				w = LanternShrine.takeWeight(partial);
