@@ -106,6 +106,12 @@ public final class WebShooters {
 				if (mob.distanceTo(player) > MAX_REACH) return;
 				pull(player, mob);
 				WhatsNew.done(player, "web_zip");
+				// WEB4 (WEB3's carry-over): everyone watching sees the line to the pulled mob: its id in x, how long in y.
+				int ticks = pullTicks(mob.distanceTo(player));
+				for (ServerPlayer viewer : PlayerLookup.tracking(player)) {
+					if (viewer != player && ServerPlayNetworking.canSend(viewer, WebLinePayload.TYPE))
+						ServerPlayNetworking.send(viewer, new WebLinePayload(player.getId(), hand, WebLinePayload.PULL, mob.getId(), ticks, 0));
+				}
 				return;
 			}
 			case WebLinePayload.SLAM -> {
@@ -197,6 +203,7 @@ public final class WebShooters {
 			double push = (0.5 + 1.2 * near * (0.5 + r[1])) * (1 - e.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
 			e.setDeltaMovement(e.getDeltaMovement().add(away.x * push, 0.25 + 0.2 * near, away.z * push));
 			e.needsSync = true;
+			com.sparky.lanternring.slide.SlideSlam.daze(player, e, "slam");
 			hits++;
 		}
 		BlockPos under = BlockPos.containing(feet.x, feet.y - 0.2, feet.z);

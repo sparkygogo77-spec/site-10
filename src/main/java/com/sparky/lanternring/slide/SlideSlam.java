@@ -239,6 +239,27 @@ public final class SlideSlam {
 		level.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.MACE_SMASH_AIR, SoundSource.PLAYERS, 1.2f, 1.1f);
 	}
 
+	/** Mobs made dizzy by the web (tests). */
+	public static int dazed;
+
+	/**
+	 * WEB4 (WEB3's carry-over): a mob {@code by} slams into the ground or throws with the web comes down staggering and
+	 * dizzy, turned away from you and weaving, as long as the reactions table's {@code move} row says ("slam",
+	 * "throw"). The same dizzy as a slide slam, so it looks and lasts the same.
+	 */
+	public static void daze(ServerPlayer by, LivingEntity mob, String move) {
+		if (by == null || !mob.isAlive() || !(mob.level() instanceof ServerLevel level)) return;
+		Reactions.Move m = Reactions.of(mob, move);
+		State s = state(mob, level);
+		Vec3 dir = flat(mob.position().subtract(by.position()), by, mob);
+		s.away = dir;
+		s.awayYaw = yaw(dir);
+		s.dizzy = Math.max(s.dizzy, (int) Math.round((m.staggerS() + m.dizzyS()) * 20));
+		s.reaction = Reactions.resists(Reactions.typeOf(mob)) ? SlideSlamPayload.R_ROCK : SlideSlamPayload.R_NONE;
+		react(mob, s);
+		dazed++;
+	}
+
 	/** The horizontal way from you to it, or your look if you are on top of it. */
 	private static Vec3 flat(Vec3 v, ServerPlayer player, LivingEntity target) {
 		Vec3 d = new Vec3(v.x, 0, v.z);

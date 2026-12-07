@@ -1,6 +1,7 @@
 package com.sparky.lanternring.test;
 
 import com.sparky.lanternring.body.ArmMap;
+import com.sparky.lanternring.web.RopeSim;
 import com.sparky.lanternring.web.WebGrab;
 import com.sparky.lanternring.web.WebRope;
 import com.sparky.lanternring.web.WebState;
@@ -121,6 +122,47 @@ public class WebShooterServerTest {
 		h.assertTrue(WebGrab.tug(20, new Vec3(40, 0, 0), new Vec3(3, 0, 0)).length() <= WebGrab.TUG_MOST + 1e-9, "the tug has a most");
 		h.assertTrue(WebGrab.shiftGlobs(true, false, false), "Shift-click on the ground globs");
 		h.assertTrue(!WebGrab.shiftGlobs(false, false, false), "Shift-click in the air shoots a new line");
+		h.succeed();
+	}
+
+	/** WEB4 line 9: a slack rope sags, a loaded one is straight and its length within 2 %, and left alone it only loses energy. */
+	@GameTest
+	public void ropeSagsTautAndSettles(GameTestHelper h) {
+		Vec3 a = new Vec3(0, 10, 0), b = new Vec3(6, 10, 0);
+		// Slack: 8 blocks of rope between ends 6 apart hangs well below the line.
+		RopeSim slack = new RopeSim();
+		for (int t = 0; t < 120; t++) slack.step(a, b, 8);
+		h.assertTrue(slack.sag() > 1, "slack rope sags: " + slack.sag());
+		near(h, slack.drawnLength(), 8, 8 * 0.02, "slack rope keeps its length");
+		// Taut: as long as its ends are apart, it is straight and no longer than 2 % over.
+		RopeSim taut = new RopeSim();
+		for (int t = 0; t < 60; t++) taut.step(a, b, 6);
+		h.assertTrue(taut.sag() < 0.05, "taut rope is straight: sag " + taut.sag());
+		near(h, taut.drawnLength(), 6, 6 * 0.02, "taut rope length");
+		// Energy: released from straight with slack, ends still, it never gains energy (beyond rounding).
+		RopeSim free = new RopeSim();
+		free.step(a, b, 9);
+		double first = free.energy(), last = first;
+		for (int t = 0; t < 200; t++) {
+			free.step(a, b, 9);
+			double e = free.energy();
+			h.assertTrue(e <= last + 1e-3, "energy grew at tick " + t + ": " + last + " -> " + e);
+			last = e;
+		}
+		h.assertTrue(last < first - 0.1, "it settles, losing energy: " + first + " -> " + last);
+		// The swing and whip: an end swept fast round a slack rope leaves the middle behind, then it catches up.
+		RopeSim whip = new RopeSim();
+		for (int t = 0; t < 40; t++) whip.step(a, b, 7);
+		Vec3 mid0 = whip.point(RopeSim.SEGMENTS / 2, 1);
+		whip.step(a, new Vec3(0, 10, 6), 7);
+		Vec3 mid1 = whip.point(RopeSim.SEGMENTS / 2, 1);
+		h.assertTrue(mid1.distanceTo(mid0) < 3, "the middle lags the swept end: moved " + mid1.distanceTo(mid0));
+		for (int t = 0; t < 40; t++) whip.step(a, new Vec3(0, 10, 6), 7);
+		Vec3 mid2 = whip.point(RopeSim.SEGMENTS / 2, 1);
+		h.assertTrue(mid2.z > 1.5, "then swings round after it: z " + mid2.z);
+		// Between ticks: drawn half way from last tick to this one.
+		Vec3 half = whip.point(3, 0.5), lo = whip.point(3, 0), hi = whip.point(3, 1);
+		near(h, half.distanceTo(lo.lerp(hi, 0.5)), 0, 1e-9, "drawn between ticks");
 		h.succeed();
 	}
 }

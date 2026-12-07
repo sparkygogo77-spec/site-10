@@ -107,6 +107,9 @@ public final class WebRope {
 
 	/** Shoots a line from {@code eye} along {@code look}: null when nothing is in range or it is too close. */
 	public static WebRope shoot(Level level, Vec3 eye, Vec3 look, Vec3 hand) {
+		// WEB4 line 8 (J: "water being shot in to water does nothing unless your pulling something out"): a line that
+		// meets water before a block sticks to nothing. Something loose in the water is grabbed and reeled out instead.
+		if (water(level, eye, look) != null) return null;
 		BlockHitResult hit = level.clip(new ClipContext(eye, eye.add(look.normalize().scale(RANGE)), ClipContext.Block.COLLIDER,
 				ClipContext.Fluid.NONE, CollisionContext.empty()));
 		if (hit.getType() != HitResult.Type.BLOCK) return null;
@@ -120,6 +123,20 @@ public final class WebRope {
 		r.flown = 0;
 		r.free = r.distance;
 		return r;
+	}
+
+	/**
+	 * Where a line shot from {@code eye} along {@code look} goes into water (or lava) before it meets a block within
+	 * range, or null. From under water the line goes on through it as before.
+	 */
+	public static Vec3 water(Level level, Vec3 eye, Vec3 look) {
+		if (!level.getFluidState(BlockPos.containing(eye)).isEmpty()) return null;
+		Vec3 end = eye.add(look.normalize().scale(RANGE));
+		BlockHitResult wet = level.clip(new ClipContext(eye, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, CollisionContext.empty()));
+		if (wet.getType() != HitResult.Type.BLOCK || level.getFluidState(wet.getBlockPos()).isEmpty()) return null;
+		BlockHitResult solid = clip(level, eye, end);
+		if (solid.getType() == HitResult.Type.BLOCK && solid.getLocation().distanceToSqr(eye) <= wet.getLocation().distanceToSqr(eye) + 1e-6) return null;
+		return wet.getLocation();
 	}
 
 	public Vec3 anchor() {

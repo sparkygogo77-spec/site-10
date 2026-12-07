@@ -101,6 +101,7 @@ public final class WebShooterClient {
 		ClientTickEvents.START_CLIENT_TICK.register(WebShooterClient::countClicks);
 		net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addFirst(com.sparky.lanternring.LanternRing.id("web_streaks"), WebShooterClient::streaks);
 		WebFeel.register();
+		WebRopes.register();
 	}
 
 	/** Clicks since last tick, per hand: a click shorter than a tick is never seen as held, so they are counted here. */
@@ -125,6 +126,7 @@ public final class WebShooterClient {
 		charging = flung = false;
 		tension = TIGHT[0] = TIGHT[1] = 0;
 		PULL_LEFT[0] = PULL_LEFT[1] = 0;
+		REMOTE_PULL.clear();
 		REMOTE.clear();
 	}
 
@@ -271,7 +273,14 @@ public final class WebShooterClient {
 		Vec3[] lines = REMOTE.computeIfAbsent(p.entity(), id -> new Vec3[2]);
 		if (p.action() == WebLinePayload.STICK) lines[p.hand()] = new Vec3(p.x(), p.y(), p.z());
 		else if (p.action() == WebLinePayload.DROP) lines[p.hand()] = null;
+		else if (p.action() == WebLinePayload.PULL && Minecraft.getInstance().level != null) {
+			// Another player pulled a mob: its id and until when the line shows.
+			REMOTE_PULL.put(p.entity() * 2 + p.hand(), new long[] {(long) p.x(), Minecraft.getInstance().level.getGameTime() + (long) p.y()});
+		}
 	}
+
+	/** Other players' mob pulls, by player id x 2 + hand: {mob id, game time the line goes}. */
+	private static final it.unimi.dsi.fastutil.ints.Int2ObjectMap<long[]> REMOTE_PULL = new Int2ObjectOpenHashMap<>();
 
 	/** LocalPlayer.aiStep, before the move: the clicks, the lines' flight, and Space's exit boost. */
 	public static void beforeMove(LocalPlayer player) {
@@ -356,7 +365,13 @@ public final class WebShooterClient {
 		}
 		WebRope r = WebRope.shoot(player.level(), player.getEyePosition(), player.getLookAngle(), hand(player, h));
 		if (r == null) {
-			player.playSound(SoundEvents.DISPENSER_FAIL, 0.3f, 2f);
+			// WEB4 line 8: into water the line just splashes and sinks, no anchor.
+			Vec3 wet = WebRope.water(player.level(), player.getEyePosition(), player.getLookAngle());
+			if (wet != null) {
+				player.level().playLocalSound(wet.x, wet.y, wet.z, SoundEvents.GENERIC_SPLASH, net.minecraft.sounds.SoundSource.PLAYERS, 0.5f, 1.6f, false);
+				for (int i = 0; i < 8; i++) player.level().addParticle(net.minecraft.core.particles.ParticleTypes.SPLASH,
+						wet.x + (Math.random() - 0.5) * 0.6, wet.y + 0.1, wet.z + (Math.random() - 0.5) * 0.6, 0, 0.1, 0);
+			} else player.playSound(SoundEvents.DISPENSER_FAIL, 0.3f, 2f);
 			return;
 		}
 		player.playSound(SoundEvents.SLIME_SQUISH_SMALL, 0.5f, 1.9f);
@@ -598,11 +613,18 @@ public final class WebShooterClient {
 			Vec3 tip = r.state == WebRope.State.HELD ? r.pivot() : r.tip(hand(self, h));
 			Vec3 start = firstPerson ? fistWorld(mc, h) : null;
 			if (start == null) start = thirdPersonHand(self, h, tip, partial);
+			// WEB4 line 9: the free rope from the hand to where it hangs is a real rope; wrapped bends stay taut.
 			List<Vec3> path = new ArrayList<>();
-			path.add(start);
+			long key = WebRopes.key(WebRopes.OWN, self.getId(), h);
 			if (r.state == WebRope.State.HELD) {
-				for (int i = r.points.size() - 1; i >= 0; i--) path.add(r.points.get(i));
-			} else path.add(tip);
+				// The rope's free length, moved from the body's hand point to the drawn fist: taut when the swing loads it.
+				double len = Math.max(WebRope.MIN_LENGTH * 0.5, r.free + start.distanceTo(tip) - hand(self, h).distanceTo(tip));
+				for (Vec3 p : WebRopes.fixed(key, start, tip, len, partial)) path.add(p);
+				for (int i = r.points.size() - 2; i >= 0; i--) path.add(r.points.get(i));
+			} else {
+				// Flying out it trails a little slack, and snaps straight once it sticks and takes the weight.
+				for (Vec3 p : WebRopes.fixed(key, start, tip, start.distanceTo(tip) * 1.03, partial)) path.add(p);
+			}
 			paths.add(path.toArray(new Vec3[0]));
 			// Pulled tight: thinner and straight.
 			thin.add(charging ? 1 - 0.55 * TIGHT[h] : 1);
@@ -613,7 +635,7 @@ public final class WebShooterClient {
 			if (!(entity instanceof Player p) || p == self) continue;
 			for (int h = 0; h < 2; h++) {
 				Vec3 a = e.getValue()[h];
-				if (a != null) paths.add(new Vec3[] {thirdPersonHand(p, h, a, partial), a});
+					if (a != null) paths.add(WebRopes.reeled(WebRopes.key(WebRopes.REMOTE, p.getId(), h), thirdPersonHand(p, h, a, partial), a, WebRope.MIN_LENGTH, WebRope.REEL, partial));
 			}
 		}
 		for (int h = 0; h < 2; h++) {
@@ -623,7 +645,20 @@ public final class WebShooterClient {
 			Vec3 tip = mob.getPosition(partial).add(0, mob.getBbHeight() * 0.6, 0);
 			Vec3 start = firstPerson ? fistWorld(mc, h) : null;
 			if (start == null) start = thirdPersonHand(self, h, tip, partial);
-			paths.add(new Vec3[] {start, tip});
+			// Yanked in faster than the line winds, it goes slack and swings.
+			paths.add(WebRopes.reeled(WebRopes.key(WebRopes.PULLED, mob.getId(), h), start, tip, WebRope.MIN_LENGTH, 0.6, partial));
+		}
+		for (var it = REMOTE_PULL.int2ObjectEntrySet().iterator(); it.hasNext(); ) {
+			var e = it.next();
+			long[] v = e.getValue();
+			Entity who = mc.level.getEntity(e.getIntKey() / 2), mob = mc.level.getEntity((int) v[0]);
+			if (mc.level.getGameTime() > v[1] || !(who instanceof Player p) || mob == null) {
+				it.remove();
+				continue;
+			}
+			int h = e.getIntKey() % 2;
+			Vec3 tip = mob.getPosition(partial).add(0, mob.getBbHeight() * 0.6, 0);
+			paths.add(WebRopes.reeled(WebRopes.key(WebRopes.PULLED, mob.getId(), h), thirdPersonHand(p, h, tip, partial), tip, WebRope.MIN_LENGTH, 0.6, partial));
 		}
 		while (thin.size() < paths.size()) thin.add(1.0);
 		drawnLines = paths.size();

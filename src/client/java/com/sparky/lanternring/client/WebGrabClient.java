@@ -6,6 +6,7 @@ import com.sparky.lanternring.LanternRing;
 import com.sparky.lanternring.item.WebShooterItem;
 import com.sparky.lanternring.net.WebGrabPayload;
 import com.sparky.lanternring.web.WebGlob;
+import com.sparky.lanternring.web.WebGrab;
 import com.sparky.lanternring.web.WebRope;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -257,6 +258,12 @@ public final class WebGrabClient {
 
 	/** Where line {@code hand} of {@code player} reaches to: the thing it holds, or null (the arm and the line). */
 	static Vec3 target(Player player, int hand) {
+		Entity e = held(player, hand);
+		return e == null ? null : e.getBoundingBox().getCenter();
+	}
+
+	/** What {@code player} holds on line {@code hand}, or null. */
+	static Entity held(Player player, int hand) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null) return null;
 		int id;
@@ -266,8 +273,7 @@ public final class WebGrabClient {
 			id = r == null ? -1 : r[hand];
 		}
 		if (id < 0) return null;
-		Entity e = mc.level.getEntity(id);
-		return e == null ? null : e.getBoundingBox().getCenter();
+		return mc.level.getEntity(id);
 	}
 
 	/** The glob's place in the world now: flying from the hand, or stuck to its target in the target's frame. */
@@ -295,11 +301,15 @@ public final class WebGrabClient {
 		// Lines to what is held, the local player's and others'.
 		for (Player p : mc.level.players()) {
 			for (int h = 0; h < 2; h++) {
-				Vec3 tip = target(p, h);
-				if (tip == null) continue;
+				Entity e = held(p, h);
+				if (e == null) continue;
+				// WEB4 line 9: drawn where it is this frame, on a real rope wound in to the hold; swung in toward
+				// you faster than it winds, the rope goes slack and whips round after it.
+				Vec3 tip = e.getPosition(partial).add(0, e.getBbHeight() / 2, 0);
 				Vec3 start = p == self && firstPerson ? WebShooterClient.fistWorld(mc, h) : null;
 				if (start == null) start = WebShooterClient.thirdPersonHand(p, h, tip, partial);
-				lines.add(new Vec3[] {start, tip});
+				double hold = WebGrab.HOLD + e.getBbWidth() / 2 - 0.6;
+				lines.add(WebRopes.reeled(WebRopes.key(WebRopes.GRABBED, p.getId(), h), start, tip, hold, WebGrab.REEL, partial));
 			}
 		}
 		List<double[]> blobs = new ArrayList<>();
@@ -315,7 +325,7 @@ public final class WebGrabClient {
 			if (g.shooter == self.getId() && t >= 1 && (g.hand == 0 ? mc.options.keyUse.isDown() : mc.options.keyAttack.isDown()) && g.age < g.flight + 60) {
 				Vec3 start = firstPerson ? WebShooterClient.fistWorld(mc, g.hand) : null;
 				if (start == null) start = WebShooterClient.thirdPersonHand(self, g.hand, at, partial);
-				lines.add(new Vec3[] {start, at});
+				lines.add(WebRopes.reeled(WebRopes.key(WebRopes.GLOB, self.getId(), g.hand), start, at, 1, 0.3, partial));
 			}
 		}
 		drawnGlobs = blobs.size();
