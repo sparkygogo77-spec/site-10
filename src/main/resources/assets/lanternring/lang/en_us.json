@@ -1013,5 +1013,17 @@
 	"item.lanternring.construct_axe_blue": "Blue Construct Axe",
 	"item.lanternring.construct_shovel_blue": "Blue Construct Shovel",
 	"item.lanternring.construct_hoe_blue": "Blue Construct Hoe",
-	"item.lanternring.construct_hammer_blue": "Blue Construct Hammer"
+	"item.lanternring.construct_hammer_blue": "Blue Construct Hammer",
+	"item.lanternring.mammoth_spawn_egg": "Woolly Mammoth Spawn Egg",
+	"item.lanternring.warden_construct_spawn_egg": "Hard-light Warden Spawn Egg",
+	"item.lanternring.dragon_construct_spawn_egg": "Hard-light Dragon Spawn Egg",
+	"item.lanternring.sentry_construct_spawn_egg": "Hard-light Sentry Spawn Egg",
+	"item.lanternring.pig_construct_spawn_egg": "Hard-light Pig Spawn Egg",
+	"item.lanternring.brood_spider_spawn_egg": "Brood Spider Spawn Egg",
+	"item.lanternring.spiderling_spawn_egg": "Spiderling Spawn Egg",
+	"item.lanternring.rage_bull_spawn_egg": "Rage Bull Spawn Egg",
+	"item.lanternring.dread_runner_spawn_egg": "Dread Runner Spawn Egg",
+	"item.lanternring.rage_warden_spawn_egg": "Rage Warden Spawn Egg",
+	"item.lanternring.rage_cat_spawn_egg": "Rage Cat Spawn Egg",
+	"item.lanternring.blue_ravager_spawn_egg": "Blue Ravager Spawn Egg"
 }
