@@ -44,7 +44,6 @@ public abstract class AbstractClientPlayerMixin {
 		if (cir.getReturnValueF() > cap) cir.setReturnValue(cap);
 	}
 
-<<<<<<< HEAD
 	/** Pass 444: sliding widens the view a little (and keeps the sprint widening the crouch would drop), eased in and out. */
 	@Inject(method = "getFieldOfViewModifier", at = @At("RETURN"), cancellable = true)
 	private void lanternring$slideFov(boolean firstPerson, float effectScale, CallbackInfoReturnable<Float> cir) {
