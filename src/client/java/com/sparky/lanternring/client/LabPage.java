@@ -31,9 +31,10 @@ public final class LabPage {
 		List<Row> out = new ArrayList<>();
 		out.add(Row.header(PANEL, "Panel and keys"));
 		if (!panel.isFolded(PANEL)) {
-			out.add(new Row(PANEL, false, "How the panel shows", panel.mode.help,
-					() -> panel.mode.label, () -> panel.mode.name(), d -> {
-						panel.mode = d >= 0 ? panel.mode.next() : prev(panel.mode);
+			out.add(new Row(PANEL, false, "Panel while you play",
+					"Whether the panel floats on the screen while you play. The x on its title bar and this row both switch it; the panel key brings it back.",
+					() -> panel.shown ? "On" : "Off", () -> String.valueOf(panel.shown), d -> {
+						panel.shown = !panel.shown;
 						panel.save();
 					}, false));
 			out.add(new Row(PANEL, false, "Markup after the screenshot key",
@@ -59,9 +60,5 @@ public final class LabPage {
 					o.cycle(lab, d >= 0 ? 1 : -1);
 					lab.save();
 				}, o.isPick(o.current(lab)));
-	}
-
-	private static PanelSettings.Mode prev(PanelSettings.Mode m) {
-		return PanelSettings.Mode.values()[Math.floorMod(m.ordinal() - 1, PanelSettings.Mode.values().length)];
 	}
 }

@@ -9,36 +9,23 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * How J's panel behaves (J, 2026-12-06): one toggle key, three ways to show it. Saved in
+ * How J's panel behaves (J, 2026-12-06): one floating panel you watch while playing (answer "C"), clickable over the
+ * inventory and any container screen, with a key that frees the cursor on it. Saved in
  * {@code config/lanternring-panel.json}; the Ring Lab's own file ({@code lanternring-lab.json}) is untouched.
  * Pure Java apart from the Gson it saves with, so a test can read and write it.
  */
 public final class PanelSettings {
-	/** OVER: a book over the screen. DOCK: beside the E inventory screen. SIDE: a panel you watch while playing. */
-	public enum Mode {
-		OVER("Over the screen", "The toggle key opens the book over the game, like a menu."),
-		DOCK("Beside the inventory", "The panel shows only next to the E inventory screen, and you can click it there."),
-		SIDE("Side panel while you play", "The toggle key pins a panel to the screen edge; click it while the inventory is open.");
-
-		public final String label, help;
-
-		Mode(String label, String help) {
-			this.label = label;
-			this.help = help;
-		}
-
-		public Mode next() {
-			return values()[(ordinal() + 1) % values().length];
-		}
-	}
-
-	/** Until J answers question mcpanel2-panel-mode, the side panel is the default. */
-	public Mode mode = Mode.SIDE;
-	/** Whether the panel is switched on (SIDE shows it always, DOCK beside the inventory only). */
-	public boolean shown;
+	/** Bumped when a default changes: a saved file older than this gets the new defaults once (the old book modes are gone). */
+	public static final int VERSION = 3;
+	public int version = VERSION;
+	/** Whether the panel is drawn while you play. */
+	public boolean shown = true;
 	/** After the screenshot key, open the markup on the picture. */
 	public boolean markupAfterShot = true;
-	public String sideTab = "CHATS";
+	/** Which tab: CHATS, ASK, NOTES, TRY or LAB. */
+	public String tab = "CHATS";
+	/** Where J dragged it, in GUI pixels; -1 means the default corner. */
+	public int x = -1, y = -1;
 	/** Lab sections folded away, by group name. */
 	public List<String> folded = new ArrayList<>();
 
@@ -62,9 +49,16 @@ public final class PanelSettings {
 			if (Files.exists(file)) {
 				PanelSettings s = GSON.fromJson(Files.readString(file), PanelSettings.class);
 				if (s != null) {
-					if (s.mode == null) s.mode = Mode.SIDE;
 					if (s.folded == null) s.folded = new ArrayList<>();
-					if (s.sideTab == null) s.sideTab = "CHATS";
+					if (s.tab == null) s.tab = "CHATS";
+					if (s.version < VERSION) {
+						// The old file was the book / side-panel era: show the panel again, in the new default corner, once.
+						s.version = VERSION;
+						s.shown = true;
+						s.x = -1;
+						s.y = -1;
+						s.tab = "CHATS";
+					}
 					return s;
 				}
 			}

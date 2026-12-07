@@ -6,17 +6,19 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenKeyboardEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 
 /**
- * J's in-game tools (2026-12-06), one place for their keys and the panel's three ways to show:
- * the toggle key (backtick) opens the book (OVER), or pins the side panel (SIDE), or arms the panel beside the E
- * screen (DOCK); the screenshot key copies the frame to the clipboard (and opens the markup); the freeze key stops
- * the world and opens the markup with the free camera; the Lab key opens the book on the Lab page.
+ * J's in-game tools (2026-12-06), one place for their keys and the panel's drawing. The panel floats on the screen
+ * while you play (answer "C"); it is drawn on top of the inventory, chests and the creative screen and takes clicks
+ * there; its own key (backtick) frees the cursor on it without opening the inventory. The screenshot key copies the
+ * frame to the clipboard (and opens the markup); the freeze key stops the world and opens the markup with the free
+ * camera; the Lab key frees the cursor on the panel's Lab tab. There is no book any more.
  */
 public final class PanelHost {
 	private static KeyMapping toggleKey, shotKey, freezeKey, labKey;
@@ -38,52 +40,44 @@ public final class PanelHost {
 		labKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.lanternring.lab", InputConstants.Type.KEYBOARD, InputConstants.KEY_K, category));
 		HudElementRegistry.attachElementAfter(VanillaHudElements.HOTBAR, LanternRing.id("side_panel"), (g, tick) -> {
 			Minecraft mc = Minecraft.getInstance();
-			PanelSettings p = PanelSettings.get();
-			if (p.shown && p.mode == PanelSettings.Mode.SIDE && mc.gui.screen() == null) {
-				SidePanel.draw(g, mc, mc.getWindow().getGuiScaledWidth(), -1, -1, false);
+			if (mc.gui.screen() == null && PanelSettings.get().shown) {
+				PanelView.draw(g, mc, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(), -1, -1, false);
 			}
 		});
+		// On top of the inventory, chests, the creative screen: drawn last, first to take a click, a drag, the wheel or a key.
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
-			if (!(screen instanceof InventoryScreen)) return;
+			if (!(screen instanceof AbstractContainerScreen<?>)) return;
 			ScreenEvents.afterExtract(screen).register((s, g, mx, my, dt) -> {
-				if (visibleBeside()) SidePanel.draw(g, mc, s.width, mx, my, true);
+				if (PanelSettings.get().shown) PanelView.draw(g, mc, s.width, s.height, mx, my, true);
 			});
-			ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> !(visibleBeside() && SidePanel.click(mc, s.width, event.x(), event.y(), event.button())));
-			ScreenMouseEvents.allowMouseScroll(screen).register((s, mx, my, sx, sy) -> !(visibleBeside() && SidePanel.scroll(mc, s.width, mx, my, sy)));
+			ScreenMouseEvents.allowMouseClick(screen).register((s, event) -> !(PanelSettings.get().shown && PanelView.click(mc, s.width, s.height, event.x(), event.y(), event.button())));
+			ScreenMouseEvents.allowMouseDrag(screen).register((s, event, dx, dy) -> !PanelView.drag(s.width, s.height, event.x(), event.y()));
+			ScreenMouseEvents.allowMouseRelease(screen).register((s, event) -> !PanelView.release());
+			ScreenMouseEvents.allowMouseScroll(screen).register((s, mx, my, sx, sy) -> !(PanelSettings.get().shown && PanelView.scroll(s.width, s.height, mx, my, sy)));
+			ScreenKeyboardEvents.allowKeyPress(screen).register((s, event) -> !PanelView.key(mc, event));
+			ScreenKeyboardEvents.allowCharType(screen).register((s, event) -> !PanelView.typed(event));
 		});
 	}
 
-	private static boolean visibleBeside() {
-		PanelSettings p = PanelSettings.get();
-		return p.shown && (p.mode == PanelSettings.Mode.SIDE || p.mode == PanelSettings.Mode.DOCK);
-	}
-
-	public static void openBook(Minecraft mc) {
-		mc.setScreenAndShow(new CoordBookScreen(toggleKey));
-	}
-
-	/** The one toggle key. */
+	/** The panel's key: frees the cursor on the panel (and shows it first if it was hidden). */
 	public static void toggle(Minecraft mc) {
 		PanelSettings p = PanelSettings.get();
-		if (p.mode == PanelSettings.Mode.OVER) {
-			if (mc.gui.screen() == null) openBook(mc);
-			return;
-		}
-		p.shown = !p.shown;
+		p.shown = true;
 		p.save();
+		mc.setScreenAndShow(new PanelFocusScreen());
 	}
 
 	public static void tick(Minecraft mc) {
 		MarkupScreen.Pending.tick(mc);
-		CoordBookScreen.Snap.tick(mc);
+		PanelDraft.Snap.tick(mc);
 		ShotPending.tick(mc);
 		while (toggleKey.consumeClick()) {
 			if (mc.player != null && mc.gui.screen() == null) toggle(mc);
 		}
 		while (labKey.consumeClick()) {
 			if (mc.player != null && mc.gui.screen() == null) {
-				CoordBookScreen.DRAFT.tab = CoordBookScreen.Tab.LAB;
-				openBook(mc);
+				PanelDraft.DRAFT.setTab(PanelDraft.Tab.LAB);
+				toggle(mc);
 			}
 		}
 		while (shotKey.consumeClick()) {
@@ -92,15 +86,8 @@ public final class PanelHost {
 		while (freezeKey.consumeClick()) {
 			if (mc.player != null && mc.gui.screen() == null) MarkupScreen.open(mc, true);
 		}
-		// Keep the feed fresh while the panel is up, 5 seconds apart.
-		PanelSettings p = PanelSettings.get();
-		if (mc.player != null && p.shown && p.mode != PanelSettings.Mode.OVER && ticks++ % 100 == 0) {
-			CoordHelper.fetch().thenAccept(f -> mc.execute(() -> {
-				CoordBookScreen.DRAFT.feed = f;
-				CoordBookScreen.DRAFT.tries = CoordDisk.tries();
-				CoordBookScreen.DRAFT.running = CoordDisk.running();
-			}));
-		}
+		// Keep the feed fresh while the panel is up, 5 seconds apart (the first read at once).
+		if (mc.player != null && PanelSettings.get().shown && ticks++ % 100 == 0) PanelSend.refresh(mc);
 	}
 
 	/** The one-key screenshot: the frame goes to the clipboard, no file; then, if wanted, the markup opens on the same moment. */
