@@ -443,6 +443,7 @@ public final class WebGrab {
 			lastThrowRange = Math.sqrt(Math.pow(lastLanding.x - t.from.x, 2) + Math.pow(lastLanding.z - t.from.z, 2));
 			throwsLanded++;
 			if (down && asked.length() > SMASH_SPEED) smash(e, t.by, asked.length());
+			if (down && e instanceof LivingEntity l) com.sparky.lanternring.slide.SlideSlam.daze(t.by, l, "throw");
 			return false;
 		}
 		e.setDeltaMovement(Vec3.ZERO);
@@ -504,7 +505,10 @@ public final class WebGrab {
 		ServerPlayer player = g.player;
 		ServerLevel level = player.level();
 		Vec3 at = e.position();
-		if (e instanceof LivingEntity l) l.hurtServer(level, level.damageSources().playerAttack(player), (float) SLAM_DAMAGE);
+		if (e instanceof LivingEntity l) {
+			l.hurtServer(level, level.damageSources().playerAttack(player), (float) SLAM_DAMAGE);
+			com.sparky.lanternring.slide.SlideSlam.daze(player, l, "slam");
+		}
 		int hits = 0;
 		for (LivingEntity o : level.getEntitiesOfClass(LivingEntity.class, e.getBoundingBox().inflate(SLAM_REACH, 1.5, SLAM_REACH),
 				o -> o != player && o != e && o.isAlive())) {
@@ -518,6 +522,7 @@ public final class WebGrab {
 			double push = (0.4 + near * (0.5 + r[1])) * (1 - o.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
 			o.setDeltaMovement(o.getDeltaMovement().add(away.x * push, 0.3 + 0.2 * near, away.z * push));
 			RingPowers.syncVelocity(o);
+			com.sparky.lanternring.slide.SlideSlam.daze(player, o, "slam");
 			hits++;
 		}
 		BlockPos under = BlockPos.containing(at.x, at.y - 0.2, at.z);
