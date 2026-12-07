@@ -308,7 +308,10 @@ public final class PanelView {
 			button(g, font, new Rect(x + 12, y - 1, 10, 11), ">", true, () -> stepTry(ti, 1), () -> stepTry(ti, -1));
 		}
 		String v = d.verdicts.get(t.key());
-		g.text(font, clip(font, (ti + 1) + "/" + d.tries.size() + "  " + t.lane() + " - try " + t.n() + (v == null ? "" : "  [" + v + "]"), b.w() - 26), x + 26, y, v == null ? MUTED : v.equals("pass") ? OKC : BADC, false);
+		// TESTVIEW: a try that names a live test gets Watch: the test plays beside you (/lrtest <name>), F7 freezes it.
+		boolean watch = !t.test().isEmpty() && mc.player != null;
+		if (watch) button(g, font, new Rect(x + b.w() - 36, y - 1, 36, 11), "Watch", true, () -> mc.player.connection.sendCommand("lrtest " + t.test()), null);
+		g.text(font, clip(font, (ti + 1) + "/" + d.tries.size() + "  " + t.lane() + " - try " + t.n() + (v == null ? "" : "  [" + v + "]"), b.w() - 26 - (watch ? 40 : 0)), x + 26, y, v == null ? MUTED : v.equals("pass") ? OKC : BADC, false);
 		y += LH + 2;
 		int n = 0;
 		for (FormattedCharSequence line : wrap(font, t.text(), b.w())) {

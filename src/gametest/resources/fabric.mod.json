@@ -7,7 +7,8 @@
 	"entrypoints": {
 		"fabric-gametest": [
 			"com.sparky.lanternring.test.SlideSlamServerTest",
-			"com.sparky.lanternring.test.WebGrabGameTest"
+			"com.sparky.lanternring.test.WebGrabGameTest",
+			"com.sparky.lanternring.test.LiveScriptGameTest"
 		],
 		"fabric-client-gametest": [
 			"com.sparky.lanternring.test.ChargeArmTest",

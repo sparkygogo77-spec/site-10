@@ -109,12 +109,22 @@ public class MarkupScreen extends Screen {
 			ShotCapture.grab(mc, base -> finish(mc, what, MARKUP.compose(base)));
 		}
 
+		/**
+		 * TESTVIEW: while a live test plays in this singleplayer world (same JVM as its server), the note names it and
+		 * its tick, so the mark reaches the lane as "test slide_stairs, tick 23".
+		 */
+		public static String testLabel(Minecraft mc) {
+			String t = com.sparky.lanternring.testview.LiveTests.showing;
+			if (t == null || t.isEmpty() || mc == null || !mc.hasSingleplayerServer()) return "";
+			return " · test " + t + ", tick " + com.sparky.lanternring.testview.LiveTests.showingTick;
+		}
+
 		/** Public so a test can run the same ending on a made-up picture. */
 		public static String finish(Minecraft mc, Object what, BufferedImage picture) {
 			String msg;
 			if (what == Action.NOTE) {
 				PanelDraft.Snap.encodeBuffered(picture);
-				PanelDraft.DRAFT.where = PanelDraft.where(mc);
+				PanelDraft.DRAFT.where = PanelDraft.where(mc) + testLabel(mc);
 				PanelDraft.DRAFT.setTab(PanelDraft.Tab.NOTES);
 				msg = PanelDraft.DRAFT.status;
 			} else {

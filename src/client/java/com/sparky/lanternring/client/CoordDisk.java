@@ -24,7 +24,7 @@ public final class CoordDisk {
 	}
 
 	/** One thing a lane asks J to try in the game, and what should happen. */
-	public record Try(String lane, int n, String text, String expect) {
+	public record Try(String lane, int n, String text, String expect, String test) {
 		public String key() {
 			return lane + "#" + n;
 		}
@@ -50,7 +50,7 @@ public final class CoordDisk {
 					int n = 0;
 					for (JsonElement e : JsonParser.parseString(Files.readString(f, StandardCharsets.UTF_8)).getAsJsonArray()) {
 						JsonObject o = e.getAsJsonObject();
-						out.add(new Try(lane, ++n, str(o, "try"), str(o, "expect")));
+						out.add(new Try(lane, ++n, str(o, "try"), str(o, "expect"), str(o, "test")));
 					}
 				} catch (RuntimeException | IOException ignored) {
 					// a file caught mid-write: the next read has it
