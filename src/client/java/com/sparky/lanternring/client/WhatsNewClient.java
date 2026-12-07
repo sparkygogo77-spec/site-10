@@ -10,7 +10,7 @@ public final class WhatsNewClient {
 	}
 
 	public static void tell(String trigger) {
-		if (Minecraft.getInstance().player == null || !ClientPlayNetworking.canSend(WhatsNewPayload.TYPE)) return;
+		if (Minecraft.getInstance() == null || Minecraft.getInstance().player == null || !ClientPlayNetworking.canSend(WhatsNewPayload.TYPE)) return;
 		ClientPlayNetworking.send(new WhatsNewPayload(trigger));
 	}
 

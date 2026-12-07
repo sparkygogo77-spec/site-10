@@ -786,7 +786,11 @@ public final class LabSettings {
 		return text.replaceAll("\\s*\\R\\s*", " / ");
 	}
 
+	/** A test points this at a temp file so no game is needed to read and write the settings. */
+	public static volatile Path fileOverride;
+
 	private static Path file() {
+		if (fileOverride != null) return fileOverride;
 		return FabricLoader.getInstance().getConfigDir().resolve("lanternring-lab.json");
 	}
 

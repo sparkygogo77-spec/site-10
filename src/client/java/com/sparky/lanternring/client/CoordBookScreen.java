@@ -37,7 +37,7 @@ import net.minecraft.util.FormattedCharSequence;
  */
 public class CoordBookScreen extends Screen {
 	public enum Tab {
-		CHATS("Chats"), NOTES("Notes"), QUESTIONS("Questions"), TRY("Try");
+		CHATS("Chats"), NOTES("Notes"), QUESTIONS("Questions"), TRY("Try"), LAB("Lab");
 
 		final String label;
 
@@ -84,6 +84,8 @@ public class CoordBookScreen extends Screen {
 	private MultiLineEditBox noteBox;
 	private MultiLineEditBox answerBox;
 	private boolean sending;
+	private List<LabPage.Row> labRows = List.of();
+	private static final int LAB_ROW = 22;
 
 	public CoordBookScreen(KeyMapping key) {
 		super(Component.literal("Coordinator book"));
@@ -97,7 +99,7 @@ public class CoordBookScreen extends Screen {
 		bx = (width - bw) / 2;
 		by = (height - bh) / 2;
 		pageW = (bw - 28) / 2;
-		int tabW = Math.min(84, (bw - 24) / 4);
+		int tabW = Math.min(84, (bw - 24) / Tab.values().length);
 		for (Tab t : Tab.values()) {
 			int x = bx + 12 + t.ordinal() * (tabW + 3);
 			addRenderableWidget(Button.builder(Component.literal(t == d.tab ? "> " + t.label + (t == Tab.QUESTIONS ? " " + d.feed.questions().size() : "") : t.label + (t == Tab.QUESTIONS ? " " + d.feed.questions().size() : "")), b -> {
@@ -139,7 +141,9 @@ public class CoordBookScreen extends Screen {
 						rebuildWidgets();
 					}).bounds(rx, by + 72, rw, 16).build());
 				}
-				addRenderableWidget(Button.builder(Component.literal(d.picture == null ? "Send note" : "Send note + picture"), b -> sendNote())
+				addRenderableWidget(Button.builder(Component.literal("Freeze the game and draw"), b -> freezeAndDraw())
+							.bounds(rx, by + bh - 48, rw, 16).build());
+					addRenderableWidget(Button.builder(Component.literal(d.picture == null ? "Send note" : "Send note + picture"), b -> sendNote())
 						.bounds(rx, by + bh - 28, rw, 16).build());
 			}
 			case TRY -> {
@@ -158,6 +162,7 @@ public class CoordBookScreen extends Screen {
 					addRenderableWidget(Button.builder(Component.literal("Send note"), b -> sendTry("note")).bounds(rx + half + 4, by + bh - 28, half, 16).build());
 				}
 			}
+			case LAB -> initLab();
 			case QUESTIONS -> {
 				CoordHelper.Question q = question();
 				noteBox = MultiLineEditBox.builder().setX(bx + 14).setY(by + bh - 62).setPlaceholder(Component.literal("Tweak: your own words..."))
@@ -189,6 +194,59 @@ public class CoordBookScreen extends Screen {
 				}
 			}
 		}
+	}
+
+	/** Closes the book and opens the markup over the frozen world (single player), pen only. */
+	public void freezeAndDraw() {
+		Minecraft mc = minecraft;
+		onClose();
+		MarkupScreen.open(mc, false);
+	}
+
+	private static String groupName(LabSettings.Group g) {
+		return Component.translatable("lab.lanternring.tab." + g.name().toLowerCase(java.util.Locale.ROOT)).getString();
+	}
+
+	private int labVisible() {
+		return Math.max(1, (bh - 66) / LAB_ROW);
+	}
+
+	/** The Ring Lab page: sections that fold, one plain line per row, a chip to step each take. */
+	private void initLab() {
+		labRows = LabPage.rows(PanelSettings.get(), LabSettings.get(), CoordBookScreen::groupName);
+		int vis = labVisible();
+		scroll = Math.max(0, Math.min(scroll, Math.max(0, labRows.size() - vis)));
+		int right = bx + bw - 12, chipW = 96;
+		for (int i = 0; i < vis && i + scroll < labRows.size(); i++) {
+			LabPage.Row r = labRows.get(i + scroll);
+			if (r.header()) continue;
+			int y = by + 30 + i * LAB_ROW;
+			addRenderableWidget(Button.builder(Component.literal("<"), b -> {
+				r.step().accept(-1);
+				rebuildWidgets();
+			}).bounds(right - chipW - 32, y + 2, 14, 16).build());
+			addRenderableWidget(Button.builder(Component.literal(clip(r.value().get() + (r.pick() ? " *" : ""), chipW - 8)), b -> {
+				r.step().accept(1);
+				rebuildWidgets();
+			}).bounds(right - chipW - 16, y + 2, chipW, 16).build());
+			addRenderableWidget(Button.builder(Component.literal(">"), b -> {
+				r.step().accept(1);
+				rebuildWidgets();
+			}).bounds(right - 14, y + 2, 14, 16).build());
+		}
+		int w3 = (bw - 24 - 8) / 3, y = by + bh - 28;
+		addRenderableWidget(Button.builder(Component.literal("Reset all to my picks"), b -> {
+			LabSettings.get().resetToPicks(LabSettings.OPTIONS);
+			LabSettings.get().save();
+			note("Every row is back to your pick.", 0xFF1F7A3A);
+			rebuildWidgets();
+		}).bounds(bx + 12, y, w3, 16).build());
+		addRenderableWidget(Button.builder(Component.literal("Copy my report"), b -> {
+			minecraft.keyboardHandler.setClipboard(LabSettings.get().report());
+			note("The report is on your clipboard.", 0xFF1F7A3A);
+		}).bounds(bx + 12 + w3 + 4, y, w3, 16).build());
+		addRenderableWidget(Button.builder(Component.literal("Full Lab (ratings, notes)"), b -> minecraft.setScreenAndShow(new RingLabScreen(new CoordBookScreen(key))))
+				.bounds(bx + 12 + (w3 + 4) * 2, y, w3, 16).build());
 	}
 
 	private CoordHelper.Chat selected() {
@@ -370,13 +428,12 @@ public class CoordBookScreen extends Screen {
 
 		/** Scales to at most 1280 wide and saves as JPEG under the Helper's 2 MB limit. */
 		static void encode(NativeImage img) {
-			int w = img.getWidth(), h = img.getHeight();
-			int[] px = img.getPixelsABGR();
-			BufferedImage full = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
-			for (int i = 0; i < px.length; i++) {
-				int p = px[i];
-				full.setRGB(i % w, i / w, ((p & 0xFF) << 16) | (p & 0xFF00) | ((p >> 16) & 0xFF));
-			}
+			encodeBuffered(ShotCapture.toBuffered(img));
+		}
+
+		/** The same, for a picture already in Java form (the markup's burned-in strokes). */
+		public static void encodeBuffered(BufferedImage full) {
+			int w = full.getWidth(), h = full.getHeight();
 			int tw = Math.min(w, 1280), th = Math.max(1, h * tw / w);
 			BufferedImage out = full;
 			if (tw != w) {
@@ -459,9 +516,10 @@ public class CoordBookScreen extends Screen {
 			case CHATS -> drawChats(g, lx, ly, mouseX, mouseY);
 			case NOTES -> drawNotes(g, lx, ly);
 			case QUESTIONS -> drawQuestions(g, lx, ly, mouseX, mouseY);
-			case TRY -> drawTry(g, lx, ly);
-		}
-		// The line at the foot: what happened last.
+				case TRY -> drawTry(g, lx, ly);
+				case LAB -> drawLab(g);
+			}
+			// The line at the foot: what happened last.
 		String foot = !d.status.isEmpty() ? d.status : d.feed.error().isEmpty() ? "" : d.feed.error();
 		int footColour = !d.status.isEmpty() ? d.statusColour : 0xFFAA2222;
 		if (!foot.isEmpty()) g.text(font, clip(foot, bw - 20), bx + 10, by + bh - 10, footColour, false);
@@ -578,6 +636,26 @@ public class CoordBookScreen extends Screen {
 		for (String l : c.lines()) if (!l.isEmpty() && !l.equals(c.note())) out.add("- " + l);
 		if (!c.last().isEmpty() && !out.contains("- " + c.last())) out.add(c.last());
 		return out;
+	}
+
+	private void drawLab(GuiGraphicsExtractor g) {
+		int vis = labVisible(), x = bx + 12, w = bw - 24;
+		String intro = "Click a value (or < >) to try the next take. * marks your pick. Changes save at once and the old Lab file keeps working.";
+		g.text(font, clip(intro, w), x, by + 27 - 1, MUTED, false);
+		for (int i = 0; i < vis && i + scroll < labRows.size(); i++) {
+			LabPage.Row r = labRows.get(i + scroll);
+			int y = by + 30 + i * LAB_ROW;
+			if (r.header()) {
+				g.fill(x - 2, y + 2, x + w, y + LAB_ROW - 2, PAPER_DARK);
+				g.outline(x - 2, y + 2, w + 2, LAB_ROW - 4, GOLD);
+				String arrow = PanelSettings.get().isFolded(r.group()) ? "+ " : "- ";
+				g.text(font, arrow + r.title(), x + 2, y + 7, INK, false);
+			} else {
+				g.text(font, clip(r.title(), w - 150), x + 4, y + 2, INK, false);
+				g.text(font, clip(r.help(), w - 150), x + 4, y + 12, MUTED, false);
+			}
+		}
+		if (labRows.size() > vis) g.text(font, (scroll + 1) + "-" + Math.min(labRows.size(), scroll + vis) + " of " + labRows.size() + " (scroll)", x, by + bh - 40, MUTED, false);
 	}
 
 	private void drawTry(GuiGraphicsExtractor g, int lx, int ly) {
@@ -766,6 +844,16 @@ public class CoordBookScreen extends Screen {
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		if (super.mouseClicked(event, doubleClick)) return true;
 		double mx = event.x(), my = event.y();
+		int lx = bx + 14, ly = by + 30;
+		if (d.tab == Tab.LAB) {
+			int row = (int) ((my - ly) / LAB_ROW) + scroll;
+			if (my >= ly && (my - ly) / LAB_ROW < labVisible() && row >= 0 && row < labRows.size() && labRows.get(row).header()) {
+				PanelSettings.get().toggleFold(labRows.get(row).group());
+				rebuildWidgets();
+				return true;
+			}
+			return false;
+		}
 		if (d.tab == Tab.CHATS) {
 			List<CoordHelper.Chat> chats = ordered();
 			for (int i = 0; i < chats.size(); i++) {
@@ -790,7 +878,6 @@ public class CoordBookScreen extends Screen {
 			}
 			return false;
 		}
-		int lx = bx + 14, ly = by + 30;
 		if (mx < lx - 3 || mx > lx + pageW - 6 || my < ly - 1) return false;
 		int row = (int) ((my - ly) / 12) + scroll;
 		if (d.tab == Tab.CHATS && row >= 0 && row < d.feed.chats().size() && (my - ly) / 12 < (bh - 70) / 12) {
@@ -818,6 +905,7 @@ public class CoordBookScreen extends Screen {
 		if (super.mouseScrolled(mouseX, mouseY, scrollX, scrollY)) return true;
 		if (d.tab != Tab.NOTES) {
 			scroll = Math.max(0, scroll - (int) Math.signum(scrollY));
+			if (d.tab == Tab.LAB) rebuildWidgets();
 			return true;
 		}
 		return false;
