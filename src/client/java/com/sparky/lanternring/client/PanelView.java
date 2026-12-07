@@ -1,5 +1,7 @@
 package com.sparky.lanternring.client;
 
+import com.sparky.lanternring.animmap.AnimMap;
+import com.sparky.lanternring.animmap.AnimQueue;
 import com.sparky.lanternring.client.PanelCore.Rect;
 import com.sparky.lanternring.client.PanelDraft.Tab;
 import java.util.ArrayList;
@@ -129,6 +131,7 @@ public final class PanelView {
 			case NOTES -> drawNotes(g, mc, font, body);
 			case TRY -> drawTry(g, mc, font, body);
 			case LAB -> drawLab(g, mc, font, body);
+			case ANIM -> drawAnims(g, mc, font, body);
 		}
 
 		// Foot: what just happened, else the feed's trouble, else how to click.
@@ -377,6 +380,163 @@ public final class PanelView {
 		button(g, font, new Rect(x + (w3 + 3) * 2, by, w3, 12), "Full Lab", true, () -> mc.setScreenAndShow(new RingLabScreen(new PanelFocusScreen())), null);
 	}
 
+	/** A chain row: a step, or one of the picked step's variations above / below it (dimmed). */
+	private record ChainRow(int step, int variant, boolean dim) {
+	}
+
+	/**
+	 * GAMEANIMMAP: the animation map of what he holds or looks at (the Builder's map, J's drawing of 6 Dec). Top row:
+	 * one glyph per animation, universal first, a divider, the model's own. Under it the picked one's chain (begins,
+	 * loop, ends); a step with variations shows the others above and below, dimmed, and the wheel cycles them. Clicking a
+	 * step plays it on him in the world; + queues it; the bottom row plays the queue (F7 freezes it on its tick).
+	 */
+	private static void drawAnims(GuiGraphicsExtractor g, Minecraft mc, Font font, Rect b) {
+		int x = b.x(), y = b.y();
+		AnimMapClient.Target t = AnimMapClient.target(mc);
+		AnimMap m = t == null ? null : t.map();
+		if (m == null) {
+			String what = t == null || t.key().isEmpty() ? "nothing" : t.key().replace('_', ' ');
+			String msg = AnimMapClient.maps().isEmpty()
+					? "No animation maps loaded." + (AnimMapClient.loadError.isEmpty() ? "" : " " + AnimMapClient.loadError)
+					: "No map for " + what + " yet. Hold the ring, its lantern or the webshooters, or look at a mob that has one ("
+							+ String.join(", ", AnimMapClient.maps().keySet()) + ").";
+			for (FormattedCharSequence line : wrap(font, msg, b.w())) {
+				if (y + LH > b.y() + b.h() - 14) break;
+				g.text(font, line, x, y, MUTED, false);
+				y += LH;
+			}
+			drawQueue(g, mc, font, b);
+			return;
+		}
+		// Title: the thing, how he has it; hover names its links.
+		String how = "  " + t.how();
+		Rect title = new Rect(x, y, b.w(), 9);
+		g.text(font, clip(font, m.name, b.w() - font.width(how)), x, y, INK, false);
+		g.text(font, how, x + Math.min(font.width(m.name), b.w() - font.width(how)), y, MUTED, false);
+		AnimMap.Anim a = AnimMapClient.anim(m);
+		if (over(title) && a != null) {
+			List<String> ls = new ArrayList<>();
+			for (AnimMap.Link l : m.linksOf(a)) ls.add(l.from() + " " + l.type() + " " + l.to() + (l.guessed() ? "?" : ""));
+			hoverHelp = ls.isEmpty() ? a.label() + ": no links yet" : String.join(" · ", ls);
+		}
+		y += LH + 1;
+
+		// Top row: universal first, a divider, the model's own.
+		int cx = x, own = m.firstOwn();
+		for (int i = 0; i < m.anims.size(); i++) {
+			AnimMap.Anim an = m.anims.get(i);
+			if (i == own && i > 0) {
+				g.fill(cx + 1, y, cx + 2, y + 12, LINE);
+				cx += 4;
+			}
+			if (cx + 13 > x + b.w() - 26) break;
+			Rect cr = new Rect(cx, y, 13, 12);
+			boolean picked = a != null && an.id().equals(a.id());
+			g.fill(cr.x(), cr.y(), cr.x() + cr.w(), cr.y() + cr.h(), picked ? 0xFF262C55 : 0xFF11142A);
+			g.outline(cr.x(), cr.y(), cr.w(), cr.h(), picked ? GOLD : over(cr) ? INK : LINE);
+			String gl = AnimMap.glyph(an.icon());
+			g.text(font, gl, cr.x() + (13 - font.width(gl)) / 2 + 1, cr.y() + 2, an.made() ? (picked ? GOLD : INK) : 0xFF4A516E, false);
+			if (an.fp()) g.fill(cr.x() + 10, cr.y() + 1, cr.x() + 12, cr.y() + 3, 0xFF7FB6FF);
+			zones.add(new Zone(cr, () -> AnimMapClient.pickAnim(m, an), null));
+			if (over(cr)) hoverHelp = an.label() + (an.made() ? "" : " (not made yet)") + (an.fp() ? " · first person" : "")
+					+ (an.explain().isEmpty() ? "" : ": " + an.explain());
+			cx += 14;
+		}
+		if (a != null && a.made()) button(g, font, new Rect(x + b.w() - 24, y, 24, 12), "+All", true, () -> AnimMapClient.enqueueChain(m, a), null);
+		y += 14;
+
+		if (a == null || !a.made()) {
+			g.text(font, clip(font, (a == null ? "This map" : a.label()) + ": not made yet.", b.w()), x, y, MUTED, false);
+			drawQueue(g, mc, font, b);
+			return;
+		}
+		// The chain, the picked step lit, the others dimmed.
+		int pick = AnimMapClient.step(a);
+		List<ChainRow> rows = new ArrayList<>();
+		for (int i = 0; i < a.chain().size(); i++) {
+			AnimMap.Step s = a.chain().get(i);
+			int v = AnimMapClient.variant(s);
+			boolean stack = i == pick && s.variants().size() > 1;
+			if (stack) rows.add(new ChainRow(i, Math.floorMod(v - 1, s.variants().size()), true));
+			rows.add(new ChainRow(i, v, false));
+			if (stack && s.variants().size() > 2) rows.add(new ChainRow(i, Math.floorMod(v + 1, s.variants().size()), true));
+		}
+		int fit = Math.max(1, (b.y() + b.h() - 15 - y) / 11);
+		int first = 0;
+		for (int i = 0; i < rows.size(); i++) if (rows.get(i).step() == pick && !rows.get(i).dim()) first = Math.max(0, Math.min(i - fit / 2, rows.size() - fit));
+		for (int r = first; r < rows.size() && r < first + fit; r++) {
+			ChainRow row = rows.get(r);
+			AnimMap.Step s = a.chain().get(row.step());
+			boolean picked = row.step() == pick;
+			Rect rr = new Rect(x, y, b.w() - 12, 10);
+			int ink;
+			String text;
+			if (row.dim()) {
+				ink = 0xFF4E5675;
+				text = "      " + s.variants().get(row.variant()).label();
+				int st = row.step(), dir = r < rows.size() - 1 && rows.get(r + 1).step() == st && !rows.get(r + 1).dim() ? -1 : 1;
+				zones.add(new Zone(rr, () -> AnimMapClient.cycleVariant(s, dir), null));
+			} else {
+				if (picked) g.fill(rr.x(), rr.y(), rr.x() + rr.w(), rr.y() + rr.h(), 0xFF1E2448);
+				ink = picked ? INK : 0xFF6C7494;
+				AnimMap.Variant v = row.variant() < 0 ? null : s.variants().get(row.variant());
+				text = s.roleWord() + "  " + (v == null ? s.label() : "< " + v.label() + " " + (row.variant() + 1) + "/" + s.variants().size() + " >")
+						+ (s.guessed() ? " ?" : "");
+				int st = row.step();
+				zones.add(new Zone(rr, () -> {
+					if (picked && v != null) AnimMapClient.cycleVariant(s, 1);
+					AnimMapClient.pickStep(a, st);
+					AnimMapClient.preview(mc, a, s);
+				}, () -> {
+					if (picked && v != null) AnimMapClient.cycleVariant(s, -1);
+					AnimMapClient.pickStep(a, st);
+					AnimMapClient.preview(mc, a, s);
+				}));
+				if (over(rr)) hoverHelp = s.label() + " · " + s.seconds() + " s" + (s.guessed() ? " · guessed" : "")
+						+ (s.sounds().isEmpty() ? "" : " · " + s.sounds().get(0).name());
+			}
+			// A thin line joins the chain's steps.
+			if (!row.dim()) g.fill(x + 1, y + 10, x + 2, y + 11, LINE);
+			g.text(font, clip(font, text, rr.w() - 3), x + 3, y + 1, ink, false);
+			if (!row.dim()) button(g, font, new Rect(x + b.w() - 10, y, 10, 10), "+", true, () -> AnimMapClient.enqueue(m, a, s), null);
+			y += 11;
+		}
+		drawQueue(g, mc, font, b);
+	}
+
+	/** The queue row: Play / Stop, clear, one numbered chip per queued step (click takes it out). */
+	private static void drawQueue(GuiGraphicsExtractor g, Minecraft mc, Font font, Rect b) {
+		AnimQueue q = AnimMapClient.QUEUE;
+		int x = b.x(), by = b.y() + b.h() - 12;
+		g.fill(x, by - 2, x + b.w(), by - 1, LINE);
+		boolean run = q.running();
+		button(g, font, new Rect(x, by, 26, 12), run ? "Stop" : "Play", !q.items().isEmpty(), AnimMapClient::playOrStop, null);
+		if (q.items().isEmpty()) {
+			g.text(font, clip(font, "Queue: + on a step", b.w() - 30), x + 30, by + 2, MUTED, false);
+			return;
+		}
+		button(g, font, new Rect(x + 28, by, 10, 12), "x", true, q::clear, null);
+		int cx = x + 41;
+		for (int i = 0; i < q.items().size(); i++) {
+			if (cx + 11 > x + b.w()) {
+				g.text(font, "+" + (q.items().size() - i), cx, by + 2, MUTED, false);
+				break;
+			}
+			AnimQueue.Item it = q.items().get(i);
+			Rect cr = new Rect(cx, by, 11, 12);
+			boolean now = run && q.playing() == i;
+			g.fill(cr.x(), cr.y(), cr.x() + cr.w(), cr.y() + cr.h(), now ? 0xFF5A4A16 : 0xFF11142A);
+			g.outline(cr.x(), cr.y(), cr.w(), cr.h(), now ? GOLD : over(cr) ? BADC : LINE);
+			String n = String.valueOf((i + 1) % 10);
+			g.text(font, n, cr.x() + (11 - font.width(n)) / 2 + 1, cr.y() + 2, now ? GOLD : INK, false);
+			int idx = i;
+			zones.add(new Zone(cr, () -> q.remove(idx), () -> q.remove(idx)));
+			if (over(cr)) hoverHelp = (i + 1) + ". " + it.label() + " (" + it.ticks() + " ticks) · click takes it out";
+			cx += 12;
+		}
+		if (run && hoverHelp == null) hoverHelp = q.label();
+	}
+
 	// ---- what the buttons do that need the game
 
 	/** Steps the panel aside, takes the picture of the game, and comes back with it attached (Notes page). */
@@ -443,7 +603,10 @@ public final class PanelView {
 		PanelDraft d = PanelDraft.DRAFT;
 		int dir = (int) -Math.signum(dy);
 		if (d.tab() == Tab.CHATS) d.pane.step(d.feed.chats(), dir);
-		else scroll = Math.max(0, scroll + dir);
+		else if (d.tab() == Tab.ANIM) {
+			AnimMapClient.Target t = AnimMapClient.target(Minecraft.getInstance());
+			if (t != null && t.map() != null) AnimMapClient.wheel(t.map(), dir);
+		} else scroll = Math.max(0, scroll + dir);
 		return true;
 	}
 
