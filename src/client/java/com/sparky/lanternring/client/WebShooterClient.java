@@ -270,12 +270,46 @@ public final class WebShooterClient {
 
 	private static void handle(WebLinePayload p) {
 		if (p.hand() != 0 && p.hand() != 1) return;
+		if (p.action() == WebLinePayload.CRATER) {
+			throwChunks(p);
+			return;
+		}
+		if (p.action() == WebLinePayload.STATE) {
+			// WEB5: another player's hand changed state or turned: their wrist eases to it.
+			WebFeel.remote(p.entity(), p.hand(), p.state(), (float) p.x());
+			return;
+		}
 		Vec3[] lines = REMOTE.computeIfAbsent(p.entity(), id -> new Vec3[2]);
 		if (p.action() == WebLinePayload.STICK) lines[p.hand()] = new Vec3(p.x(), p.y(), p.z());
 		else if (p.action() == WebLinePayload.DROP) lines[p.hand()] = null;
 		else if (p.action() == WebLinePayload.PULL && Minecraft.getInstance().level != null) {
 			// Another player pulled a mob: its id and until when the line shows.
 			REMOTE_PULL.put(p.entity() * 2 + p.hand(), new long[] {(long) p.x(), Minecraft.getInstance().level.getGameTime() + (long) p.y()});
+		}
+	}
+
+	/**
+	 * WEB5: a web slam's crater: chunks of its ground thrown out of it, as the game's block bits made big, with the
+	 * speed {@link com.sparky.lanternring.web.WebCrater#chunk} gives (the cracks themselves come from the server).
+	 */
+	private static void throwChunks(WebLinePayload p) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.level == null) return;
+		net.minecraft.world.level.block.state.BlockState ground = net.minecraft.world.level.block.Block.stateById(p.entity());
+		if (ground.isAir()) return;
+		double radius = p.state() / 10.0;
+		net.minecraft.util.RandomSource rand = mc.level.getRandom();
+		var option = new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, ground);
+		int n = com.sparky.lanternring.web.WebCrater.chunks(radius);
+		for (int i = 0; i < n; i++) {
+			double turn = rand.nextDouble() * Math.PI * 2, dist = Math.sqrt(rand.nextDouble()) * radius;
+			Vec3 away = new Vec3(Math.cos(turn), 0, Math.sin(turn));
+			Vec3 v = com.sparky.lanternring.web.WebCrater.chunk(away, 1 - dist / (radius + 0.5), radius, rand.nextDouble());
+			var particle = mc.particleEngine.createParticle(option, p.x() + away.x * dist, p.y() + 0.05, p.z() + away.z * dist, 0, 0, 0);
+			if (particle == null) continue;
+			particle.setParticleSpeed(v.x, v.y, v.z);
+			particle.scale(2.2f + rand.nextFloat() * 1.4f);
+			particle.setLifetime(30 + rand.nextInt(20));
 		}
 	}
 
@@ -620,6 +654,8 @@ public final class WebShooterClient {
 				// The rope's free length, moved from the body's hand point to the drawn fist: taut when the swing loads it.
 				double len = Math.max(WebRope.MIN_LENGTH * 0.5, r.free + start.distanceTo(tip) - hand(self, h).distanceTo(tip));
 				for (Vec3 p : WebRopes.fixed(key, start, tip, len, partial)) path.add(p);
+				// WEB5: let go, this rope hangs from where it is stuck for a second.
+				if (r.points.size() <= 1) WebRopes.anchored(key);
 				for (int i = r.points.size() - 2; i >= 0; i--) path.add(r.points.get(i));
 			} else {
 				// Flying out it trails a little slack, and snaps straight once it sticks and takes the weight.
@@ -635,7 +671,10 @@ public final class WebShooterClient {
 			if (!(entity instanceof Player p) || p == self) continue;
 			for (int h = 0; h < 2; h++) {
 				Vec3 a = e.getValue()[h];
-					if (a != null) paths.add(WebRopes.reeled(WebRopes.key(WebRopes.REMOTE, p.getId(), h), thirdPersonHand(p, h, a, partial), a, WebRope.MIN_LENGTH, WebRope.REEL, partial));
+				if (a == null) continue;
+				long key = WebRopes.key(WebRopes.REMOTE, p.getId(), h);
+				paths.add(WebRopes.reeled(key, thirdPersonHand(p, h, a, partial), a, WebRope.MIN_LENGTH, WebRope.REEL, partial));
+				WebRopes.anchored(key);
 			}
 		}
 		for (int h = 0; h < 2; h++) {
@@ -661,6 +700,7 @@ public final class WebShooterClient {
 			paths.add(WebRopes.reeled(WebRopes.key(WebRopes.PULLED, mob.getId(), h), thirdPersonHand(p, h, tip, partial), tip, WebRope.MIN_LENGTH, 0.6, partial));
 		}
 		while (thin.size() < paths.size()) thin.add(1.0);
+		WebRopes.dangling(partial, paths, thin);
 		drawnLines = paths.size();
 		if (paths.isEmpty()) return;
 		double time = self.tickCount + partial;

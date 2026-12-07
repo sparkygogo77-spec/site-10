@@ -102,6 +102,38 @@ public enum WebState {
 		return tension >= ARMED_AT ? ARMED : PULLING;
 	}
 
+	/**
+	 * WEB5: the WEBPOSES Blender move this state's whole-body take comes from (handovers/open/webposes.md, packed by
+	 * tools/web_poses_pack.py into assets/lanternring/poses/web_poses.json), or null when the state has none (the
+	 * arm aimed along the line is the whole animation).
+	 */
+	public String poseMove() {
+		return switch (this) {
+			case FIRED -> "aim";
+			case PULLING, ARMED -> "sling";
+			case LAUNCHED -> "boost";
+			case ZIP -> "pull";
+			case SLAM -> "slam";
+			case THROW -> "throw";
+			default -> null;
+		};
+	}
+
+	/** The take this state plays (a WEBPOSES code such as "S1"), or null: the first of each move until J keeps one. */
+	public String poseTake() {
+		String move = poseMove();
+		if (move == null) return null;
+		String prefix = switch (move) {
+			case "aim" -> "A";
+			case "sling" -> "S";
+			case "boost" -> "B";
+			case "pull" -> "U";
+			case "slam" -> "M";
+			default -> "T";
+		};
+		return prefix + 1;
+	}
+
 	/** Which of two states leads the view and the sounds (the one further along a move). */
 	public static WebState lead(WebState a, WebState b) {
 		return a.ordinal() >= b.ordinal() ? a : b;

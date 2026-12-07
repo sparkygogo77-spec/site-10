@@ -21,11 +21,17 @@ public final class WebRopes {
 	public static final int OWN = 1, REMOTE = 2, PULLED = 3, GRABBED = 4, GLOB = 5;
 
 	private static final class Entry {
-		final RopeSim sim = new RopeSim();
+		RopeSim sim = new RopeSim();
 		Vec3 a, b;
 		double length, floor, reel;
 		long seen;
+		/** WEB5: end b is stuck to something (a swing line's anchor), and ticks left hanging once let go. */
+		boolean anchored;
+		int hang;
 	}
+
+	/** WEB5: a dropped line hangs from its anchor this many ticks (a second) before it goes. */
+	public static final int HANG = 20;
 
 	private static final Long2ObjectMap<Entry> ROPES = new Long2ObjectOpenHashMap<>();
 	private static long clock;
@@ -62,8 +68,31 @@ public final class WebRopes {
 		return e.sim.path(a, b, partial);
 	}
 
+	/** Marks line {@code key} drawn this frame as stuck at its far end: let go, it hangs from there for {@link #HANG} ticks. */
+	public static void anchored(long key) {
+		Entry e = ROPES.get(key);
+		if (e != null && e.hang == 0) e.anchored = true;
+	}
+
+	/**
+	 * WEB5: the dropped lines hanging from their anchors, each as its points between ticks, with how thick to draw it
+	 * (thinning away in its last ticks), added to {@code paths} and {@code thin}.
+	 */
+	public static void dangling(float partial, java.util.List<Vec3[]> paths, java.util.List<Double> thin) {
+		for (Entry e : ROPES.values()) {
+			if (e.hang <= 0) continue;
+			paths.add(e.sim.points(partial));
+			thin.add(Math.min(1.0, (e.hang - partial) / 6.0) * 0.9);
+		}
+	}
+
 	private static Entry entry(long key, Vec3 a, Vec3 b, double length) {
 		Entry e = ROPES.get(key);
+		if (e != null && e.hang > 0) {
+			// Shot again while the old line still hangs: a new rope.
+			ROPES.remove(key);
+			e = null;
+		}
 		if (e == null) {
 			e = new Entry();
 			e.length = length;
@@ -81,6 +110,17 @@ public final class WebRopes {
 		clock++;
 		for (Iterator<Entry> it = ROPES.values().iterator(); it.hasNext(); ) {
 			Entry e = it.next();
+			if (e.hang > 0) {
+				// Let go: the hand's end falls free and the rope swings from where it was stuck.
+				if (--e.hang == 0) it.remove();
+				else e.sim.hang(e.b);
+				continue;
+			}
+			if (e.anchored && clock - e.seen > 1 && e.sim.started()) {
+				e.hang = HANG;
+				e.sim.hang(e.b);
+				continue;
+			}
 			if (clock - e.seen > 2) {
 				it.remove();
 				continue;
