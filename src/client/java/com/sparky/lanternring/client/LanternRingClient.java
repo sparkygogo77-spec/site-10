@@ -78,6 +78,7 @@ public class LanternRingClient implements ClientModInitializer {
 		// The coordinator book (J, 2026-12-06): Polio's coordinator panel as a book over the game.
 		// J's in-game tools (MCPANEL2): the toggle, screenshot, freeze and Lab keys live in PanelHost.
 		PanelHost.register(CATEGORY);
+		AnimMapClient.register();
 
 		// White Constructs pack: flowing textures that run seamlessly across neighbouring blocks.
 		FlowConstructModel.register();

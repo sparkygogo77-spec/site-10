@@ -23,7 +23,7 @@ import net.minecraft.client.Screenshot;
 public final class PanelDraft {
 	/** The panel's pages. */
 	public enum Tab {
-		CHATS("Chats"), ASK("Ask"), NOTES("Notes"), TRY("Try"), LAB("Lab");
+		CHATS("Chats"), ASK("Ask"), NOTES("Notes"), TRY("Try"), LAB("Lab"), ANIM("Anims");
 
 		public final String label;
 
