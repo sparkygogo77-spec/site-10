@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "lanternring:item/sentry_construct_spawn_egg"
+  }
+}
