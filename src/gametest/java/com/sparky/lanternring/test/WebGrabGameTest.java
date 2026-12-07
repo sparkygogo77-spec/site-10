@@ -86,6 +86,43 @@ public class WebGrabGameTest {
 				.thenSucceed();
 	}
 
+	/** WEB4 line 9: a zombie swung round hard on the web stays on its rope: never farther than its length (+5 %). */
+	@GameTest(maxTicks = 200)
+	public void swungMobKeepsRopeLength(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModRegistry.WEB_SHOOTER));
+		// High in open air (as the throw test), so nothing but the rope holds the zombie.
+		Vec3 start = helper.absoluteVec(new Vec3(1.5, 61, 1.5));
+		float[] yaw = {0f};
+		player.snapTo(start.x, start.y, start.z, yaw[0], 0f);
+		player.setNoGravity(true);
+		Zombie zombie = helper.spawn(EntityTypes.ZOMBIE, new Vec3(1.5, 60.5, 6.5));
+		zombie.setNoAi(true);
+		double[] worst = {0};
+		helper.startSequence()
+				.thenExecute(() -> {
+					if (!WebGrab.grab(player, 0, zombie)) helper.fail("the zombie could not be grabbed");
+				})
+				.thenIdle(10)
+				// Swung round fast: 30 degrees a tick for two turns, the rope checked every tick.
+				.thenExecuteFor(24, () -> {
+					yaw[0] += 30f;
+					player.setYRot(yaw[0]);
+					player.setYHeadRot(yaw[0]);
+					double rope = WebGrab.ropeLength(player, 0);
+					if (rope <= 0) helper.fail("the zombie was dropped mid-swing");
+					double d = zombie.getBoundingBox().getCenter().distanceTo(player.getEyePosition());
+					worst[0] = Math.max(worst[0], WebGrab.ropeStretch(player, 0));
+					if (yaw[0] % 180 == 0) System.out.println("[WebGrabGameTest] swing yaw " + yaw[0] + " rope " + rope + " seen " + d + " stretch " + WebGrab.ropeStretch(player, 0));
+				})
+				.thenExecute(() -> {
+					System.out.println("[WebGrabGameTest] swung zombie: worst rope stretch " + worst[0]);
+					if (worst[0] > 1.05) helper.fail("the rope stretched to " + worst[0] + " of its length (want 1.05 or less)");
+					WebGrab.letGo(player, 0, false);
+				})
+				.thenSucceed();
+	}
+
 	/** A skeleton's bow arm webbed: no arrow for the web's 100 ticks, then it shoots again. */
 	@GameTest(maxTicks = 400)
 	public void webbedSkeletonCannotShoot(GameTestHelper helper) {

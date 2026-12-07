@@ -101,6 +101,7 @@ public final class WebShooterClient {
 		ClientTickEvents.START_CLIENT_TICK.register(WebShooterClient::countClicks);
 		net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addFirst(com.sparky.lanternring.LanternRing.id("web_streaks"), WebShooterClient::streaks);
 		WebFeel.register();
+		WebRopes.register();
 	}
 
 	/** Clicks since last tick, per hand: a click shorter than a tick is never seen as held, so they are counted here. */
@@ -598,11 +599,18 @@ public final class WebShooterClient {
 			Vec3 tip = r.state == WebRope.State.HELD ? r.pivot() : r.tip(hand(self, h));
 			Vec3 start = firstPerson ? fistWorld(mc, h) : null;
 			if (start == null) start = thirdPersonHand(self, h, tip, partial);
+			// WEB4 line 9: the free rope from the hand to where it hangs is a real rope; wrapped bends stay taut.
 			List<Vec3> path = new ArrayList<>();
-			path.add(start);
+			long key = WebRopes.key(WebRopes.OWN, self.getId(), h);
 			if (r.state == WebRope.State.HELD) {
-				for (int i = r.points.size() - 1; i >= 0; i--) path.add(r.points.get(i));
-			} else path.add(tip);
+				// The rope's free length, moved from the body's hand point to the drawn fist: taut when the swing loads it.
+				double len = Math.max(WebRope.MIN_LENGTH * 0.5, r.free + start.distanceTo(tip) - hand(self, h).distanceTo(tip));
+				for (Vec3 p : WebRopes.fixed(key, start, tip, len, partial)) path.add(p);
+				for (int i = r.points.size() - 2; i >= 0; i--) path.add(r.points.get(i));
+			} else {
+				// Flying out it trails a little slack, and snaps straight once it sticks and takes the weight.
+				for (Vec3 p : WebRopes.fixed(key, start, tip, start.distanceTo(tip) * 1.03, partial)) path.add(p);
+			}
 			paths.add(path.toArray(new Vec3[0]));
 			// Pulled tight: thinner and straight.
 			thin.add(charging ? 1 - 0.55 * TIGHT[h] : 1);
@@ -613,7 +621,7 @@ public final class WebShooterClient {
 			if (!(entity instanceof Player p) || p == self) continue;
 			for (int h = 0; h < 2; h++) {
 				Vec3 a = e.getValue()[h];
-				if (a != null) paths.add(new Vec3[] {thirdPersonHand(p, h, a, partial), a});
+					if (a != null) paths.add(WebRopes.reeled(WebRopes.key(WebRopes.REMOTE, p.getId(), h), thirdPersonHand(p, h, a, partial), a, WebRope.MIN_LENGTH, WebRope.REEL, partial));
 			}
 		}
 		for (int h = 0; h < 2; h++) {
@@ -623,7 +631,8 @@ public final class WebShooterClient {
 			Vec3 tip = mob.getPosition(partial).add(0, mob.getBbHeight() * 0.6, 0);
 			Vec3 start = firstPerson ? fistWorld(mc, h) : null;
 			if (start == null) start = thirdPersonHand(self, h, tip, partial);
-			paths.add(new Vec3[] {start, tip});
+			// Yanked in faster than the line winds, it goes slack and swings.
+			paths.add(WebRopes.reeled(WebRopes.key(WebRopes.PULLED, mob.getId(), h), start, tip, WebRope.MIN_LENGTH, 0.6, partial));
 		}
 		while (thin.size() < paths.size()) thin.add(1.0);
 		drawnLines = paths.size();
