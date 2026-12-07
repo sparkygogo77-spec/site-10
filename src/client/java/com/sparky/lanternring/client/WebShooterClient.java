@@ -100,6 +100,7 @@ public final class WebShooterClient {
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> reset());
 		ClientTickEvents.START_CLIENT_TICK.register(WebShooterClient::countClicks);
 		net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addFirst(com.sparky.lanternring.LanternRing.id("web_streaks"), WebShooterClient::streaks);
+		WebFeel.register();
 	}
 
 	/** Clicks since last tick, per hand: a click shorter than a tick is never seen as held, so they are counted here. */
@@ -209,6 +210,33 @@ public final class WebShooterClient {
 		return SHOT_AGE[hand];
 	}
 
+	/** When each line last stuck, local clock ticks (the attached state's recoil). */
+	private static final long[] STUCK = {-99, -99};
+	/** A line counts as just attached for this many ticks after it sticks. */
+	private static final int ATTACHED_TICKS = 4;
+
+	/**
+	 * Which {@link com.sparky.lanternring.web.WebState} line {@code hand} is in now (WEB3: the table every arm animation,
+	 * view change and sound hangs on; WebFeel eases between them).
+	 */
+	public static com.sparky.lanternring.web.WebState state(int hand) {
+		if (WebGrabClient.holding(hand)) return com.sparky.lanternring.web.WebState.GRAB;
+		if (WebGrabClient.sinceLetGo(hand) < 6) return com.sparky.lanternring.web.WebState.THROW;
+		WebRope r = ROPES[hand];
+		if (r != null) {
+			if (r.state != WebRope.State.HELD) return com.sparky.lanternring.web.WebState.FIRED;
+			if (MODE[hand] == Mode.SLAM) return com.sparky.lanternring.web.WebState.SLAM;
+			if (MODE[hand] == Mode.ZIP) return com.sparky.lanternring.web.WebState.ZIP;
+			if (charging) return com.sparky.lanternring.web.WebState.pull(tension);
+			if (clock - STUCK[hand] <= ATTACHED_TICKS) return com.sparky.lanternring.web.WebState.ATTACHED;
+			return com.sparky.lanternring.web.WebState.SWINGING;
+		}
+		// A mob being drawn in is hauled like a zip.
+		if (PULL_LEFT[hand] > 0) return com.sparky.lanternring.web.WebState.ZIP;
+		if (flung) return com.sparky.lanternring.web.WebState.LAUNCHED;
+		return com.sparky.lanternring.web.WebState.IDLE;
+	}
+
 	/** +1 when line {@code hand} is on the player's right side, -1 on the left. */
 	static int side(Player player, int hand) {
 		HumanoidArm arm = hand == 0 ? player.getMainArm() : player.getMainArm().getOpposite();
@@ -262,6 +290,7 @@ public final class WebShooterClient {
 			Vec3 at = hand(player, h);
 			WebRope r = ROPES[h];
 			if (r != null && r.fly(at)) {
+				STUCK[h] = clock;
 				if (MODE[h] == Mode.SLAM) send(h, WebLinePayload.SLAM, r.anchor(), LabSettings.get().webSlam == LabSettings.WebSlam.K2 ? 1 : 0);
 				else {
 					send(h, WebLinePayload.STICK, r.anchor());
@@ -506,9 +535,9 @@ public final class WebShooterClient {
 		over = over.scale(1.0 / n);
 		Vec3 feet = player.position();
 		Vec3 flat = new Vec3(over.x - feet.x, 0, over.z - feet.z);
-		double clear = Math.max(top, over.y) + WebRope.FLING_CLEAR + WebRope.FLING_EXTRA * tension * (n > 1 ? 1.5 : 1);
+		double clear = WebRope.flingClear(top, over.y, tension, n);
 		// Read before the tension is let go below (it was read after, so every fling came down at the least, 45).
-		double past = (WebRope.FLING_FAR_MIN + WebRope.FLING_FAR * tension) * (n > 1 ? 1.25 : 1);
+		double past = WebRope.flingPast(tension, n);
 		for (int h = 0; h < 2; h++) if (MODE[h] == Mode.SWING) drop(h);
 		charging = false;
 		tension = TIGHT[0] = TIGHT[1] = 0;
@@ -548,9 +577,10 @@ public final class WebShooterClient {
 		float yaw = net.minecraft.util.Mth.lerp(partial, player.yBodyRotO, player.yBodyRot);
 		double rad = Math.toRadians(yaw);
 		int side = side(player, hand);
-		Vec3 shoulder = feet.add(-Math.cos(rad) * 0.37 * side, player.isCrouching() ? 1.235 : 1.375, -Math.sin(rad) * 0.37 * side);
+		Vec3 shoulder = feet.add(-Math.cos(rad) * com.sparky.lanternring.body.ArmMap.SHOULDER_SIDE * side,
+				player.isCrouching() ? com.sparky.lanternring.body.ArmMap.SHOULDER_UP_CROUCHED : com.sparky.lanternring.body.ArmMap.SHOULDER_UP, -Math.sin(rad) * com.sparky.lanternring.body.ArmMap.SHOULDER_SIDE * side);
 		Vec3 dir = target.subtract(shoulder);
-		return dir.lengthSqr() < 1e-6 ? shoulder : shoulder.add(dir.normalize().scale(0.735));
+		return dir.lengthSqr() < 1e-6 ? shoulder : shoulder.add(dir.normalize().scale(com.sparky.lanternring.body.ArmMap.REACH));
 	}
 
 	private static void render(LevelRenderContext context) {

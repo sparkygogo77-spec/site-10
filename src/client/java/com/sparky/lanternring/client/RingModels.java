@@ -116,7 +116,7 @@ public final class RingModels {
 		};
 	}
 
-	private static final float RING_Z = -0.5f;
+	private static final float RING_Z = com.sparky.lanternring.body.ArmMap.RING_Z;
 	/**
 	 * Extra layers (model units) the worn ring stands further off the fist, so it protrudes enough
 	 * to push the lantern over when it charges. The ring is stretched outward to fit them.
@@ -151,7 +151,7 @@ public final class RingModels {
 		// In the colour of the ring being drawn (see CorpsTint).
 		Corps corps = CorpsTint.current();
 		BbModel bb = BB.computeIfAbsent(model + "/" + corps, k -> BbModel.load(at.file()).forCorpsRecoloured(corps));
-		float x = (slim ? -2f : -3f) + at.inset();
+		float x = com.sparky.lanternring.body.ArmMap.outer(slim) + at.inset();
 		poseStack.pushPose();
 		poseStack.translate((leftArm ? -x : x) / 16f, 10f / 16f, RING_Z / 16f);
 		if (leftArm) poseStack.rotateDegrees(com.mojang.math.Axis.YP, 180f);
@@ -285,7 +285,7 @@ public final class RingModels {
 	public static float[] ringFace(LabSettings.RingModel model, boolean leftArm, boolean slim) {
 		Placement at = placement(model);
 		if (at == null) at = placement(LabSettings.RingModel.CREST);
-		float x = (slim ? -2f : -3f) + at.inset();
+		float x = com.sparky.lanternring.body.ArmMap.outer(slim) + at.inset();
 		return new float[] {leftArm ? -x : x, 10f + at.height() * stretch(at), RING_Z};
 	}
 
@@ -327,7 +327,7 @@ public final class RingModels {
 
 	private static List<Box> boxes(LabSettings.RingModel model, boolean leftArm, boolean slim) {
 		List<Box> out = new ArrayList<>();
-		float ax0 = slim ? -2 : -3;
+		float ax0 = com.sparky.lanternring.body.ArmMap.outer(slim);
 		float ax1 = 1;
 		switch (model) {
 			case SIGNET -> {

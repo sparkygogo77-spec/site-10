@@ -188,6 +188,32 @@ public final class WebGrab {
 		return Mth.clamp(v, 0.15, 20);
 	}
 
+	/** A player's own mass on this scale (0.6 × 0.6 × 1.8): a thing this heavy tugs you half as hard as it moves. */
+	public static final double PLAYER_MASS = 0.648;
+	/** The tug's spring past the hold length, and how much of the held thing's own speed reaches you, at an even match. */
+	public static final double TUG_SPRING = 0.05, TUG_CARRY = 0.2, TUG_MOST = 0.25;
+
+	/**
+	 * WEB3 (WEBGRAB's carry-over, "body tug by weight"): what a held thing of {@code mass} does to your own speed in a
+	 * tick, blocks/tick. {@code toThing} runs from your hand to it; past {@link #HOLD} the line pulls you toward it, and
+	 * its own speed {@code thingVelocity} drags you along; both scale with its share of the two masses, so a chicken
+	 * barely moves you and a ravager swings you about. Never more than {@link #TUG_MOST}.
+	 */
+	public static Vec3 tug(double mass, Vec3 toThing, Vec3 thingVelocity) {
+		double share = mass / (mass + PLAYER_MASS);
+		double d = toThing.length();
+		Vec3 out = Vec3.ZERO;
+		if (d > HOLD) out = toThing.scale((d - HOLD) / d * TUG_SPRING * share);
+		out = out.add(thingVelocity.scale(TUG_CARRY * share));
+		double len = out.length();
+		return len > TUG_MOST ? out.scale(TUG_MOST / len) : out;
+	}
+
+	/** WEB3: Shift + click globs on the ground, in water or flying; falling or swinging through the air it shoots a new line. */
+	public static boolean shiftGlobs(boolean onGround, boolean inWater, boolean flying) {
+		return onGround || inWater || flying;
+	}
+
 	private static Vec3 center(Entity e, Vec3 feet) {
 		return feet.add(0, e.getBbHeight() / 2, 0);
 	}
