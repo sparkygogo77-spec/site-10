@@ -22,12 +22,21 @@ public final class SlidePhysics {
 	public static final double HOP_PUSH = 0.06;
 	/** The fastest a slide or a slide-hop goes (18 b/s). */
 	public static final double MOST = 0.9;
-	/** The least speed that starts a slide. */
-	public static final double START = 0.2;
+	/** The least speed that starts a slide, by default (5 b/s: a sprint starts one, a walk does not; Ring Lab slide_start). */
+	public static final double START = 0.25;
 	/** After a slide-hop the air keeps this much a tick sideways (vanilla air keeps 0.91). */
 	public static final double AIR_KEEP = 0.99;
+	/** Pass 444: a slide hugs the ground down drops up to this high (a block and a bit), so stairs glide instead of hop. */
+	public static final double STEP_DOWN = 1.1;
+	/** Pass 444: lips lower than this do not stop a slide (carpet 1/16, a path block's edge 1/16, two snow layers); a slab (1/2) does. */
+	public static final double LIP = 0.13;
 
 	private SlidePhysics() {
+	}
+
+	/** Pass 444 (J, 6 Dec: "whenever someone was above a certain speed"): a slide starts at {@code speed} or faster. */
+	public static boolean canStart(double speed, double threshold) {
+		return speed >= threshold;
 	}
 
 	/** The speed a slide starts at, coming in at {@code speed}. */

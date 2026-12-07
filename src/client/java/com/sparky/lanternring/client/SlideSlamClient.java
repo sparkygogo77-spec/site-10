@@ -2,6 +2,7 @@ package com.sparky.lanternring.client;
 
 import com.sparky.lanternring.LanternRing;
 import com.sparky.lanternring.net.SlideSlamPayload;
+import com.sparky.lanternring.slide.SlideGround;
 import com.sparky.lanternring.slide.SlidePhysics;
 import it.unimi.dsi.fastutil.ints.Int2LongOpenHashMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -53,11 +54,21 @@ public final class SlideSlamClient {
 	private static Pose holdPose = Pose.NONE;
 	private static boolean wasShift, wasGround = true, wasSprint;
 	private static final Int2LongOpenHashMap HIT = new Int2LongOpenHashMap();
-	/** Landing poses by entity id: {pose ordinal, start tick}. */
+	/** Landing poses by entity id: {pose ordinal, start tick, end tick (a slide easing out) or -1}. */
 	private static final Int2ObjectOpenHashMap<long[]> POSES = new Int2ObjectOpenHashMap<>();
 	private static float haze, prevHaze;
+	/**
+	 * Pass 444, the view while sliding (J, 6 Dec: "the fov of the screen or pov to tilt while sliding"): how far into
+	 * the slide look it is (0-1, eased in and out), the lean from steering, and the camera's catch-up after the slide
+	 * hugged the ground down a step (blocks, eased back to 0 so stairs read as one smooth glide).
+	 */
+	private static float tilt, prevTilt, steer, prevSteer, stepLag, prevStepLag;
+	/** The roll at full tilt (degrees), what steering adds per radian a tick, the FOV widening and the camera dip. */
+	public static final float ROLL = 6f, STEER_ROLL = 90f, FOV = 0.08f, DIP = 0.35f;
+	/** Most a remote player's slide pose is kept without hearing it end (15 s). */
+	private static final int REMOTE_SLIDE = 300;
 	/** Counters for tests and the try list. */
-	public static int slides, hops, landings, impacts;
+	public static int slides, hops, landings, impacts, blocked, glides;
 
 	private SlideSlamClient() {
 	}
@@ -76,6 +87,7 @@ public final class SlideSlamClient {
 		HIT.clear();
 		POSES.clear();
 		haze = prevHaze = 0;
+		tilt = prevTilt = steer = prevSteer = stepLag = prevStepLag = 0;
 	}
 
 	/** Whether the slide or a hold has the movement keys. */
@@ -92,12 +104,46 @@ public final class SlideSlamClient {
 		return POSES.get(id);
 	}
 
+	/** Smoothstep of a 0-1 weight lerped by {@code partial}. */
+	private static float eased(float prev, float now, float partial) {
+		float t = Mth.clamp(Mth.lerp(partial, prev, now), 0f, 1f);
+		return t * t * (3f - 2f * t);
+	}
+
+	/** Pass 444: the slide's camera roll in degrees (into the turn when steering), eased in and out. */
+	public static float cameraRoll(float partial) {
+		float w = eased(prevTilt, tilt, partial);
+		if (w <= 0f) return 0f;
+		return w * ROLL + Mth.lerp(partial, prevSteer, steer) * STEER_ROLL * w;
+	}
+
+	/** Pass 444: how far the camera sits off the player's eye: the slide's dip, and the catch-up after a step down. */
+	public static double cameraDrop(float partial) {
+		return Mth.lerp(partial, prevStepLag, stepLag) - DIP * eased(prevTilt, tilt, partial);
+	}
+
+	/** Pass 444: the body's catch-up after a step down (third person, the local player only). */
+	public static double bodyLift(int id, float partial) {
+		Minecraft mc = Minecraft.getInstance();
+		return mc.player != null && mc.player.getId() == id ? Mth.lerp(partial, prevStepLag, stepLag) : 0;
+	}
+
+	/** Pass 444: the slide's view widening, 0-1 of {@link #FOV} (eased). */
+	public static float fovWeight() {
+		return eased(prevTilt, tilt, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
+	}
+
 	private static void handle(SlideSlamPayload p) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null) return;
 		switch (p.action()) {
 			case SlideSlamPayload.POSE -> {
-				if (mc.player == null || p.entity() != mc.player.getId()) setPose(p.entity(), surfacePose(p.surface()), mc.level.getGameTime());
+				if (mc.player != null && p.entity() == mc.player.getId()) break;
+				long now = mc.level.getGameTime();
+				// Pass 444: other players' slides, start and end, so everyone sees the slide pose.
+				if (p.surface() == SlideSlamPayload.SLIDE_ON) setPose(p.entity(), Pose.SLIDE, now);
+				else if (p.surface() == SlideSlamPayload.SLIDE_OFF) endSlidePose(p.entity(), now);
+				else setPose(p.entity(), surfacePose(p.surface()), now);
 			}
 			case SlideSlamPayload.REACT -> ReactFx.react(p.entity(), p.surface(), (int) p.x(), (int) p.y(), (int) p.z(), mc.level.getGameTime());
 			case SlideSlamPayload.SHAKE -> {
@@ -119,21 +165,47 @@ public final class SlideSlamClient {
 	}
 
 	private static void setPose(int id, Pose pose, long now) {
-		POSES.put(id, new long[] {pose.ordinal(), now});
+		POSES.put(id, new long[] {pose.ordinal(), now, -1});
+	}
+
+	/** A slide pose eases out over a few ticks instead of snapping off. */
+	private static void endSlidePose(int id, long now) {
+		long[] p = POSES.get(id);
+		if (p != null && p[0] == Pose.SLIDE.ordinal() && p[2] < 0) p[2] = now;
 	}
 
 	private static void tick(Minecraft mc) {
 		prevHaze = haze;
 		haze = Math.max(0f, haze - 0.08f);
+		prevTilt = tilt;
+		prevSteer = steer;
+		prevStepLag = stepLag;
+		// The slide look eases in over ~4 ticks and out over ~5.
+		tilt = state == State.SLIDING && !mc.isPaused() ? Math.min(1f, tilt + 0.25f) : Math.max(0f, tilt - 0.2f);
+		if (state != State.SLIDING) steer *= 0.7f;
+		// The camera catches up a step down in about a third of a second.
+		stepLag *= 0.6f;
+		if (Math.abs(stepLag) < 1e-3f) stepLag = 0f;
 		if (mc.level == null) return;
 		long now = mc.level.getGameTime();
-		POSES.int2ObjectEntrySet().removeIf(e -> e.getValue()[0] != Pose.SLIDE.ordinal() && now - e.getValue()[1] > POSE_TICKS + 4);
+		POSES.int2ObjectEntrySet().removeIf(e -> {
+			long[] v = e.getValue();
+			if (v[0] != Pose.SLIDE.ordinal()) return now - v[1] > POSE_TICKS + 4;
+			return v[2] >= 0 ? now - v[2] > 8 : now - v[1] > REMOTE_SLIDE && (mc.player == null || e.getIntKey() != mc.player.getId());
+		});
 		HIT.int2LongEntrySet().removeIf(e -> now - e.getLongValue() > AGAIN);
 	}
 
 	/** LocalPlayer.aiStep, before the game moves the player: the speed you had coming in. */
 	public static void beforeMove(LocalPlayer player) {
 		before = player.getDeltaMovement();
+		// Pass 444: no sliding up blocks. A step up (or a wall) right in the way ends the slide and stops you at it.
+		if (state == State.SLIDING && player.onGround() && SlideGround.blockedAhead(player, before)) {
+			end(player);
+			player.setDeltaMovement(before.x * 0.15, before.y, before.z * 0.15);
+			before = player.getDeltaMovement();
+			blocked++;
+		}
 	}
 
 	/** LocalPlayer.aiStep, after the game moved the player. */
@@ -158,9 +230,11 @@ public final class SlideSlamClient {
 			switch (state) {
 				case NONE -> {
 					if (landed(player, lab, ground, shift, now)) break;
-					double flat = Math.hypot(moved.x, moved.z);
-					if (lab.slideMove != LabSettings.SlideMove.OFF && ground && shift && !wasShift && (wasSprint || flat >= SlidePhysics.START)) {
-						startSlide(player, SlidePhysics.entry(flat), moved);
+					// Pass 444: any way of going fast enough starts one (J: "whenever someone was above a certain
+					// speed"), not only a sprint. This tick's move is already cut by the crouch: take the faster.
+					double flat = Math.max(Math.hypot(moved.x, moved.z), Math.hypot(last.x, last.z));
+					if (lab.slideMove != LabSettings.SlideMove.OFF && ground && shift && !wasShift && SlidePhysics.canStart(flat, lab.slideStart.perTick())) {
+						startSlide(player, SlidePhysics.entry(flat), Math.hypot(moved.x, moved.z) >= Math.hypot(last.x, last.z) ? moved : last);
 					}
 				}
 				case SLIDING -> slide(player, shift, ground, now);
@@ -177,8 +251,14 @@ public final class SlideSlamClient {
 	}
 
 	private static void end(LocalPlayer player) {
-		if (state == State.SLIDING) POSES.remove(player.getId());
+		if (state == State.SLIDING) slideOff(player);
 		state = State.NONE;
+	}
+
+	/** The slide pose eases out here and on everyone else's screen. */
+	private static void slideOff(LocalPlayer player) {
+		endSlidePose(player.getId(), player.level().getGameTime());
+		if (ClientPlayNetworking.canSend(SlideSlamPayload.TYPE)) ClientPlayNetworking.send(new SlideSlamPayload(SlideSlamPayload.SLIDE_END, -1, 0, 0, 0, 0));
 	}
 
 	private static void startSlide(LocalPlayer player, double at, Vec3 way) {
@@ -200,6 +280,18 @@ public final class SlideSlamClient {
 
 	private static void slide(LocalPlayer player, boolean shift, boolean ground, long now) {
 		Vec3 v = player.getDeltaMovement();
+		if (!ground && v.y <= 0.2) {
+			// Pass 444: slid off an edge (not jumped): hug the ground below so stairs glide, and let the camera and
+			// body catch up the drop smoothly instead of a hard drop per block.
+			double d = SlideGround.snapDown(player, SlidePhysics.STEP_DOWN);
+			if (d > 0) {
+				ground = true;
+				stepLag += (float) d;
+				prevStepLag += (float) d;
+				glides++;
+				v = player.getDeltaMovement();
+			}
+		}
 		if (!ground) {
 			// Jumped out (a slide-hop: the speed kept and a push added) or slid off an edge: the air keeps it.
 			boolean jumped = v.y > 0.2;
@@ -208,7 +300,7 @@ public final class SlideSlamClient {
 				hops++;
 			}
 			player.setDeltaMovement(dir.x * speed, v.y, dir.z * speed);
-			POSES.remove(player.getId());
+			slideOff(player);
 			state = State.AIR_CARRY;
 			carry = 60;
 			return;
@@ -226,6 +318,7 @@ public final class SlideSlamClient {
 		Vec3 want = look(player);
 		double cross = dir.x * want.z - dir.z * want.x;
 		double turn = Math.max(-0.044, Math.min(0.044, Math.atan2(cross, dir.dot(want))));
+		steer = (float) turn;
 		double c = Math.cos(turn), s = Math.sin(turn);
 		dir = new Vec3(dir.x * c - dir.z * s, 0, dir.x * s + dir.z * c).normalize();
 		player.setDeltaMovement(dir.x * speed, v.y, dir.z * speed);
@@ -240,7 +333,7 @@ public final class SlideSlamClient {
 			double came = Math.hypot(moved.x, moved.z);
 			state = State.NONE;
 			// Landing with crouch held slides on at the speed you carried: hops build momentum.
-			if (shift && came >= SlidePhysics.START && LabSettings.get().slideMove != LabSettings.SlideMove.OFF) startSlide(player, came, moved);
+			if (shift && came >= LabSettings.get().slideStart.perTick() && LabSettings.get().slideMove != LabSettings.SlideMove.OFF) startSlide(player, came, moved);
 			return;
 		}
 		if (onLine || player.horizontalCollision || --carry <= 0) {
@@ -261,7 +354,7 @@ public final class SlideSlamClient {
 			double sp = new Vec3(moved.x, before.y, moved.z).length();
 			land(player, SlideSlamPayload.FLOOR, -1, sp, player.fallDistance, sp >= slamAt);
 			Vec3 v = player.getDeltaMovement();
-			if (shift && lab.slideMove != LabSettings.SlideMove.OFF && Math.hypot(moved.x, moved.z) >= SlidePhysics.START) {
+			if (shift && lab.slideMove != LabSettings.SlideMove.OFF && Math.hypot(moved.x, moved.z) >= lab.slideStart.perTick()) {
 				// Land into a slide.
 				startSlide(player, Math.hypot(moved.x, moved.z), moved);
 			} else {
