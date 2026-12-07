@@ -67,13 +67,15 @@ public class PanelUnitTest {
 		// 3. Panel settings: default, save, load, fold.
 		PanelSettings.file = tmp.resolve("panel.json");
 		PanelSettings.reload();
-		check(PanelSettings.get().mode == PanelSettings.Mode.SIDE, "default mode is the side panel");
-		PanelSettings.get().mode = PanelSettings.Mode.DOCK;
+		check(PanelSettings.get().shown && PanelSettings.get().x == -1, "default: shown while playing, in the default corner");
+		PanelSettings.get().x = 40;
+		PanelSettings.get().y = 50;
 		PanelSettings.get().toggleFold("MOVEMENT");
 		PanelSettings again = PanelSettings.reload();
-		check(again.mode == PanelSettings.Mode.DOCK && again.isFolded("MOVEMENT"), "mode and fold were saved");
+		check(again.x == 40 && again.y == 50 && again.isFolded("MOVEMENT"), "place and fold were saved");
 		again.toggleFold("MOVEMENT");
-		again.mode = PanelSettings.Mode.SIDE;
+		again.x = -1;
+		again.y = -1;
 		again.save();
 
 		// 4. Freeze: the tick rate is frozen and thawed through the ticker; a world that cannot freeze says so.
@@ -104,6 +106,7 @@ public class PanelUnitTest {
 		long options = rows.stream().filter(r -> !r.header() && !r.group().equals(LabPage.PANEL)).count();
 		check(options == LabSettings.OPTIONS.size(), "every Lab option has a row");
 		check(rows.stream().filter(r -> !r.header()).allMatch(r -> !r.help().isBlank()), "every row has a help line");
+		check(rows.stream().anyMatch(r -> r.title().equals("Panel while you play")), "the Lab page has the panel switch, not the old book modes");
 		LabPage.Row first = rows.stream().filter(r -> !r.header() && !r.group().equals(LabPage.PANEL)).findFirst().orElseThrow();
 		String before = first.raw().get();
 		first.step().accept(1);

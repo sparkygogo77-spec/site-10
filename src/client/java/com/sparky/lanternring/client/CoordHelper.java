@@ -33,16 +33,38 @@ public final class CoordHelper {
 	private CoordHelper() {
 	}
 
-	/** One working chat as the book shows it. */
+	/** A beat counts as "working now" for this long (the Builder's BEAT_MS). */
+	public static final long BEAT_MS = 2 * 60_000;
+
+	/** Letters and digits only, lower case: the Builder's name match ignores emoji and spacing. */
+	public static String norm(String s) {
+		StringBuilder b = new StringBuilder();
+		s.codePoints().forEach(c -> {
+			if (Character.isLetterOrDigit(c) && c < 0x2000) b.append(Character.toLowerCase((char) c));
+		});
+		return b.toString();
+	}
+
+	/** An ISO time as epoch milliseconds, 0 when it is not one. */
+	public static long stamp(String iso) {
+		try {
+			return iso.isEmpty() ? 0 : java.time.Instant.parse(iso).toEpochMilli();
+		} catch (RuntimeException e) {
+			return 0;
+		}
+	}
+
+	/** One working chat as the panel shows it. `at` is when its status last changed (newest of its log, words and last seen). */
 	public record Chat(String id, String code, String emoji, String state, String note, String last, String kind, String model,
-			List<String> lines, List<String> logs, boolean beating, boolean asking) {
-		/** Red: waits on J. Blue: working now. Green: through its turns, doing nothing. */
+			List<String> lines, List<String> logs, boolean beating, boolean asking, long at, int steps, int budget, int contextPct,
+			int questions) {
+		/** The Builder's own colours: red waits on J, blue works now (a fresh beat), violet is idle, grey is anything else. */
 		public int colour() {
-			return asking ? 0xFFE5484D : beating ? 0xFF3E8BFF : 0xFF46C37B;
+			return asking ? 0xFFFF4D4D : beating ? 0xFF35C8FF : state.equals("work") || state.equals("need") ? 0xFFA98BFF : 0xFF6F7F99;
 		}
 
 		public String stateWord() {
-			return asking ? "waits on you" : beating ? "working" : "idle";
+			return asking ? "needs you" : beating ? "working" : state.equals("work") || state.equals("need") ? "idle" : state;
 		}
 	}
 
@@ -139,6 +161,15 @@ public final class CoordHelper {
 		return post("/lanes/answer", b);
 	}
 
+	private static double num(JsonObject o, String k) {
+		JsonElement e = o.get(k);
+		try {
+			return e != null && e.isJsonPrimitive() ? e.getAsDouble() : 0;
+		} catch (RuntimeException x) {
+			return 0;
+		}
+	}
+
 	private static String str(JsonObject o, String k) {
 		JsonElement e = o.get(k);
 		return e != null && e.isJsonPrimitive() ? e.getAsString() : "";
@@ -161,12 +192,24 @@ public final class CoordHelper {
 			JsonObject root = JsonParser.parseString(json).getAsJsonObject();
 			JsonObject feed = root.getAsJsonObject("feed");
 			if (feed == null) return Feed.failed("the Helper has no lanes.json yet");
+			// A beat is fresh for two minutes (the Builder's own rule, lanes.ts withBeats): it names its chat by session,
+			// by the desktop chat id (host) or by name. No beats key at all means an old Helper: keep the feed's word.
+			final long now = root.has("now") && root.get("now").isJsonPrimitive() ? root.get("now").getAsLong() : System.currentTimeMillis();
+			final boolean beatsKnown = root.has("beats") && root.get("beats").isJsonArray();
 			Set<String> beating = new HashSet<>();
-			if (root.has("beats")) {
-				for (JsonElement b : root.getAsJsonArray("beats")) beating.add(str(b.getAsJsonObject(), "name").toLowerCase());
+			if (beatsKnown) {
+				for (JsonElement b : root.getAsJsonArray("beats")) {
+					JsonObject bo = b.getAsJsonObject();
+					long at = (long) num(bo, "at");
+					if (now - at >= BEAT_MS) continue;
+					for (String k : new String[] {"session", "host", "name"}) {
+						String v = norm(str(bo, k));
+						if (!v.isEmpty()) beating.add(v);
+					}
+				}
 			}
 			List<Question> questions = new ArrayList<>();
-			Set<String> askers = new HashSet<>();
+			java.util.Map<String, Integer> asking = new java.util.HashMap<>();
 			if (feed.has("decisions")) {
 				for (JsonElement d : feed.getAsJsonArray("decisions")) {
 					JsonObject q = d.getAsJsonObject();
@@ -181,8 +224,10 @@ public final class CoordHelper {
 							options.add(new Option(key, label, plain(str(oo, "desc").isEmpty() ? str(oo, "gives") : str(oo, "desc"))));
 						}
 					}
-					String owner = str(q, "owner");
-					if (!owner.isEmpty()) askers.add(owner);
+					for (String k : new String[] {"owner", "about", "lane"}) {
+						String v = norm(str(q, k));
+						if (!v.isEmpty()) asking.merge(v, 1, Integer::sum);
+					}
 					questions.add(new Question(str(q, "id"), plain(str(q, "about")), plain(str(q, "question")), plain(str(q, "what")),
 							q.has("multi") && q.get("multi").getAsBoolean(), options));
 				}
@@ -197,32 +242,56 @@ public final class CoordHelper {
 						boolean hidden = ch.has("hidden") && ch.get("hidden").getAsBoolean();
 						boolean archived = ch.has("archived") && ch.get("archived").getAsBoolean();
 						String state = str(ch, "state");
-						if (hidden || archived || !state.equals("work")) continue;
-						String name = str(ch, "name"), code = str(ch, "code");
+						if (hidden || archived || !(state.equals("work") || state.equals("need"))) continue;
+						String name = str(ch, "name"), code = str(ch, "code"), id = str(ch, "id"), lane = str(ch, "lane"), kind = str(ch, "kind");
+						long at = stamp(str(ch, "lastSeen"));
 						List<String> lines = new ArrayList<>();
 						if (ch.has("messages")) {
 							JsonArray m = ch.getAsJsonArray("messages");
-							for (int i = Math.max(0, m.size() - 4); i < m.size(); i++) lines.add(plain(str(m.get(i).getAsJsonObject(), "text")));
+							for (int i = Math.max(0, m.size() - 4); i < m.size(); i++) {
+								lines.add(plain(str(m.get(i).getAsJsonObject(), "text")));
+								at = Math.max(at, stamp(str(m.get(i).getAsJsonObject(), "at")));
+							}
 						}
 						if (lines.isEmpty() && ch.has("history")) {
 							JsonArray m = ch.getAsJsonArray("history");
-							for (int i = Math.max(0, m.size() - 3); i < m.size(); i++) lines.add(plain(str(m.get(i).getAsJsonObject(), "text")));
+							for (int i = Math.max(0, m.size() - 3); i < m.size(); i++) {
+								lines.add(plain(str(m.get(i).getAsJsonObject(), "text")));
+								at = Math.max(at, stamp(str(m.get(i).getAsJsonObject(), "at")));
+							}
 						}
 						List<String> logs = new ArrayList<>();
 						if (ch.has("log")) {
 							JsonArray m = ch.getAsJsonArray("log");
 							for (int i = Math.max(0, m.size() - 8); i < m.size(); i++) {
 								JsonObject l = m.get(i).getAsJsonObject();
-								String at = str(l, "at");
-								logs.add((at.length() >= 16 ? at.substring(11, 16) + " " : "") + plain(str(l, "text")));
+								String lat = str(l, "at");
+								at = Math.max(at, stamp(lat));
+								String mark = switch (str(l, "kind")) {
+									case "edit" -> "~ ";
+									case "said" -> "\" ";
+									default -> "> ";
+								};
+								logs.add(mark + plain(str(l, "text")));
 							}
 						}
-						String id = str(ch, "id");
+						int asks = 0;
+						for (String k : new String[] {id, name, code, lane}) {
+							Integer n = asking.get(norm(k));
+							if (n != null && !norm(k).isEmpty()) asks = Math.max(asks, n);
+						}
+						boolean canBeat = kind.equals("lane") && (id.startsWith("local_") || id.startsWith("pending:"));
+						boolean fresh = !canBeat ? state.equals("work") : !beatsKnown ? state.equals("work")
+								: beating.contains(norm(id)) || beating.contains(norm(lane.isEmpty() ? name : lane)) || beating.contains(norm(name)) || (!code.isEmpty() && beating.contains(norm(code)));
+						boolean needs = state.equals("need") || asks > 0;
+						int steps = (int) num(ch, "steps"), budget = (int) num(ch, "budget");
+						int pct = (int) Math.round(num(ch, "contextPct"));
 						chats.add(new Chat(id, plain(code.isEmpty() ? name : code), str(ch, "emoji"), state, plain(str(ch, "note")), plain(str(ch, "last")),
-								str(ch, "kind"), str(ch, "model"), lines, logs, beating.contains(name.toLowerCase()) || beating.contains(code.toLowerCase()), askers.contains(id)));
+								kind, str(ch, "model"), lines, logs, fresh && !needs, needs, at, steps, budget, pct, asks));
 					}
 				}
 			}
+			chats.sort((x, y) -> Long.compare(y.at(), x.at()));
 			return new Feed(chats, questions, "");
 		} catch (RuntimeException e) {
 			return Feed.failed("couldn't read the Helper's answer: " + e.getMessage());

@@ -113,10 +113,10 @@ public class MarkupScreen extends Screen {
 		public static String finish(Minecraft mc, Object what, BufferedImage picture) {
 			String msg;
 			if (what == Action.NOTE) {
-				CoordBookScreen.Snap.encodeBuffered(picture);
-				CoordBookScreen.DRAFT.where = CoordBookScreen.where(mc);
-				CoordBookScreen.DRAFT.tab = CoordBookScreen.Tab.NOTES;
-				msg = CoordBookScreen.DRAFT.status;
+				PanelDraft.Snap.encodeBuffered(picture);
+				PanelDraft.DRAFT.where = PanelDraft.where(mc);
+				PanelDraft.DRAFT.setTab(PanelDraft.Tab.NOTES);
+				msg = PanelDraft.DRAFT.status;
 			} else {
 				String err = ShotClipboard.copy(picture);
 				msg = err.isEmpty() ? "Copied to the clipboard." : err;
