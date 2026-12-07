@@ -129,7 +129,9 @@ public final class PanelSend {
 		d.sending = true;
 		String answer = String.join(", ", d.picked);
 		d.say("Sending...", DIM);
-		CoordHelper.answer(q.id(), answer).thenAccept(r -> mc.execute(() -> {
+		// A round (picture question) is chosen with a choose press, like the Builder's Choose; a question is answered.
+		var sent = q.kind().equals("round") ? CoordHelper.choose(q.id(), answer) : CoordHelper.answer(q.id(), answer);
+		sent.thenAccept(r -> mc.execute(() -> {
 			d.sending = false;
 			if (r.ok()) {
 				d.picked.clear();

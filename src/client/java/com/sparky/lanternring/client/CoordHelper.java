@@ -69,11 +69,15 @@ public final class CoordHelper {
 	}
 
 	/** One option of an open question. */
-	public record Option(String key, String label, String desc) {
+	/** One status line of a chat: when, what, and its kind (run, edit, said). */
+	public record Line(String at, String text, String kind) {
+	}
+
+	public record Option(String key, String label, String desc, String picture) {
 	}
 
 	/** One open question for J. */
-	public record Question(String id, String about, String question, String what, boolean multi, List<Option> options) {
+	public record Question(String id, String about, String question, String what, boolean multi, List<Option> options, String kind, String picture) {
 	}
 
 	/** What one read of the feed found. */
@@ -153,6 +157,42 @@ public final class CoordHelper {
 		return post("/lanes/press", b);
 	}
 
+	/** End a chat: it goes off the ring (its open questions stay with the coordinator). */
+	public static CompletableFuture<Sent> end(String id) {
+		JsonObject b = new JsonObject();
+		b.addProperty("kind", "end");
+		b.addProperty("target", id);
+		return post("/lanes/press", b);
+	}
+
+	/** Choose an option of a round (a picture question) like the Builder's Choose. */
+	public static CompletableFuture<Sent> choose(String roundId, String option) {
+		JsonObject b = new JsonObject();
+		b.addProperty("kind", "choose");
+		b.addProperty("target", roundId);
+		b.addProperty("option", option);
+		return post("/lanes/press", b);
+	}
+
+	/** Skip: tell the coordinator J chose not to answer, then close the question (an older Helper may refuse the second part). */
+	public static CompletableFuture<Sent> skip(String id, String title, boolean round) {
+		return note(id, "Skipped: J chose not to answer \"" + title + "\"").thenCompose(told -> {
+			if (round) return CompletableFuture.completedFuture(told);
+			JsonObject b = new JsonObject();
+			b.addProperty("id", id);
+			b.addProperty("skip", true);
+			return post("/lanes/answer", b).thenApply(r -> r.ok() || told.ok() ? new Sent(true, "") : r);
+		});
+	}
+
+	/** Raw bytes of a picture the Helper serves from handovers/ (a round's option). */
+	public static CompletableFuture<byte[]> file(String rel) {
+		StringBuilder path = new StringBuilder("/lanes/file");
+		for (String part : rel.split("/")) path.append('/').append(java.net.URLEncoder.encode(part, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20"));
+		return HTTP.sendAsync(request(path.toString()).GET().build(), HttpResponse.BodyHandlers.ofByteArray())
+				.thenApply(r -> r.statusCode() == 200 ? r.body() : new byte[0]).exceptionally(e -> new byte[0]);
+	}
+
 	/** An answer: the chosen option keys, joined as the Builder does ("A, C"), or words. */
 	public static CompletableFuture<Sent> answer(String id, String answer) {
 		JsonObject b = new JsonObject();
@@ -221,7 +261,9 @@ public final class CoordHelper {
 							String label = plain(str(oo, "label"));
 							String key = str(oo, "key");
 							if (key.isEmpty() && !label.isEmpty()) key = label.substring(0, 1);
-							options.add(new Option(key, label, plain(str(oo, "desc").isEmpty() ? str(oo, "gives") : str(oo, "desc"))));
+							String desc = str(oo, "desc").isEmpty() ? str(oo, "gives") : str(oo, "desc");
+							if (desc.isEmpty()) desc = str(oo, "why");
+							options.add(new Option(key, label, plain(desc), str(oo, "picture")));
 						}
 					}
 					for (String k : new String[] {"owner", "about", "lane"}) {
@@ -229,7 +271,7 @@ public final class CoordHelper {
 						if (!v.isEmpty()) asking.merge(v, 1, Integer::sum);
 					}
 					questions.add(new Question(str(q, "id"), plain(str(q, "about")), plain(str(q, "question")), plain(str(q, "what")),
-							q.has("multi") && q.get("multi").getAsBoolean(), options));
+							q.has("multi") && q.get("multi").getAsBoolean(), options, "question", str(q, "picture")));
 				}
 			}
 			List<Chat> chats = new ArrayList<>();
@@ -292,6 +334,26 @@ public final class CoordHelper {
 				}
 			}
 			chats.sort((x, y) -> Long.compare(y.at(), x.at()));
+			// Rounds (picture questions) of the lanes that are still working.
+			Set<String> codes = new HashSet<>();
+			for (Chat c : chats) codes.add(c.code().toLowerCase());
+			if (feed.has("iterations")) {
+				for (JsonElement d : feed.getAsJsonArray("iterations")) {
+					JsonObject q = d.getAsJsonObject();
+					if (q.has("answer") || q.has("chosen") || q.has("closedAt") || q.has("closedBy")) continue;
+					if (!codes.contains(str(q, "lane").toLowerCase())) continue;
+					List<Option> options = new ArrayList<>();
+					if (q.has("options")) {
+						for (JsonElement o : q.getAsJsonArray("options")) {
+							JsonObject oo = o.getAsJsonObject();
+							String desc = str(oo, "why").isEmpty() ? str(oo, "desc") : str(oo, "why");
+							options.add(new Option(str(oo, "key"), plain(str(oo, "label")), plain(desc), str(oo, "picture")));
+						}
+					}
+					questions.add(new Question(str(q, "id"), plain(str(q, "lane")).toUpperCase(), plain(str(q, "title").isEmpty() ? str(q, "question") : str(q, "title")),
+							plain(str(q, "question")), q.has("multi") && q.get("multi").getAsBoolean(), options, "round", str(q, "picture")));
+				}
+			}
 			return new Feed(chats, questions, "");
 		} catch (RuntimeException e) {
 			return Feed.failed("couldn't read the Helper's answer: " + e.getMessage());
