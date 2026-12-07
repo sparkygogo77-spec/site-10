@@ -52,8 +52,21 @@ public abstract class CameraMixin {
 			if (drop != 0) setPosition(position().add(0, drop, 0));
 			slideRoll = com.sparky.lanternring.client.SlideSlamClient.cameraRoll(partialTicks) * (detached ? 0.5f : 1f);
 		}
-		if (RingShake.pitch == 0f && RingShake.yaw == 0f && RingShake.roll == 0f && tilt == 0f && slideRoll == 0f) return;
-		setRotation(yRot + RingShake.yaw, xRot + RingShake.pitch + tilt);
+		// 🌬 FEEL: every event's nod, roll and shake (half in third person), and the third-person camera trailing the speed.
+		float feelPitch = 0f, feelYaw = 0f, feelRoll = 0f;
+		if (entity() instanceof net.minecraft.client.player.LocalPlayer) {
+			float k = detached ? 0.5f : 1f;
+			feelPitch = com.sparky.lanternring.client.feel.Feel.pitch(partialTicks) * k;
+			feelYaw = com.sparky.lanternring.client.feel.Feel.yaw(partialTicks) * k;
+			feelRoll = com.sparky.lanternring.client.feel.Feel.roll(partialTicks) * k;
+			if (detached) {
+				net.minecraft.world.phys.Vec3 trail = com.sparky.lanternring.client.feel.Feel.followOffset(partialTicks);
+				if (trail.lengthSqr() > 1e-6) setPosition(position().add(trail));
+			}
+		}
+		slideRoll += feelRoll;
+		if (RingShake.pitch == 0f && RingShake.yaw == 0f && RingShake.roll == 0f && tilt == 0f && slideRoll == 0f && feelPitch == 0f && feelYaw == 0f) return;
+		setRotation(yRot + RingShake.yaw + feelYaw, xRot + RingShake.pitch + tilt + feelPitch);
 		rotation.rotateZ((RingShake.roll + slideRoll) * ((float) Math.PI / 180f));
 		rotation.transform(0f, 0f, -1f, forwards);
 		rotation.transform(0f, 1f, 0f, up);
