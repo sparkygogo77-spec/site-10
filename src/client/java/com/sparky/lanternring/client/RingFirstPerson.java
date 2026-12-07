@@ -406,7 +406,7 @@ public final class RingFirstPerson {
 	static void placeFist(PoseStack poseStack, ModelPart armPart, boolean right, boolean slim, Vector3f fist, Vector3f along, Vector3f back) {
 		float f = right ? 1f : -1f;
 		Vector3f b = new Vector3f(back).sub(new Vector3f(along).mul(back.dot(along))).normalize();
-		orient(poseStack, armPart, f, along, b, fist, f * (slim ? -0.5f : -1f), 10f, 0f);
+		orient(poseStack, armPart, f, along, b, fist, f * com.sparky.lanternring.body.ArmMap.fistMiddle(slim), 10f, 0f);
 	}
 
 	/**
@@ -435,7 +435,7 @@ public final class RingFirstPerson {
 		back.x *= f;
 		back.sub(new Vector3f(along).mul(back.dot(along))).normalize();
 		// The middle of the fist's end face goes on the fist point.
-		orient(poseStack, armPart, f, along, back, fist, f * (slim ? -0.5f : -1f), 10f, 0f, scale);
+		orient(poseStack, armPart, f, along, back, fist, f * com.sparky.lanternring.body.ArmMap.fistMiddle(slim), 10f, 0f, scale);
 	}
 
 	/**

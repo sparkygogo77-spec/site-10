@@ -103,6 +103,13 @@ public final class WebGrabClient {
 		return GRABBED[hand] >= 0;
 	}
 
+	/** Ticks since line {@code hand} let go of what it held (the throw's arm animation; 99 = long ago). */
+	private static final int[] LET_GO_AGE = {99, 99};
+
+	public static int sinceLetGo(int hand) {
+		return LET_GO_AGE[hand];
+	}
+
 	/**
 	 * WebShooterClient.press, before a line is shot: a glob (Shift), or a grab of the loose thing under the
 	 * crosshair. Returns true when it took the press. A double-click leaves the press to the mob pull.
@@ -110,7 +117,8 @@ public final class WebGrabClient {
 	static boolean press(LocalPlayer player, int h, boolean twice) {
 		Minecraft mc = Minecraft.getInstance();
 		if (twice) return false;
-		if (mc.options.keyShift.isDown() && !holding(0) && !holding(1)) {
+		// WEB3 (WEBGRAB's carry-over): Shift + click in the air is a new line (Shift there reels it), a glob only on the ground.
+		if (mc.options.keyShift.isDown() && !holding(0) && !holding(1) && globsHere(player)) {
 			glob(player, h);
 			return true;
 		}
@@ -120,6 +128,11 @@ public final class WebGrabClient {
 		LET_GO_SENT[h] = false;
 		player.playSound(SoundEvents.SLIME_SQUISH_SMALL, 0.6f, 1.5f);
 		return true;
+	}
+
+	/** Whether Shift + click globs here: on the ground, in water or flying (anything but falling or swinging through the air). */
+	static boolean globsHere(Player player) {
+		return com.sparky.lanternring.web.WebGrab.shiftGlobs(player.onGround(), player.isInWater(), player.getAbilities().flying);
 	}
 
 	private static void glob(LocalPlayer player, int h) {
@@ -215,12 +228,24 @@ public final class WebGrabClient {
 		if (player == null) return;
 		GLOBS.removeIf(g -> ++g.age > g.life);
 		if (blindLeft > 0) blindLeft--;
+		for (int h = 0; h < 2; h++) if (LET_GO_AGE[h] < 99) LET_GO_AGE[h]++;
 		boolean[] down = {mc.options.keyUse.isDown(), mc.options.keyAttack.isDown()};
 		boolean shift = mc.options.keyShift.isDown();
 		for (int h = 0; h < 2; h++) {
 			if (GRABBED[h] < 0) continue;
+			// WEB3: the weight on the line tugs your own body (WEBGRAB's carry-over), harder the heavier it is.
+			Entity held = mc.level == null ? null : mc.level.getEntity(GRABBED[h]);
+			if (held != null && !player.getAbilities().flying) {
+				Vec3 moved = new Vec3(held.getX() - held.xo, held.getY() - held.yo, held.getZ() - held.zo);
+				Vec3 to = held.getBoundingBox().getCenter().subtract(player.getEyePosition().add(0, -0.4, 0));
+				Vec3 tug = com.sparky.lanternring.web.WebGrab.tug(com.sparky.lanternring.web.WebGrab.mass(held), to, moved);
+				if (tug.lengthSqr() > 1e-8) player.setDeltaMovement(player.getDeltaMovement().add(tug));
+			}
 			if (!WebShooterItem.canShoot(player, h) || !down[h]) {
-				if (!LET_GO_SENT[h]) send(WebGrabPayload.of(WebGrabPayload.LET_GO, h, GRABBED[h], 0, 0, 0));
+				if (!LET_GO_SENT[h]) {
+					send(WebGrabPayload.of(WebGrabPayload.LET_GO, h, GRABBED[h], 0, 0, 0));
+					LET_GO_AGE[h] = 0;
+				}
 				LET_GO_SENT[h] = true;
 			} else if (shift && !wasShift && mc.gui.screen() == null) {
 				send(WebGrabPayload.of(WebGrabPayload.SLAM, h, GRABBED[h], 0, 0, 0));
