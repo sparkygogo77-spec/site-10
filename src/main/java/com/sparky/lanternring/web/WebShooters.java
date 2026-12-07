@@ -49,6 +49,9 @@ public final class WebShooters {
 
 	private static final class Lines {
 		final boolean[] out = new boolean[2];
+		/** WEB5: each hand's web state (ordinal, -1 none yet) and wrist turn, degrees, as its client last sent them. */
+		final int[] state = {-1, -1};
+		final double[] roll = {90, 90};
 		/** Set while a line is out; kept until you touch down. */
 		boolean safe;
 		/** A slam under way: the height it started from, ticks left, and whether it may break blocks. */
@@ -69,6 +72,7 @@ public final class WebShooters {
 		PayloadTypeRegistry.clientboundPlay().register(WebLinePayload.TYPE, WebLinePayload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(WebLinePayload.TYPE, (payload, context) -> handle(context.player(), payload));
 		ServerTickEvents.END_SERVER_TICK.register(WebShooters::tick);
+		WebCrater.register();
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> LINES.remove(handler.player.getUUID()));
 	}
 
@@ -84,13 +88,36 @@ public final class WebShooters {
 		return l != null && l.slamLeft > 0;
 	}
 
-	static void handle(ServerPlayer player, WebLinePayload p) {
+	/** {@code player}'s hand {@code hand}: its web state's ordinal (-1 none sent) and wrist turn, degrees (tests). */
+	public static int state(ServerPlayer player, int hand) {
+		Lines l = LINES.get(player.getUUID());
+		return l == null ? -1 : l.state[hand];
+	}
+
+	public static double roll(ServerPlayer player, int hand) {
+		Lines l = LINES.get(player.getUUID());
+		return l == null ? 90 : l.roll[hand];
+	}
+
+	/** A message from {@code player}'s client (public for tests). */
+	public static void handle(ServerPlayer player, WebLinePayload p) {
 		int hand = p.hand();
 		if (hand != 0 && hand != 1) return;
 		Vec3 at = new Vec3(p.x(), p.y(), p.z());
 		Lines l = LINES.computeIfAbsent(player.getUUID(), u -> new Lines());
 		switch (p.action()) {
 			case WebLinePayload.DROP -> l.out[hand] = false;
+			case WebLinePayload.STATE -> {
+				// WEB5: others see this hand's wrist turn. Only a known state and a turn the arm can make are passed on.
+				if (p.state() < 0 || p.state() >= WebState.values().length || !Double.isFinite(p.x()) || p.x() < -30 || p.x() > 210) return;
+				l.state[hand] = p.state();
+				l.roll[hand] = p.x();
+				for (ServerPlayer viewer : PlayerLookup.tracking(player)) {
+					if (viewer != player && ServerPlayNetworking.canSend(viewer, WebLinePayload.TYPE))
+						ServerPlayNetworking.send(viewer, new WebLinePayload(player.getId(), hand, WebLinePayload.STATE, p.x(), 0, 0, p.state()));
+				}
+				return;
+			}
 			case WebLinePayload.STICK -> {
 				if (!WebShooterItem.canShoot(player, hand) || at.distanceTo(player.getEyePosition()) > MAX_REACH) return;
 				l.out[hand] = true;
@@ -217,6 +244,14 @@ public final class WebShooters {
 			}
 		}
 		if (!ground.isAir()) level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, ground), feet.x, feet.y + 0.1, feet.z, 50, 1.6, 0.1, 1.6, 0.3);
+		// WEB5: the crater, cracks in a ring sized by the fall fading over 3 s, and chunks thrown out of it.
+		WebCrater.Crater crater = WebCrater.start(player, feet, fell);
+		if (crater != null) {
+			WebLinePayload fx = new WebLinePayload(net.minecraft.world.level.block.Block.getId(crater.ground), 0, WebLinePayload.CRATER, feet.x, crater.top, feet.z,
+					(int) Math.round(crater.radius * 10));
+			for (ServerPlayer viewer : PlayerLookup.tracking(player)) if (viewer != player && ServerPlayNetworking.canSend(viewer, WebLinePayload.TYPE)) ServerPlayNetworking.send(viewer, fx);
+			if (ServerPlayNetworking.canSend(player, WebLinePayload.TYPE)) ServerPlayNetworking.send(player, fx);
+		}
 		level.sendParticles(ParticleTypes.CLOUD, feet.x, feet.y + 0.2, feet.z, 16, 1.2, 0.05, 1.2, 0.08);
 		level.playSound(null, feet.x, feet.y, feet.z, SoundEvents.MACE_SMASH_GROUND_HEAVY, SoundSource.PLAYERS, 1.4f, 0.9f);
 		player.resetFallDistance();

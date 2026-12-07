@@ -34,6 +34,48 @@ public final class WebFeel {
 
 	public static void register() {
 		ClientTickEvents.END_CLIENT_TICK.register(WebFeel::tick);
+		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((h, s, c) -> {
+			SENT_STATE[0] = SENT_STATE[1] = -1;
+			REMOTE.clear();
+		});
+	}
+
+	/** WEB5: another player's wrist, eased to the turn their client last sent. */
+	private static final class Remote {
+		float roll = (float) WebState.SWINGING.roll, prev = roll, target = roll;
+		WebState state = WebState.SWINGING;
+	}
+
+	/** Other players' wrists by entity id x 2 + hand; what this client last sent for each hand. */
+	private static final it.unimi.dsi.fastutil.ints.Int2ObjectMap<Remote> REMOTE = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
+	private static final int[] SENT_STATE = {-1, -1};
+	private static final float[] SENT_ROLL = new float[2];
+
+	/** Player {@code entity}'s hand {@code hand} is now in state {@code state} (ordinal) turning to {@code roll} degrees. */
+	static void remote(int entity, int hand, int state, float roll) {
+		if (state < 0 || state >= WebState.values().length) return;
+		Remote r = REMOTE.computeIfAbsent(entity * 2 + hand, k -> new Remote());
+		r.state = WebState.values()[state];
+		r.target = roll;
+	}
+
+	/** Player {@code entity}'s wrist turn on {@code hand}, degrees, between ticks (the swing's turn until one is sent). */
+	public static float remoteRoll(int entity, int hand, float partial) {
+		Remote r = REMOTE.get(entity * 2 + hand);
+		return r == null ? (float) WebState.SWINGING.roll : Mth.lerp(partial, r.prev, r.roll);
+	}
+
+	/**
+	 * How far a remote wrist moves toward its target in one tick for a state that eases in over {@code enter} ticks:
+	 * most of the way by then, as the shooter's own does.
+	 */
+	public static float remoteEase(int enter) {
+		return Math.min(1f, 2.2f / Math.max(1, enter));
+	}
+
+	/** Whether a hand's new state or turn is worth sending: a new state, or the turn moved more than 4 degrees. */
+	public static boolean worthSending(int sentState, float sentRoll, int state, float roll) {
+		return state != sentState || Math.abs(roll - sentRoll) > 4f;
 	}
 
 	/** The leading state now. */
@@ -98,6 +140,24 @@ public final class WebFeel {
 			a.roll = Mth.lerp(k, a.fromRoll, roll);
 			a.reach = Mth.lerp(k, a.fromReach, reach);
 			a.shake = (float) (s.tremble * (pull ? tension : 1) * k);
+			// WEB5: everyone watching sees this wrist turn: the state and the turn it is heading to.
+			if (worthSending(SENT_STATE[h], SENT_ROLL[h], s.ordinal(), roll)
+					&& net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.canSend(com.sparky.lanternring.net.WebLinePayload.TYPE)) {
+				SENT_STATE[h] = s.ordinal();
+				SENT_ROLL[h] = roll;
+				net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(
+						new com.sparky.lanternring.net.WebLinePayload(player.getId(), h, com.sparky.lanternring.net.WebLinePayload.STATE, roll, 0, 0, s.ordinal()));
+			}
+		}
+		for (var it = REMOTE.int2ObjectEntrySet().iterator(); it.hasNext(); ) {
+			var e = it.next();
+			if (mc.level == null || mc.level.getEntity(e.getIntKey() / 2) == null) {
+				it.remove();
+				continue;
+			}
+			Remote r = e.getValue();
+			r.prev = r.roll;
+			r.roll += (r.target - r.roll) * remoteEase(r.state.enter);
 		}
 		WebState next = WebState.lead(HANDS[0].state, HANDS[1].state);
 		prevFov = fov;

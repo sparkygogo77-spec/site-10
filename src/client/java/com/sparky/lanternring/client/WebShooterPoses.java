@@ -18,7 +18,7 @@ import org.joml.Vector3f;
  * Third person with web-shooters (Pass 440): each arm points at its own line's anchor, over every other pose; in the
  * self-slingshot the arms haul in turn. WEB3: the wrist turns about the forearm with the web state (WebFeel: palm up
  * as the line leaves the wrist, rolling in to nearly palm down as the slingshot is pulled), so the shooter on it
- * (WebShooterModel) is seen turning. Other players' wrists hold the swing's turn (their state is not sent).
+ * (WebShooterModel) is seen turning. WEB5: other players' wrists turn too, from the state and turn their clients send.
  */
 public final class WebShooterPoses {
 	private WebShooterPoses() {
@@ -50,7 +50,8 @@ public final class WebShooterPoses {
 				xRot += 0.45f * Math.max(0f, Mth.sin(t));
 			}
 			float yRot = Mth.wrapDegrees(yaw - state.bodyRot) * Mth.DEG_TO_RAD;
-			float roll = self ? WebFeel.roll(line, partial) : (float) WebState.SWINGING.roll;
+			// WEB5: other players' wrists turn as theirs do (their state and turn come in the line messages).
+			float roll = self ? WebFeel.roll(line, partial) : WebFeel.remoteRoll(player.getId(), line, partial);
 			setWithRoll(arm, xRot, yRot, roll, s);
 		}
 	}

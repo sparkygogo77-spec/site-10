@@ -29,6 +29,8 @@ public final class RopeSim {
 	private final double[] x, y, z, px, py, pz, ox, oy, oz;
 	private double length;
 	private boolean started;
+	/** WEB5: end a let go (a dropped line hanging from its anchor, {@link #hang}). */
+	private boolean loose;
 
 	public RopeSim() {
 		this(SEGMENTS);
@@ -62,6 +64,7 @@ public final class RopeSim {
 
 	/** One game tick: ends pinned at {@code a} and {@code b}, the rope {@code ropeLength} long. */
 	public void step(Vec3 a, Vec3 b, double ropeLength) {
+		loose = false;
 		length = Math.max(1e-3, ropeLength);
 		if (!started) {
 			// Laid out from end to end, a slack rope as a V hanging from its middle (already its full length, so it
@@ -100,10 +103,35 @@ public final class RopeSim {
 		}
 	}
 
+	/**
+	 * WEB5: one game tick of a dropped line, end b still stuck at {@code anchor} and end a let go: the whole rope,
+	 * the free end too, falls and swings from the anchor at its own length, losing energy as before.
+	 */
+	public void hang(Vec3 anchor) {
+		if (!started) return;
+		loose = true;
+		System.arraycopy(x, 0, ox, 0, n + 1);
+		System.arraycopy(y, 0, oy, 0, n + 1);
+		System.arraycopy(z, 0, oz, 0, n + 1);
+		for (int sub = 0; sub < SUBSTEPS; sub++) substep(null, anchor, sub);
+	}
+
+	/** Whether end a hangs free (a dropped line). */
+	public boolean loose() {
+		return loose;
+	}
+
+	/** The rope's points between the last tick and this one, as they are (a dropped line drawn where it hangs). */
+	public Vec3[] points(double partial) {
+		Vec3[] out = new Vec3[n + 1];
+		for (int i = 0; i <= n; i++) out[i] = point(i, partial);
+		return out;
+	}
+
 	/** One small step: verlet (the last move kept, damped, and the fall), then each piece held to its length. */
 	private void substep(Vec3 a, Vec3 b, int sub) {
 		double keep = Math.pow(AIR, 1.0 / SUBSTEPS), fall = GRAVITY / (SUBSTEPS * SUBSTEPS);
-		for (int i = 1; i < n; i++) {
+		for (int i = loose ? 0 : 1; i < n; i++) {
 			double vx = (x[i] - px[i]) * keep, vy = (y[i] - py[i]) * keep, vz = (z[i] - pz[i]) * keep;
 			px[i] = x[i];
 			py[i] = y[i];
@@ -113,7 +141,7 @@ public final class RopeSim {
 			z[i] += vz;
 		}
 		// The ends go to where they are this tick in even steps.
-		pin(0, lerpEnd(0, a, sub));
+		if (!loose) pin(0, lerpEnd(0, a, sub));
 		pin(n, lerpEnd(n, b, sub));
 		double rest = length / n;
 		for (int k = 0; k < ITERATIONS; k++) {
@@ -123,7 +151,8 @@ public final class RopeSim {
 				if (d < 1e-9) continue;
 				double diff = (d - rest) / d;
 				// Pinned ends do not move: their neighbour takes the whole correction.
-				double wa = i == 0 ? 0 : i + 1 == n ? 1 : 0.5, wb = i + 1 == n ? 0 : i == 0 ? 1 : 0.5;
+				boolean pinA = i == 0 && !loose;
+				double wa = pinA ? 0 : i + 1 == n ? 1 : 0.5, wb = i + 1 == n ? 0 : pinA ? 1 : 0.5;
 				x[i] += dx * diff * wa;
 				y[i] += dy * diff * wa;
 				z[i] += dz * diff * wa;

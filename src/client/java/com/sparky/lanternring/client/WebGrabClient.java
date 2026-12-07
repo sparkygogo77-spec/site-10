@@ -8,6 +8,8 @@ import com.sparky.lanternring.net.WebGrabPayload;
 import com.sparky.lanternring.web.WebGlob;
 import com.sparky.lanternring.web.WebGrab;
 import com.sparky.lanternring.web.WebRope;
+import com.sparky.lanternring.web.WebSplat;
+import net.minecraft.core.Direction;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import java.util.ArrayList;
@@ -82,6 +84,8 @@ public final class WebGrabClient {
 	private static int blindSide, blindLeft, blindLength;
 	/** Tests: globs drawn last frame. */
 	public static int drawnGlobs;
+	/** Tests: strands of block splats drawn last frame (WEB5). */
+	public static int drawnSplatStrands;
 
 	private WebGrabClient() {
 	}
@@ -313,6 +317,7 @@ public final class WebGrabClient {
 			}
 		}
 		List<double[]> blobs = new ArrayList<>();
+		List<Vec3[]> splats = new ArrayList<>();
 		for (Glob g : GLOBS) {
 			Vec3 at = globAt(mc, g, partial);
 			if (at == null) continue;
@@ -320,6 +325,16 @@ public final class WebGrabClient {
 			// Small out of the hand, layering on big on contact; it fades in its last second.
 			double size = t < 1 ? 0.06 + 0.06 * t : Math.min(0.42, 0.12 + 0.1 * (g.age + partial - g.flight));
 			double fade = Math.min(1, (g.life - g.age) / 20.0);
+			if (t >= 1 && g.part == WebGlob.BLOCK && g.target < 0) {
+				// WEB5: on a block it splats flat on the face it hit, a small web laid on the block for the glob's
+				// life, spreading out on contact and shrinking away in its last second; a small lump where it struck.
+				Vec3 dir = g.from == Vec3.ZERO ? new Vec3(0, -1, 0) : at.subtract(g.from);
+				Direction face = WebSplat.face(at, dir);
+				double spread = Math.min(0.62, 0.2 + 0.09 * (g.age + partial - g.flight)) * Math.max(0.25, fade);
+				splats.addAll(WebSplat.strands(at, face, spread, g.shooter * 31L + g.life));
+				Vec3 lump = at.add(face.getStepX() * 0.05, face.getStepY() * 0.05, face.getStepZ() * 0.05);
+				blobs.add(new double[] {lump.x, lump.y, lump.z, Math.min(0.09, size * 0.4) * Math.max(0.3, fade), 0, g.from.x, g.from.y, g.from.z});
+			} else
 			blobs.add(new double[] {at.x, at.y, at.z, size * Math.max(0.3, fade), t < 1 ? 0 : 1, g.from.x, g.from.y, g.from.z});
 			// The held button keeps a thinning line from the hand to the glob.
 			if (g.shooter == self.getId() && t >= 1 && (g.hand == 0 ? mc.options.keyUse.isDown() : mc.options.keyAttack.isDown()) && g.age < g.flight + 60) {
@@ -329,10 +344,12 @@ public final class WebGrabClient {
 			}
 		}
 		drawnGlobs = blobs.size();
+		drawnSplatStrands = splats.size();
 		if (lines.isEmpty() && blobs.isEmpty()) return;
 		double time = self.tickCount + partial;
 		context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.entityTranslucent(STRAND), (pose, buffer) -> {
 			for (Vec3[] l : lines) WebShooterClient.line(pose, buffer, l, camera, time, 1);
+			for (Vec3[] s : splats) WebShooterClient.line(pose, buffer, s, camera, 0, 0.32);
 			for (double[] b : blobs) blob(pose, buffer, b, camera);
 		});
 	}
