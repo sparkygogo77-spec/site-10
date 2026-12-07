@@ -65,15 +65,17 @@ public final class WebRope {
 	 * The stretch slingshot (J, 6 Dec: "if i pull back on two anchored webs or even one ... you can slowly move away
 	 * from the anchor and cause tension that should launch me over walls"): holding back (S) on a line lets it
 	 * stretch up to this share of its length, at most {@link #STRETCH_MOST} blocks; moving away gets slower the
-	 * tighter it is. Letting go of S (or the full stretch) flings you over the anchor.
+	 * tighter it is. Letting go of S flings you over the anchor; at full stretch it just holds.
 	 */
 	public static final double STRETCH = 0.5, STRETCH_MOST = 8;
 	/** Less tension than this lets go without a fling. */
 	public static final double STRETCH_MIN = 0.15;
 	/** The fling clears the wall top by this, blocks, plus up to {@link #FLING_EXTRA} more at full tension (×1.5 with two lines). */
 	public static final double FLING_CLEAR = 3, FLING_EXTRA = 6;
-	/** It lands this far past the anchor, and never faster sideways than this, blocks/tick. */
-	public static final double FLING_PAST = 1.5, FLING_FASTEST = 3;
+	/** The arc clears the wall until this far past the anchor, and is never faster sideways than this, blocks/tick (80 b/s). */
+	public static final double FLING_PAST = 1.5, FLING_FASTEST = 4;
+	/** Where it comes down, blocks past the anchor: {@link #FLING_FAR_MIN} plus up to {@link #FLING_FAR} more at full tension (×1.25 with two lines). */
+	public static final double FLING_FAR_MIN = 45, FLING_FAR = 40;
 	/** Space mid-swing: the boost up, blocks/tick (a jump), plus this much of the swing's speed, up to {@link #BOOST_MOST}. */
 	public static final double BOOST_UP = 0.42, BOOST_PER_SPEED = 0.25, BOOST_MOST = 2.0;
 
@@ -285,20 +287,38 @@ public final class WebRope {
 	}
 
 	/**
-	 * The fling's speed, blocks/tick: from {@code feet} up so the feet top out at {@code clearY} right over
-	 * {@code over}, in the air the fling keeps (the game's fall, 0.08 down and 0.98 kept; {@link #DRAG} sideways).
+	 * The fling's speed, blocks/tick (J, 6 Dec ~03:50: "fling me forward as an arc all the way past the wall with a
+	 * huge momentum boost over and past it atleast 50+ blocks ... should always just launch you over"): an arc from
+	 * {@code feet} that is at least {@code clearY} high all the way across the wall ({@code over}, the anchor, and
+	 * {@link #FLING_PAST} beyond it) and comes back down to the feet's height {@code past} blocks beyond the anchor.
+	 * Worked out in the air the fling keeps: the game's fall (0.08 down, 0.98 kept), {@link #DRAG} sideways.
 	 */
-	public static Vec3 slingshot(Vec3 feet, Vec3 over, double clearY) {
-		double h = Math.max(1, clearY - feet.y);
-		double vy = Math.sqrt(2 * 0.08 * h);
-		for (int i = 0; i < 60 && apex(vy) < h; i++) vy *= 1.03;
-		int t = 0;
-		for (double v = vy; v > 0; v = (v - 0.08) * 0.98) t++;
+	public static Vec3 slingshot(Vec3 feet, Vec3 over, double clearY, double past) {
 		Vec3 flat = new Vec3(over.x - feet.x, 0, over.z - feet.z);
-		double d = flat.length();
-		if (d < 1e-4) return new Vec3(0, vy, 0);
-		double side = Math.min(FLING_FASTEST, d * (1 - DRAG) / (1 - Math.pow(DRAG, Math.max(1, t))));
-		return flat.scale(side / d).add(0, vy, 0);
+		double wall = flat.length();
+		Vec3 dir = wall < 1e-4 ? Vec3.ZERO : flat.scale(1 / wall);
+		double need = Math.max(1, clearY - feet.y), far = wall + past;
+		double vy = Math.sqrt(2 * 0.08 * need), side = 0;
+		for (int i = 0; i < 120; i++, vy *= 1.03) {
+			// Ticks till it is back down at the feet's height.
+			int land = 0;
+			double y = 0;
+			for (double v = vy; land < 400 && (land == 0 || y > 0); v = (v - 0.08) * 0.98, land++) y += v;
+			side = far * (1 - DRAG) / (1 - Math.pow(DRAG, land));
+			if (side > FLING_FASTEST) continue;
+			// High enough from just before the wall to just past it?
+			boolean clears = true;
+			double x = 0, h = 0, vh = side, v = vy;
+			for (int t = 0; t < land && x < wall + FLING_PAST; t++) {
+				x += vh;
+				h += v;
+				vh *= DRAG;
+				v = (v - 0.08) * 0.98;
+				if (x > wall - 0.6 && h < need) clears = false;
+			}
+			if (clears) break;
+		}
+		return dir.scale(Math.min(side, FLING_FASTEST)).add(0, vy, 0);
 	}
 
 	/** How high a fall-air jump at {@code vy} blocks/tick goes. */
