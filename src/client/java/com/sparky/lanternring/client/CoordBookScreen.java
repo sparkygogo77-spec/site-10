@@ -64,6 +64,9 @@ public class CoordBookScreen extends Screen {
 		public CoordHelper.Feed feed = CoordHelper.Feed.failed("reading the Helper...");
 		public long fedAt;
 		public String selectedTry = "";
+		public String activeOpt = "";
+		public String confirmEnd = "";
+		public String tweak = "";
 		public java.util.List<CoordDisk.Try> tries = java.util.List.of();
 		public java.util.List<CoordDisk.Running> running = java.util.List.of();
 		public final java.util.Map<String, String> verdicts = new java.util.HashMap<>();
@@ -94,7 +97,7 @@ public class CoordBookScreen extends Screen {
 		bx = (width - bw) / 2;
 		by = (height - bh) / 2;
 		pageW = (bw - 28) / 2;
-		int tabW = Math.min(66, (bw - 24) / 4);
+		int tabW = Math.min(84, (bw - 24) / 4);
 		for (Tab t : Tab.values()) {
 			int x = bx + 12 + t.ordinal() * (tabW + 3);
 			addRenderableWidget(Button.builder(Component.literal(t == d.tab ? "> " + t.label + (t == Tab.QUESTIONS ? " " + d.feed.questions().size() : "") : t.label + (t == Tab.QUESTIONS ? " " + d.feed.questions().size() : "")), b -> {
@@ -157,20 +160,32 @@ public class CoordBookScreen extends Screen {
 			}
 			case QUESTIONS -> {
 				CoordHelper.Question q = question();
+				noteBox = MultiLineEditBox.builder().setX(bx + 14).setY(by + bh - 62).setPlaceholder(Component.literal("Tweak: your own words..."))
+						.setTextColor(0xFFFFFFFF).build(font, pageW - 4, 36, Component.literal("Tweak"));
+				noteBox.setCharacterLimit(1500);
+				noteBox.setValue(d.tweak);
+				noteBox.setValueListener(v -> d.tweak = v);
+				addRenderableWidget(noteBox);
 				if (q != null) {
-					int y = by + 30 + wrapped(q.question(), rw).size() * 10 + 6;
+					String active = activeKey(q);
+					int cx = rx, cy = by + 30 + Math.min(3, wrapped(q.question(), rw).size()) * 10 + 4;
 					for (CoordHelper.Option o : q.options()) {
-						if (y > by + bh - 70) break;
-						boolean on = d.picked.contains(o.key());
-						addRenderableWidget(Button.builder(Component.literal((on ? "[x] " : "[ ] ") + clip(o.label(), rw - 24)), b -> {
-							if (!q.multi()) d.picked.clear();
-							if (!d.picked.remove(o.key())) d.picked.add(o.key());
+						if (cx + 20 > rx + rw) break;
+						boolean on = o.key().equals(active), picked = d.picked.contains(o.key());
+						addRenderableWidget(Button.builder(Component.literal((picked ? "+" : "") + (on ? "[" + o.key() + "]" : o.key())), b -> {
+							d.activeOpt = o.key();
 							rebuildWidgets();
-						}).bounds(rx, y, rw, 16).build());
-						y += 18;
+						}).bounds(cx, cy, 20, 16).build());
+						cx += 21;
 					}
-					addRenderableWidget(Button.builder(Component.literal(d.picked.isEmpty() ? "Pick an option, then send" : "Send answer: " + String.join(", ", d.picked)), b -> sendAnswer())
-							.bounds(rx, by + bh - 28, rw, 16).build()).active = !d.picked.isEmpty();
+					int third = (rw - 8) / 3;
+					String pk = q.multi() ? (d.picked.contains(active) ? "- Unpick " : "+ Pick ") + active : "Pick " + active;
+					addRenderableWidget(Button.builder(Component.literal(pk), b -> pick()).bounds(rx, by + bh - 46, third, 16).build());
+					addRenderableWidget(Button.builder(Component.literal("Tweak"), b -> tweak()).bounds(rx + third + 4, by + bh - 46, third, 16).build());
+					addRenderableWidget(Button.builder(Component.literal("Skip"), b -> skip()).bounds(rx + 2 * (third + 4), by + bh - 46, third, 16).build());
+					if (!d.picked.isEmpty()) {
+						addRenderableWidget(Button.builder(Component.literal("Send answer: " + String.join(", ", d.picked)), b -> sendAnswer()).bounds(rx, by + bh - 28, rw, 16).build());
+					}
 				}
 			}
 		}
@@ -179,6 +194,14 @@ public class CoordBookScreen extends Screen {
 	private CoordHelper.Chat selected() {
 		for (CoordHelper.Chat c : d.feed.chats()) if (c.id().equals(d.selectedChat)) return c;
 		return d.feed.chats().isEmpty() ? null : d.feed.chats().get(0);
+	}
+
+	private void endChat(CoordHelper.Chat c) {
+		note("Ending " + c.code() + "...", MUTED);
+		CoordHelper.end(c.id()).thenAccept(r -> minecraft.execute(() -> {
+			note(r.ok() ? "Ended " + c.code() + ": off the ring now." : "Not sent: " + r.error(), r.ok() ? 0xFF1F7A3A : 0xFFAA2222);
+			if (r.ok()) refresh();
+		}));
 	}
 
 	private CoordDisk.Try tryItem() {
@@ -290,25 +313,6 @@ public class CoordBookScreen extends Screen {
 				d.picture = null;
 				d.pictureInfo = "";
 				note("Sent to " + t.code() + " at " + at + (withPicture ? " with the picture" : "") + ".", 0xFF1F7A3A);
-			} else {
-				note("Not sent: " + r.error(), 0xFFAA2222);
-			}
-			if (minecraft.gui.screen() == this) rebuildWidgets();
-		}));
-	}
-
-	public void sendAnswer() {
-		CoordHelper.Question q = question();
-		if (q == null || d.picked.isEmpty() || sending) return;
-		sending = true;
-		String answer = String.join(", ", d.picked);
-		note("Sending...", MUTED);
-		CoordHelper.answer(q.id(), answer).thenAccept(r -> minecraft.execute(() -> {
-			sending = false;
-			if (r.ok()) {
-				d.picked.clear();
-				note("Answered " + answer + ".", 0xFF1F7A3A);
-				refresh();
 			} else {
 				note("Not sent: " + r.error(), 0xFFAA2222);
 			}
@@ -464,61 +468,107 @@ public class CoordBookScreen extends Screen {
 		super.extractRenderState(g, mouseX, mouseY, partialTick);
 	}
 
+	private static final int CARD_H = 52;
+
+	/** The coordinator first, then chats that wait on J, then working ones, then idle. */
+	private List<CoordHelper.Chat> ordered() {
+		List<CoordHelper.Chat> all = new ArrayList<>(d.feed.chats());
+		all.sort((a, b) -> Integer.compare(rank(a), rank(b)));
+		return all;
+	}
+
+	private static int rank(CoordHelper.Chat c) {
+		return c.kind().equals("coordinator") ? 0 : c.asking() ? 1 : c.beating() ? 2 : 3;
+	}
+
+	/** x, y, w, h of the pane for chat i of {@link #ordered()}, or null when it is scrolled out of the page. */
+	private int[] card(List<CoordHelper.Chat> chats, int i) {
+		int top = by + 28, bottom = by + bh - 26, full = bw - 20, col = (bw - 20 - 4) / 2;
+		boolean coord = !chats.isEmpty() && chats.get(0).kind().equals("coordinator");
+		if (coord && i == 0) return new int[] {bx + 10, top, full, CARD_H};
+		int j = coord ? i - 1 : i;
+		int laneTop = top + (coord ? CARD_H + 4 : 0);
+		int row = j / 2 - scroll;
+		int y = laneTop + row * (CARD_H + 3);
+		if (row < 0 || y + CARD_H > bottom) return null;
+		return new int[] {bx + 10 + (j % 2) * (col + 4), y, col, CARD_H};
+	}
+
+	private static String kilo(int tokens) {
+		return tokens >= 1000 ? (tokens / 1000) + "k" : String.valueOf(tokens);
+	}
+
+	private static int parseTint(String hex, int fallback) {
+		if (hex != null && hex.matches("#[0-9a-fA-F]{6}")) return 0xFF000000 | Integer.parseInt(hex.substring(1), 16);
+		return fallback;
+	}
+
 	private void drawChats(GuiGraphicsExtractor g, int lx, int ly, int mouseX, int mouseY) {
-		List<CoordHelper.Chat> chats = d.feed.chats();
+		List<CoordHelper.Chat> chats = ordered();
 		if (chats.isEmpty()) {
 			String why = d.feed.error().isEmpty() ? "No working chats right now." : d.feed.error();
 			int y = ly;
-			for (FormattedCharSequence line : wrapped(why, pageW - 8)) {
+			for (FormattedCharSequence line : wrapped(why, bw - 28)) {
 				g.text(font, line, lx, y, INK, false);
 				y += 10;
 			}
 			return;
 		}
 		CoordHelper.Chat sel = selected();
-		int rows = (bh - 70) / 12;
-		scroll = Math.max(0, Math.min(scroll, Math.max(0, chats.size() - rows)));
-		for (int i = 0; i < rows && i + scroll < chats.size(); i++) {
-			CoordHelper.Chat c = chats.get(i + scroll);
-			int y = ly + i * 12;
-			boolean on = c == sel;
-			if (on) g.fill(lx - 3, y - 1, lx + pageW - 6, y + 11, 0x66B88A2E);
-			g.fill(lx, y + 1, lx + 7, y + 8, c.colour());
-			g.outline(lx, y + 1, 7, 7, INK);
-			g.text(font, clip(c.code(), pageW - 100), lx + 12, y + 1, INK, false);
-			String w = c.stateWord();
-			g.text(font, w, lx + pageW - 10 - font.width(w), y + 1, MUTED, false);
+		boolean hasCoord = chats.get(0).kind().equals("coordinator");
+		scroll = Math.max(0, Math.min(scroll, Math.max(0, (chats.size() - (hasCoord ? 1 : 0) + 1) / 2 - 1)));
+		for (int i = 0; i < chats.size(); i++) {
+			int[] r = card(chats, i);
+			if (r != null) drawCard(g, chats.get(i), r[0], r[1], r[2], r[3], chats.get(i) == sel, mouseX, mouseY);
 		}
-		if (chats.size() > rows) g.text(font, (scroll + 1) + "-" + Math.min(chats.size(), scroll + rows) + " of " + chats.size() + " (scroll)", lx, by + bh - 24, MUTED, false);
-		// The right page: the chat's own words.
-		if (sel == null) return;
-		int rx = bx + 14 + pageW + 6, rw = pageW - 4, y = ly;
-		g.fill(rx, y + 1, rx + 7, y + 8, sel.colour());
-		g.outline(rx, y + 1, 7, 7, INK);
-		g.text(font, sel.code() + "  " + sel.stateWord() + (sel.model().isEmpty() ? "" : " - " + sel.model()), rx + 12, y + 1, INK, false);
-		y += 14;
+		int lanes = chats.size() - (chats.get(0).kind().equals("coordinator") ? 1 : 0);
+		if (lanes > 2) g.text(font, chats.size() + " chats (scroll)", bx + bw - 14 - font.width(chats.size() + " chats (scroll)"), by + bh - 22, MUTED, false);
+	}
+
+	/** One pane, as the Builder's C-Panel draws it: icon, code, rim in its state colour, context bar, tokens, status lines with their kinds. */
+	private void drawCard(GuiGraphicsExtractor g, CoordHelper.Chat c, int x, int y, int w, int h, boolean sel, int mouseX, int mouseY) {
+		boolean coord = c.kind().equals("coordinator");
+		int rim = c.colour();
+		g.fill(x, y, x + w, y + h, sel ? 0xFFFBF3DC : 0xFFF5EBD0);
+		if (coord) g.fill(x, y, x + 3, y + h, parseTint(c.tint(), rim));
+		g.outline(x, y, w, h, rim);
+		if (c.asking()) g.outline(x + 1, y + 1, w - 2, h - 2, rim);
+		// The icon: a disc in the chat's own colour with its first letter (the font has no emoji).
+		int icon = parseTint(c.tint(), rim);
+		g.fill(x + 5, y + 4, x + 14, y + 13, icon);
+		g.text(font, c.code().isEmpty() ? "?" : c.code().substring(0, 1), x + 8, y + 5, 0xFFFFFFFF, true);
+		String run = "";
 		for (CoordDisk.Running r : d.running) {
-			if (!r.session().equalsIgnoreCase(sel.code())) continue;
-			g.text(font, clip("Running: " + r.purpose() + (r.port() > 0 ? " (port " + r.port() + ")" : ""), rw), rx, y, 0xFF1F5FA8, false);
-			y += 10;
-		}
-		if (!sel.logs().isEmpty()) {
-			g.text(font, "Doing:", rx, y, MUTED, false);
-			y += 10;
-			for (String l : sel.logs().subList(Math.max(0, sel.logs().size() - 4), sel.logs().size())) {
-				if (y > by + bh - 44) return;
-				g.text(font, clip(l, rw), rx, y, INK, false);
-				y += 10;
+			if (r.session().equalsIgnoreCase(c.code())) {
+				run = "run" + (r.port() > 0 ? " :" + r.port() : "") + "  ";
+				break;
 			}
-			y += 4;
 		}
-		for (String text : textsOf(sel)) {
-			for (FormattedCharSequence line : wrapped(text, rw)) {
-				if (y > by + bh - 44) return;
-				g.text(font, line, rx, y, INK, false);
-				y += 10;
-			}
-			y += 4;
+		String right = run + (c.steps() >= 0 && c.budget() > 0 ? c.steps() + "/" + c.budget() + "  " : "") + (c.pct() >= 0 ? Math.round(c.pct()) + "% " + kilo(Math.max(0, c.tokens())) : "");
+		boolean confirm = c.id().equals(d.confirmEnd);
+		String end = confirm ? "Sure?" : "End";
+		int endW = font.width(end) + 6, endX = x + w - endW - 3;
+		g.fill(endX, y + 3, endX + endW, y + 13, confirm ? 0xFFE5484D : 0x33000000);
+		g.text(font, end, endX + 3, y + 4, confirm ? 0xFFFFFFFF : 0xFFAA2222, false);
+		g.text(font, clip(c.code(), Math.max(20, w - 22 - endW - font.width(right) - 8)), x + 18, y + 4, INK, false);
+		g.text(font, right, endX - 4 - font.width(right), y + 4, MUTED, false);
+		// Context bar.
+		int bar = x + 5, barW = w - 10;
+		g.fill(bar, y + 15, bar + barW, y + 18, 0x33000000);
+		if (c.pct() >= 0) g.fill(bar, y + 15, bar + (int) (barW * Math.min(100, c.pct()) / 100), y + 18, c.pct() < 60 ? 0xFF46C37B : c.pct() < 85 ? 0xFFE0A030 : 0xFFE5484D);
+		// Status lines: the last three, each with its kind.
+		List<CoordHelper.Line> st = c.status();
+		int shown = Math.min(3, st.size());
+		if (shown == 0 && !c.note().isEmpty()) {
+			g.text(font, clip(c.note(), w - 10), x + 5, y + 21, MUTED, false);
+		}
+		for (int i = 0; i < shown; i++) {
+			CoordHelper.Line l = st.get(st.size() - shown + i);
+			int ty = y + 21 + i * 10;
+			String glyph = l.kind().equals("edit") ? "~" : l.kind().equals("said") ? "\"" : ">";
+			int gc = l.kind().equals("edit") ? 0xFFB07A10 : l.kind().equals("said") ? INK : 0xFF1F5FA8;
+			g.text(font, glyph, x + 5, ty, gc, false);
+			g.text(font, clip((l.at().isEmpty() ? "" : l.at() + " ") + l.text(), w - 20), x + 13, ty, l.kind().equals("said") ? INK : MUTED, false);
 		}
 	}
 
@@ -591,32 +641,121 @@ public class CoordBookScreen extends Screen {
 		}
 	}
 
+	private String activeKey(CoordHelper.Question q) {
+		for (CoordHelper.Option o : q.options()) if (o.key().equals(d.activeOpt)) return o.key();
+		return q.options().isEmpty() ? "" : q.options().get(0).key();
+	}
+
+	private CoordHelper.Option activeOption(CoordHelper.Question q) {
+		String k = activeKey(q);
+		for (CoordHelper.Option o : q.options()) if (o.key().equals(k)) return o;
+		return null;
+	}
+
+	/** Pick: one option answers at once; on a multi question it adds the option to the picks. */
+	public void pick() {
+		CoordHelper.Question q = question();
+		if (q == null || sending) return;
+		String k = activeKey(q);
+		if (k.isEmpty()) return;
+		if (q.multi()) {
+			if (!d.picked.remove(k)) d.picked.add(k);
+			rebuildWidgets();
+		} else {
+			submit(q, k);
+		}
+	}
+
+	/** Tweak: your own words about the option in view, sent as the answer ("Tweak C (label): words"). */
+	public void tweak() {
+		CoordHelper.Question q = question();
+		String words = d.tweak.trim();
+		if (q == null || sending) return;
+		if (words.isEmpty()) {
+			note("Type your tweak in the box first.", 0xFFAA2222);
+			return;
+		}
+		CoordHelper.Option o = activeOption(q);
+		submit(q, "Tweak " + (o == null ? "" : o.key() + " (" + o.label() + ")") + ": " + words);
+	}
+
+	public void skip() {
+		CoordHelper.Question q = question();
+		if (q == null || sending) return;
+		sending = true;
+		note("Sending...", MUTED);
+		CoordHelper.skip(q.id(), q.question(), q.kind().equals("round")).thenAccept(r -> minecraft.execute(() -> {
+			sending = false;
+			note(r.ok() ? "Skipped." : "Not sent: " + r.error(), r.ok() ? 0xFF1F7A3A : 0xFFAA2222);
+			if (r.ok()) refresh();
+			if (minecraft.gui.screen() == this) rebuildWidgets();
+		}));
+	}
+
+	private void submit(CoordHelper.Question q, String answer) {
+		sending = true;
+		note("Sending...", MUTED);
+		var f = q.kind().equals("round") && !answer.startsWith("Tweak") ? CoordHelper.choose(q.id(), answer)
+				: q.kind().equals("round") ? CoordHelper.note(q.id(), "J's answer to \"" + q.question() + "\": " + answer) : CoordHelper.answer(q.id(), answer);
+		f.thenAccept(r -> minecraft.execute(() -> {
+			sending = false;
+			if (r.ok()) {
+				d.picked.clear();
+				d.tweak = "";
+				note("Answered " + (answer.length() > 40 ? answer.substring(0, 40) + "..." : answer) + ".", 0xFF1F7A3A);
+				refresh();
+			} else {
+				note("Not sent: " + r.error(), 0xFFAA2222);
+			}
+			if (minecraft.gui.screen() == this) rebuildWidgets();
+		}));
+	}
+
+	public void sendAnswer() {
+		CoordHelper.Question q = question();
+		if (q == null || d.picked.isEmpty() || sending) return;
+		submit(q, String.join(", ", d.picked));
+	}
+
 	private void drawQuestions(GuiGraphicsExtractor g, int lx, int ly, int mouseX, int mouseY) {
 		List<CoordHelper.Question> qs = d.feed.questions();
 		if (qs.isEmpty()) {
-			g.text(font, "No open questions.", lx, ly, INK, false);
+			g.text(font, "No open questions or rounds.", lx, ly, INK, false);
 			return;
 		}
 		CoordHelper.Question sel = question();
-		int rows = (bh - 70) / 12;
+		int rows = (bh - 100) / 12;
 		scroll = Math.max(0, Math.min(scroll, Math.max(0, qs.size() - rows)));
 		for (int i = 0; i < rows && i + scroll < qs.size(); i++) {
 			CoordHelper.Question q = qs.get(i + scroll);
 			int y = ly + i * 12;
 			if (q == sel) g.fill(lx - 3, y - 1, lx + pageW - 6, y + 11, 0x66B88A2E);
-			g.text(font, clip((q.about().isEmpty() ? "" : q.about() + ": ") + q.question(), pageW - 10), lx, y + 1, INK, false);
+			boolean round = q.kind().equals("round");
+			g.text(font, round ? "R" : "Q", lx, y + 1, round ? 0xFF1F5FA8 : 0xFFAA2222, false);
+			g.text(font, clip((q.about().isEmpty() ? "" : q.about() + ": ") + q.question(), pageW - 22), lx + 10, y + 1, INK, false);
 		}
 		if (sel == null) return;
 		int rx = bx + 14 + pageW + 6, rw = pageW - 4, y = ly;
+		int lines = 0;
 		for (FormattedCharSequence line : wrapped(sel.question(), rw)) {
+			if (lines++ >= 3) break;
 			g.text(font, line, rx, y, INK, false);
 			y += 10;
 		}
-		// Each option's own words under the buttons.
-		y += 6 + sel.options().size() * 18;
-		if (!sel.what().isEmpty() && y < by + bh - 60) {
-			for (FormattedCharSequence line : wrapped(sel.what(), rw)) {
-				if (y > by + bh - 44) break;
+		y += 22;
+		CoordHelper.Option o = activeOption(sel);
+		String pic = o != null && !o.picture().isEmpty() ? o.picture() : sel.picture();
+		int picH = by + bh - 54 - y - 24;
+		if (!pic.isEmpty() && picH > 24) {
+			g.fill(rx, y, rx + rw, y + picH, 0x22000000);
+			CoordPics.draw(g, pic, rx, y, rw, picH);
+			y += picH + 2;
+		}
+		if (o != null) {
+			g.text(font, clip(o.label(), rw), rx, y, d.picked.contains(o.key()) ? 0xFF1F7A3A : INK, false);
+			y += 10;
+			for (FormattedCharSequence line : wrapped(o.desc(), rw)) {
+				if (y > by + bh - 52) break;
 				g.text(font, line, rx, y, MUTED, false);
 				y += 10;
 			}
@@ -626,8 +765,32 @@ public class CoordBookScreen extends Screen {
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		if (super.mouseClicked(event, doubleClick)) return true;
-		int lx = bx + 14, ly = by + 30;
 		double mx = event.x(), my = event.y();
+		if (d.tab == Tab.CHATS) {
+			List<CoordHelper.Chat> chats = ordered();
+			for (int i = 0; i < chats.size(); i++) {
+				int[] r = card(chats, i);
+				if (r == null || mx < r[0] || mx > r[0] + r[2] || my < r[1] || my > r[1] + r[3]) continue;
+				CoordHelper.Chat c = chats.get(i);
+				int endW = font.width(c.id().equals(d.confirmEnd) ? "Sure?" : "End") + 6;
+				if (mx >= r[0] + r[2] - endW - 3 && my <= r[1] + 14) {
+					if (c.id().equals(d.confirmEnd)) {
+						d.confirmEnd = "";
+						endChat(c);
+					} else {
+						d.confirmEnd = c.id();
+					}
+					return true;
+				}
+				d.confirmEnd = "";
+				d.selectedChat = c.id();
+				d.target = c.id();
+				rebuildWidgets();
+				return true;
+			}
+			return false;
+		}
+		int lx = bx + 14, ly = by + 30;
 		if (mx < lx - 3 || mx > lx + pageW - 6 || my < ly - 1) return false;
 		int row = (int) ((my - ly) / 12) + scroll;
 		if (d.tab == Tab.CHATS && row >= 0 && row < d.feed.chats().size() && (my - ly) / 12 < (bh - 70) / 12) {
@@ -640,8 +803,9 @@ public class CoordBookScreen extends Screen {
 			rebuildWidgets();
 			return true;
 		}
-		if (d.tab == Tab.QUESTIONS && row >= 0 && row < d.feed.questions().size() && (my - ly) / 12 < (bh - 70) / 12) {
+		if (d.tab == Tab.QUESTIONS && row >= 0 && row < d.feed.questions().size() && (my - ly) / 12 < (bh - 100) / 12) {
 			d.selectedQuestion = d.feed.questions().get(row).id();
+			d.activeOpt = "";
 			d.picked.clear();
 			rebuildWidgets();
 			return true;
