@@ -2,7 +2,11 @@ package com.sparky.lanternring.client;
 
 import com.sparky.lanternring.LanternRing;
 import com.sparky.lanternring.animmap.AnimMap;
+import com.sparky.lanternring.animmap.AnimMoves;
 import com.sparky.lanternring.animmap.AnimQueue;
+import com.sparky.lanternring.Corps;
+import com.sparky.lanternring.net.CombatFxPayload;
+import net.minecraft.world.phys.Vec3;
 import java.io.Reader;
 import java.util.HashMap;
 import java.util.Map;
@@ -170,46 +174,75 @@ public final class AnimMapClient {
 	}
 
 	private static void tick(Minecraft mc) {
+		boolean runs = worldRuns(mc);
+		AnimRehearsal.tick(runs);
+		if (AnimRehearsal.byQueue() && QUEUE.clock() == null) AnimRehearsal.stop();
 		if (!QUEUE.running() && QUEUE.clock() == null) return;
 		if (mc.player == null) {
 			QUEUE.stop();
+			AnimRehearsal.stop();
 			return;
 		}
-		boolean runs = worldRuns(mc);
 		int started = QUEUE.tick(runs);
 		AnimQueue.Item it = QUEUE.playing() >= 0 ? QUEUE.items().get(QUEUE.playing()) : null;
-		// A loop step keeps its effect going once a second while it plays.
-		if (it != null && runs && (started >= 0 || QUEUE.tickInItem() % 20 == 0)) playInWorld(mc, it.anim(), it.step());
+		if (it != null) {
+			AnimMoves.Move move = AnimMoves.of(it.step(), it.variant());
+			if (started >= 0) {
+				AnimRehearsal.start(move, it.ticks(), true);
+				LanternRing.LOGGER.info("Anim queue {}: {} plays {}", QUEUE.label(), it.step(), move.plays() ? move.words() : "nothing");
+			}
+			AnimRehearsal.at(QUEUE.tickInItem());
+			// A construct keeps its preview going once a second while it plays.
+			if (runs && (started >= 0 || QUEUE.tickInItem() % 20 == 0)) effects(mc, move, started >= 0);
+		}
 		String label = QUEUE.label();
 		if (!label.isEmpty()) mc.player.sendOverlayMessage(Component.literal("Anim " + label));
-		if (QUEUE.clock() != null && QUEUE.clock().done()) QUEUE.stop();
+		if (QUEUE.clock() != null && QUEUE.clock().done()) {
+			QUEUE.stop();
+			AnimRehearsal.stop();
+		}
 	}
 
-	/** A step picked in the map plays once on him now. */
+	/** A step picked in the map plays its real move on him now, for the step's ticks (another pick replaces it). */
 	public static void preview(Minecraft mc, AnimMap.Anim a, AnimMap.Step s) {
 		AnimMap.Variant v = variantOf(s);
-		boolean shown = playInWorld(mc, a.id(), s.id());
+		if (QUEUE.running()) QUEUE.stop();
+		AnimMoves.Move move = AnimMoves.of(s.id(), v == null ? "" : v.id());
+		AnimRehearsal.start(move, s.ticks(), false);
+		effects(mc, move, true);
 		if (mc.player != null) mc.player.sendOverlayMessage(Component.literal(a.label() + ": " + (v == null ? s.label() : v.label())
-				+ (shown ? "" : "  (no in-game move for this step yet)")));
+				+ (move.plays() ? "  (" + move.words() + ")" : "  (no in-game move for this step yet)")));
 	}
 
 	/**
-	 * The step on the real thing in the world. Today the ring's moves reuse the Ring Lab's previews (charge light, the
-	 * use line for a construct); the webshooter and mob states have no client trigger in this jar, so they only name
-	 * themselves on the action bar. Returns whether something played.
+	 * What a step shows in the world besides the pose: the charge light at a charge's start, and the construct's own
+	 * preview (the hammer forms and swings round the fist; the wall and shield show the use line they are built with).
+	 * Poses and web states play through {@link AnimRehearsal}.
 	 */
-	static boolean playInWorld(Minecraft mc, String anim, String step) {
-		String fx = inWorld(anim, step);
-		if (fx.isEmpty()) return false;
-		LabFx.preview(fx);
-		return true;
+	static void effects(Minecraft mc, AnimMoves.Move move, boolean first) {
+		switch (move.kind()) {
+			case CHARGE -> {
+				if (first && move.phase() != AnimMoves.Phase.OUT) LabFx.preview("charge");
+			}
+			case CONSTRUCT -> {
+				if (move.what().equals("HAMMER")) {
+					if (first) hammer(mc);
+				} else LabFx.preview("use");
+			}
+			default -> { }
+		}
 	}
 
-	/** Which Ring Lab preview stands for a step ("" when none does). Plain words so a test can read it. */
-	static String inWorld(String anim, String step) {
-		if (anim.equals("charge") || step.startsWith("charge")) return "charge";
-		if (anim.equals("construct") || anim.equals("use") || step.startsWith("construct")) return "use";
-		return "";
+	/** The hammer construct forming round his fist and swinging down two blocks ahead (client only, nothing hit). */
+	private static void hammer(Minecraft mc) {
+		var p = mc.player;
+		if (p == null || mc.level == null) return;
+		Vec3 look = p.getViewVector(1f);
+		Vec3 flat = new Vec3(look.x, 0, look.z);
+		flat = flat.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : flat.normalize();
+		Vec3 at = p.position().add(flat.scale(2.5));
+		ConstructHammerFx.form(mc.level, new CombatFxPayload(CombatFxPayload.Kind.HAMMER_FORM, at, at.add(flat), 0f, -1, p.getId(), -1,
+				Corps.held(p)), p);
 	}
 
 	static AnimMap queueMap() {
