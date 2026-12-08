@@ -53,6 +53,11 @@ public final class WarrenSites {
 		return new int[] {rx * REGION + MARGIN + r.nextInt(span), rz * REGION + MARGIN + r.nextInt(span)};
 	}
 
+	/** The site in region (rx, rz) before the land check, for other generators that keep clear of Warrens. */
+	public static int[] rawSite(long seed, int rx, int rz) {
+		return site(seed, rx, rz);
+	}
+
 	/** The Warren site whose region holds (x, z), if there is one and it has land over it; else null. */
 	public static int[] siteAt(long seed, int x, int z, ChunkGenerator gen, RandomState random, LevelHeightAccessor heights) {
 		int rx = Math.floorDiv(x, REGION), rz = Math.floorDiv(z, REGION);

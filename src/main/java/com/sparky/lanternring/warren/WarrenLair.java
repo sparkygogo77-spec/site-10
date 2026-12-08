@@ -426,7 +426,7 @@ public final class WarrenLair {
 		return Blocks.GILDED_BLACKSTONE.defaultBlockState();
 	}
 
-	static boolean isRock(BlockState s) {
+	public static boolean isRock(BlockState s) {
 		return s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.DIRT) || s.is(Blocks.GRAVEL)
 				|| BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath().endsWith("_ore");
 	}

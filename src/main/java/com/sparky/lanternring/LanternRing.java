@@ -108,6 +108,7 @@ public class LanternRing implements ModInitializer {
 		Builds.register();
 		com.sparky.lanternring.warren.WarrenEntrance.register();
 		com.sparky.lanternring.warren.WarrenTunnel.register();
+		com.sparky.lanternring.arena.ArenaCommand.register();
 		Hope.register();
 		com.sparky.lanternring.corps.FearNuke.register();
 		com.sparky.lanternring.corps.DreadTrails.register();

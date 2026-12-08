@@ -11,7 +11,8 @@
 			"com.sparky.lanternring.test.LiveScriptGameTest",
 			"com.sparky.lanternring.test.WebShooterServerTest",
 			"com.sparky.lanternring.test.WebFiveServerTest",
-			"com.sparky.lanternring.test.NewThingsTest"
+			"com.sparky.lanternring.test.NewThingsTest",
+			"com.sparky.lanternring.test.ArenaServerTest"
 		],
 		"fabric-client-gametest": [
 			"com.sparky.lanternring.test.ChargeArmTest",

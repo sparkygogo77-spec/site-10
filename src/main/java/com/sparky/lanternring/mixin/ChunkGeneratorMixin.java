@@ -1,5 +1,7 @@
 package com.sparky.lanternring.mixin;
 
+import com.sparky.lanternring.arena.ArenaSites;
+import com.sparky.lanternring.arena.FossilCanyonCarve;
 import com.sparky.lanternring.warren.WarrenLair;
 import com.sparky.lanternring.warren.WarrenSites;
 import net.minecraft.server.level.ServerLevel;
@@ -9,12 +11,16 @@ import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.RandomState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** After a chunk's features, a Dread Warren lair carves its part of the chunk if one is near (warren/WarrenLair). */
+/**
+ * After a chunk's features, a Dread Warren lair (warren/WarrenLair) and a T-rex arena (arena/FossilCanyon) carve their
+ * part of the chunk if one is near.
+ */
 @Mixin(ChunkGenerator.class)
 public abstract class ChunkGeneratorMixin {
 	@Inject(method = "applyBiomeDecoration", at = @At("TAIL"))
@@ -23,9 +29,11 @@ public abstract class ChunkGeneratorMixin {
 		if (server.dimension() != Level.OVERWORLD) return;
 		ChunkPos pos = chunk.getPos();
 		int x = pos.getMiddleBlockX(), z = pos.getMiddleBlockZ();
-		int[] site = WarrenSites.siteAt(level.getSeed(), x, z, (ChunkGenerator) (Object) this,
-				server.getChunkSource().randomState(), level);
-		if (site == null) return;
-		WarrenLair.get(level.getSeed(), site).carve(level, pos);
+		ChunkGenerator gen = (ChunkGenerator) (Object) this;
+		RandomState random = server.getChunkSource().randomState();
+		int[] site = WarrenSites.siteAt(level.getSeed(), x, z, gen, random, level);
+		if (site != null) WarrenLair.get(level.getSeed(), site).carve(level, pos);
+		int[] arena = ArenaSites.siteAt(level.getSeed(), x, z, gen, random, level);
+		if (arena != null) FossilCanyonCarve.carve(FossilCanyonCarve.get(level.getSeed(), arena), level, pos);
 	}
 }
