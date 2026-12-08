@@ -82,4 +82,20 @@ public class LiveScriptGameTest {
 	public void eggMobWalk(GameTestHelper h) {
 		play(h, "egg_mob_walk");
 	}
+
+	// WEB6: the web-shooter's words (shoot, drop, slam, glob) from the same files J watches with /lrtest.
+	@GameTest(maxTicks = 60)
+	public void webLineStick(GameTestHelper h) {
+		play(h, "web_line_stick");
+	}
+
+	@GameTest(maxTicks = 60)
+	public void webSlamFall(GameTestHelper h) {
+		play(h, "web_slam_fall");
+	}
+
+	@GameTest(maxTicks = 50)
+	public void webGlobZombie(GameTestHelper h) {
+		play(h, "web_glob_zombie");
+	}
 }

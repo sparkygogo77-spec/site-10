@@ -2,7 +2,16 @@ package com.sparky.lanternring.testview;
 
 import com.sparky.lanternring.slide.SlideGround;
 import com.sparky.lanternring.slide.SlidePhysics;
+import com.sparky.lanternring.item.WebShooterItem;
+import com.sparky.lanternring.net.WebLinePayload;
+import com.sparky.lanternring.web.WebCrater;
+import com.sparky.lanternring.web.WebGlob;
 import com.sparky.lanternring.web.WebGrab;
+import com.sparky.lanternring.web.WebRope;
+import com.sparky.lanternring.web.WebShooters;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -54,6 +63,12 @@ public final class ScriptRunner {
 	private int air, mostAir, blocked, throwsAtStart, lastTick;
 	private String failure;
 	private boolean finished;
+	/** WEB6: each hand's anchor once its line stuck; the slam's start height and the crater before it; globs before. */
+	private final Vec3[] anchors = new Vec3[2];
+	private double slamFrom = Double.NaN;
+	private WebCrater.Crater slamCrater;
+	private boolean slamLanded;
+	private int globsAtStart;
 
 	public ScriptRunner(TestScript script, Stage stage) {
 		this.script = script;
@@ -105,6 +120,7 @@ public final class ScriptRunner {
 			stage.made(e);
 		}
 		throwsAtStart = WebGrab.throwsLanded;
+		globsAtStart = WebGlob.fired;
 		return true;
 	}
 
@@ -157,6 +173,18 @@ public final class ScriptRunner {
 						note("tick " + t + ": " + s.mob() + " at " + fmt(stage.rel(mob.position())) + (mob.getNavigation().isInProgress() ? ", walking" : ", standing")
 								+ (mob.getTarget() != null ? ", after " + mob.getTarget().getName().getString() : "") + (mob.isNoAi() ? ", no AI" : ""));
 				}
+				case "shoot" -> {
+					if (t == s.from()) shoot(p, s, t);
+				}
+				case "drop" -> {
+					int hand = (int) s.num("hand", 0);
+					WebShooters.handle(p, new WebLinePayload(p.getId(), hand, WebLinePayload.DROP, 0, 0, 0));
+					anchors[hand] = null;
+				}
+				case "slam" -> slam(p, s, t);
+				case "glob" -> {
+					if (t == s.from()) glob(p, s, t);
+				}
 				default -> fail(t, "unknown step " + s.does());
 			}
 		}
@@ -192,6 +220,121 @@ public final class ScriptRunner {
 		air = p.onGround() ? 0 : air + 1;
 		mostAir = Math.max(mostAir, air);
 		slideSpeed = SlidePhysics.step(slideSpeed, p.getY() - y0);
+	}
+
+	/**
+	 * WEB6: a line shot as the shooter's client shoots it: along the stand-in's look (or at "target"), the first
+	 * block it meets; water gives no anchor (WEB4). The server takes it as from a real client (WebShooters.handle).
+	 */
+	private void shoot(ServerPlayer p, TestScript.Step s, int t) {
+		int hand = (int) s.num("hand", 0);
+		if (!WebShooterItem.canShoot(p, hand)) {
+			fail(t, "no web-shooter for hand " + hand + " (hold one)");
+			return;
+		}
+		BlockHitResult hit = ray(p, aim(p, s), WebRope.RANGE);
+		if (hit.getType() != HitResult.Type.BLOCK) {
+			fail(t, "the line met nothing within " + (int) WebRope.RANGE + " blocks");
+			return;
+		}
+		if (!stage.level().getFluidState(hit.getBlockPos()).isEmpty()) {
+			note("tick " + t + ": the line went into water at " + fmt(stage.rel(hit.getLocation())) + ": no anchor");
+			return;
+		}
+		Vec3 at = hit.getLocation();
+		WebShooters.handle(p, new WebLinePayload(p.getId(), hand, WebLinePayload.STICK, at.x, at.y, at.z));
+		if (WebShooters.out(p, hand)) {
+			anchors[hand] = at;
+			note("tick " + t + ": line " + hand + " stuck at " + fmt(stage.rel(at)) + ", " + round(at.distanceTo(p.getEyePosition())) + " blocks out");
+		} else fail(t, "the server refused the line to " + fmt(stage.rel(at)));
+	}
+
+	/**
+	 * WEB6: the slam as the shooter's client does it: a line shot straight down on the first tick, then dragged down
+	 * at "speed" blocks a tick until the feet land; the server lands it (crater, hits). A stand-in the server's player
+	 * list does not hold (the world's fake player) is landed here the same way, since the server's tick skips it.
+	 */
+	private void slam(ServerPlayer p, TestScript.Step s, int t) {
+		if (slamLanded) return;
+		int hand = (int) s.num("hand", 0);
+		if (t == s.from()) {
+			if (!WebShooterItem.canShoot(p, hand)) {
+				fail(t, "no web-shooter for hand " + hand + " (hold one)");
+				return;
+			}
+			BlockHitResult hit = ray(p, new Vec3(0, -1, 0), WebRope.RANGE);
+			if (hit.getType() != HitResult.Type.BLOCK) {
+				fail(t, "no ground under the stand-in to slam into");
+				return;
+			}
+			Vec3 at = hit.getLocation();
+			WebShooters.handle(p, new WebLinePayload(s.num("breaks", 0) != 0 ? 1 : 0, hand, WebLinePayload.SLAM, at.x, at.y, at.z));
+			slamFrom = p.getY();
+			slamCrater = WebCrater.last(p);
+			note("tick " + t + ": slam line down to " + fmt(stage.rel(at)) + ", " + round(p.getY() - at.y) + " blocks to fall");
+			return;
+		}
+		if (Double.isNaN(slamFrom)) return;
+		if (WebCrater.last(p) != slamCrater || !p.onGround() && !WebShooters.slamming(p) && listed(p)) {
+			slamLanded = true;
+			return;
+		}
+		if (!p.onGround()) {
+			Vec3 v = new Vec3(0, -s.num("speed", 1.2), 0);
+			p.setDeltaMovement(v);
+			p.move(MoverType.SELF, v);
+		}
+		if (p.onGround() && !listed(p)) {
+			WebShooters.slam(p, slamFrom - p.getY(), s.num("breaks", 0) != 0);
+			slamLanded = true;
+		}
+	}
+
+	/** Whether the server's own tick sees {@code p} (a gametest's mock player yes, the world's fake player no). */
+	private boolean listed(ServerPlayer p) {
+		return stage.level().getServer().getPlayerList().getPlayer(p.getUUID()) == p;
+	}
+
+	/** WEB6: a glob as the shooter's client fires it: at a mob ("height" a share of its height up) or along the look. */
+	private void glob(ServerPlayer p, TestScript.Step s, int t) {
+		int hand = (int) s.num("hand", 0);
+		if (!WebShooterItem.canShoot(p, hand)) {
+			fail(t, "no web-shooter for hand " + hand + " (hold one)");
+			return;
+		}
+		Entity target = s.mob().isEmpty() ? null : mobs.get(s.mob());
+		Vec3 eye = p.getEyePosition(), hit;
+		if (target != null) {
+			Vec3 aim = new Vec3(target.getX(), target.getY() + target.getBbHeight() * s.num("height", 0.5), target.getZ());
+			BlockHitResult wall = ray(p, aim.subtract(eye), aim.distanceTo(eye));
+			if (wall.getType() == HitResult.Type.BLOCK) {
+				fail(t, "a block is between the stand-in and the " + s.mob());
+				return;
+			}
+			hit = target.getBoundingBox().clip(eye, aim.add(aim.subtract(eye).normalize())).orElse(aim);
+		} else {
+			BlockHitResult b = ray(p, aim(p, s), WebRope.RANGE);
+			if (b.getType() != HitResult.Type.BLOCK) {
+				fail(t, "the glob met nothing");
+				return;
+			}
+			hit = b.getLocation();
+		}
+		int before = WebGlob.fired;
+		WebGlob.fire(p, hand, target == null ? -1 : target.getId(), hit);
+		if (WebGlob.fired == before) fail(t, "the glob was not fired (too far?)");
+		else note("tick " + t + ": glob fired at " + (target == null ? "the block" : "the " + s.mob()) + " at " + fmt(stage.rel(hit)));
+	}
+
+	/** The way a step aims: at its "target" spot, else along the stand-in's look. */
+	private Vec3 aim(ServerPlayer p, TestScript.Step s) {
+		if (s.to3() == null) return p.getLookAngle();
+		return stage.abs(new Vec3(s.to3()[0], s.to3()[1], s.to3()[2])).subtract(p.getEyePosition());
+	}
+
+	private BlockHitResult ray(ServerPlayer p, Vec3 dir, double range) {
+		Vec3 from = dir.y < -0.99 ? p.position() : p.getEyePosition();
+		return stage.level().clip(new ClipContext(from, from.add(dir.normalize().scale(range)), ClipContext.Block.COLLIDER, ClipContext.Fluid.ANY, p));
 	}
 
 	private void check(TestScript.Check c, int t) {
@@ -243,6 +386,33 @@ public final class ScriptRunner {
 				double d = m.position().subtract(mobStart.get(c.mob())).horizontalDistance();
 				ok = d >= c.value();
 				seen = "moved " + round(d) + " blocks";
+			}
+			case "line_stuck" -> {
+				int hand = (int) c.value();
+				ok = anchors[hand] != null;
+				seen = ok ? "line " + hand + " stuck at " + fmt(stage.rel(anchors[hand])) : "line " + hand + " not stuck";
+			}
+			case "line_free" -> {
+				int hand = (int) c.value();
+				ok = anchors[hand] == null;
+				seen = ok ? "line " + hand + " not out" : "line " + hand + " still out";
+			}
+			case "slammed" -> {
+				ok = slamLanded && WebCrater.last(p) != slamCrater;
+				seen = ok ? "landed, " + WebShooters.lastSlamHits + " hit" : slamLanded ? "landed but nothing happened" : "still falling";
+			}
+			case "crater_at_least" -> {
+				WebCrater.Crater k = WebCrater.last(p);
+				ok = k != null && k != slamCrater && k.radius >= c.value();
+				seen = k == null || k == slamCrater ? "no crater" : "crater " + round(k.radius) + " blocks across the middle, " + k.cracks.size() + " cracked";
+			}
+			case "globbed" -> {
+				ok = WebGlob.fired > globsAtStart;
+				seen = (WebGlob.fired - globsAtStart) + " glob(s) fired";
+			}
+			case "mob_webbed" -> {
+				ok = m != null && WebGlob.webbed(m);
+				seen = ok ? "webbed" : "not webbed";
 			}
 			default -> {
 				ok = false;
