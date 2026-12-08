@@ -1,6 +1,7 @@
 package com.sparky.lanternring.client;
 
 import com.sparky.lanternring.body.ArmMap;
+import com.sparky.lanternring.web.WebPosePlayer;
 import com.sparky.lanternring.web.WebState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
@@ -31,6 +32,13 @@ public final class WebShooterPoses {
 		if (!(e instanceof Player player)) return;
 		boolean self = player == mc.player;
 		float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+		// WEB6: the leading web state's take on the head, body and legs (the arms are aimed along the lines below).
+		WebPosePlayer body = WebFeel.body(player.getId(), self);
+		if (body != null) {
+			float[][] take = body.pose(partial);
+			float w = body.weight(partial);
+			if (take != null && w > 0.001f) applyTake(model, state, take, w, player.getMainArm() == HumanoidArm.RIGHT);
+		}
 		for (int line = 0; line < 2; line++) {
 			Vec3 target = WebShooterClient.target(player, line);
 			if (target == null) continue;
@@ -53,6 +61,33 @@ public final class WebShooterPoses {
 			// WEB5: other players' wrists turn as theirs do (their state and turn come in the line messages).
 			float roll = self ? WebFeel.roll(line, partial) : WebFeel.remoteRoll(player.getId(), line, partial);
 			setWithRoll(arm, xRot, yRot, roll, s);
+		}
+	}
+
+	/** The crouch lowers the model 2/16 of a block: lift it back, in model px (as TakePoses does). */
+	private static final float CROUCH_DROP = 2f / 0.9375f;
+
+	/**
+	 * WEB6: lays a WEBPOSES take ({@link WebPosePlayer#pose}) on the model by weight {@code w}, as TakePoses lays J's
+	 * charge takes: rotations replace the part's, offsets from the part's home; the head keeps following the look
+	 * with the take's bow on top; made for a right-handed player and mirrored for a left-handed one.
+	 */
+	static void applyTake(PlayerModel model, AvatarRenderState state, float[][] take, float w, boolean right) {
+		float m = right ? 1f : -1f;
+		ModelPart[] p = {model.head, model.body, right ? model.rightArm : model.leftArm, right ? model.leftArm : model.rightArm,
+				right ? model.rightLeg : model.leftLeg, right ? model.leftLeg : model.rightLeg};
+		float lift = state.isCrouching ? -CROUCH_DROP : 0f;
+		for (int i = 0; i < 6; i++) {
+			float[] q = take[i];
+			ModelPart part = p[i];
+			float[] home = ChargeTakes.PIVOT[i];
+			boolean head = i == WebPosePlayer.HEAD;
+			part.xRot = Mth.lerp(w, part.xRot, head ? part.xRot + q[0] : q[0]);
+			part.yRot = Mth.lerp(w, part.yRot, head ? part.yRot + m * q[1] : m * q[1]);
+			part.zRot = Mth.lerp(w, part.zRot, m * q[2]);
+			part.x = Mth.lerp(w, part.x, m * (home[0] + q[3]));
+			part.y = Mth.lerp(w, part.y, home[1] + q[4] + lift);
+			part.z = Mth.lerp(w, part.z, home[2] + q[5]);
 		}
 	}
 
