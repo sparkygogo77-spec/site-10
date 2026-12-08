@@ -45,6 +45,8 @@ public final class PanelHost {
 			}
 		});
 		// On top of the inventory, chests, the creative screen: drawn last, first to take a click, a drag, the wheel or a key.
+		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
+				PanelSettings.get().showNew(com.sparky.lanternring.NewThings.latest()));
 		ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
 			if (!(screen instanceof AbstractContainerScreen<?>)) return;
 			ScreenEvents.afterExtract(screen).register((s, g, mx, my, dt) -> {

@@ -121,6 +121,7 @@ public class LanternRing implements ModInitializer {
 		GreenFortress.register();
 		UltimateDome.register();
 		WhatsNew.register();
+		NewThings.register();
 		BlueBeacon.register();
 		VioletCharm.register();
 		com.sparky.lanternring.corps.RedRingBearers.register();

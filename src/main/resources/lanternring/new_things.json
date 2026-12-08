@@ -1,0 +1,30 @@
+{
+  "_readme": "What is new per jar, newest block first. A jar that adds or changes something adds a block here. id: never reused (a changed item gets a new id, e.g. web_shooter@2, so it is given again). item/count: put in the inventory once on join. task: one short line for the panel's New tab. done: trigger ids passed to WhatsNew.done; or use: true = the item was used since it arrived.",
+  "releases": [
+   {"version": "2026-12-07", "things": [
+    {"id": "web_shooter", "task": "Swing: hold right click on a block up to 50 away", "item": "lanternring:web_shooter", "count": 2, "done": ["web_shooter"]},
+    {"id": "web_zip", "task": "Double-click a mob: it is thrown to you", "done": ["web_zip"]},
+    {"id": "web_grab", "task": "Hold click on a mob or dropped item to grab it", "done": ["web_grab"]},
+    {"id": "web_throw", "task": "Grab, swing your view, let go to throw", "done": ["web_throw"]},
+    {"id": "web_grab_slam", "task": "While holding a grabbed thing, press Shift to slam it", "done": ["web_grab_slam"]},
+    {"id": "web_glob", "task": "Shift + click to shoot a web glob", "done": ["web_glob"]},
+    {"id": "web_slam", "task": "In the air, shoot steeply down at the ground", "done": ["web_slam"]},
+    {"id": "slide", "task": "Sprint, then crouch to slide", "done": ["slide"]},
+    {"id": "speed_slam", "task": "Sprint-jump or fly fast into a mob", "done": ["speed_slam"]},
+    {"id": "feet_landing", "task": "Fall from high up and land on your feet", "done": ["feet_landing"]},
+    {"id": "pin_kick", "task": "Drop onto a mob from above to pin-kick it", "done": ["pin_kick"]},
+    {"id": "mammoth_egg", "task": "Right click the ground with the mammoth egg", "item": "lanternring:mammoth_spawn_egg", "use": true},
+    {"id": "pig_construct_egg", "task": "Right click the ground with the construct pig egg", "item": "lanternring:pig_construct_spawn_egg", "use": true},
+    {"id": "sentry_construct_egg", "task": "Right click the ground with the sentry construct egg", "item": "lanternring:sentry_construct_spawn_egg", "use": true},
+    {"id": "warden_construct_egg", "task": "Right click the ground with the warden construct egg", "item": "lanternring:warden_construct_spawn_egg", "use": true},
+    {"id": "dragon_construct_egg", "task": "Right click the ground with the construct dragon egg", "item": "lanternring:dragon_construct_spawn_egg", "use": true},
+    {"id": "spiderling_egg", "task": "Right click the ground with the spiderling egg", "item": "lanternring:spiderling_spawn_egg", "use": true},
+    {"id": "brood_spider_egg", "task": "Right click the ground with the brood spider egg", "item": "lanternring:brood_spider_spawn_egg", "use": true},
+    {"id": "dread_runner_egg", "task": "Right click the ground with the Dread Runner egg", "item": "lanternring:dread_runner_spawn_egg", "use": true},
+    {"id": "rage_cat_egg", "task": "Right click the ground with the rage cat egg", "item": "lanternring:rage_cat_spawn_egg", "use": true},
+    {"id": "rage_bull_egg", "task": "Right click the ground with the rage bull egg", "item": "lanternring:rage_bull_spawn_egg", "use": true},
+    {"id": "rage_warden_egg", "task": "Right click the ground with the rage warden egg", "item": "lanternring:rage_warden_spawn_egg", "use": true},
+    {"id": "blue_ravager_egg", "task": "Right click the ground with the blue ravager egg", "item": "lanternring:blue_ravager_spawn_egg", "use": true}
+   ]}
+  ]
+}

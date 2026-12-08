@@ -8,7 +8,7 @@ import java.util.List;
  * alone, until J drags it), and whether a click lands on it (also while an inventory or chest screen is open).
  */
 public final class PanelCore {
-	public static final int W = 176, HEAD = 15, TABS = 13, BODY = 104, FOOT = 12;
+	public static final int W = 204, HEAD = 15, TABS = 13, BODY = 104, FOOT = 12;
 	public static final int H = HEAD + TABS + BODY + FOOT;
 
 	private PanelCore() {
