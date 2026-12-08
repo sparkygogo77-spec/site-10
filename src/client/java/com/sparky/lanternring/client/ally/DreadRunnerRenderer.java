@@ -293,5 +293,15 @@ public class DreadRunnerRenderer extends EntityRenderer<DreadRunner, DreadRunner
 			float f = (entity.tickCount - entity.killStart() + partialTicks) * RunnerKills.FPS / 20f;
 			state.clipFrame = Mth.clamp(f, 0f, clipFrames.get(state.clip).size() - 1);
 		}
+		// GAMEANIMMAP3: the animation map's runner step plays its sprint or a kill clip on this runner, first frame to last.
+		if (entity.getId() == com.sparky.lanternring.client.AnimRehearsal.mob()) {
+			com.sparky.lanternring.animmap.AnimMoves.Move m = com.sparky.lanternring.client.AnimRehearsal.move();
+			int k = com.sparky.lanternring.animmap.MobMoves.runnerClip(com.sparky.lanternring.animmap.MobMoves.pose(m));
+			if (k >= 0 && k < clipFrames.size()) {
+				state.clip = k;
+				state.clipFrame = com.sparky.lanternring.animmap.MobMoves.clipFrame(
+						com.sparky.lanternring.client.AnimRehearsal.progress(partialTicks), clipFrames.get(k).size());
+			} else if (k < 0) state.clip = -1;
+		}
 	}
 }

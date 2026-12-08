@@ -100,7 +100,9 @@ public final class RiotShields {
 			return;
 		}
 		for (Player player : mc.level.players()) {
-			boolean up = holdsShield(player);
+			// GAMEANIMMAP3: the animation map's Shield step raises his shield on the ring arm (its own pose).
+			boolean rehearsed = player == mc.player && AnimRehearsal.shield() && !holdsShield(player);
+			boolean up = holdsShield(player) || rehearsed;
 			Track t = TRACKS.get(player.getId());
 			if (t == null) {
 				if (!up) continue;
@@ -108,7 +110,11 @@ public final class RiotShields {
 				TRACKS.put(player.getId(), t);
 			}
 			t.prevRaise = t.raise;
-			if (up) {
+			if (rehearsed) {
+				t.hand = InteractionHand.MAIN_HAND;
+				t.corps = Corps.of(com.sparky.lanternring.RingSlot.ring(player));
+				t.raise = Math.min(1f, t.raise + RAISE_STEP);
+			} else if (up) {
 				t.hand = player.getUsedItemHand();
 				t.corps = Corps.of(player.getUseItem());
 				t.raise = Math.min(1f, t.raise + RAISE_STEP);

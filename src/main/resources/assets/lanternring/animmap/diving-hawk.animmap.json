@@ -1,0 +1,38 @@
+{
+  "id": "diving-hawk",
+  "name": "Diving hawk",
+  "project": "lanterns",
+  "kind": "diving-hawk",
+  "partner": "blue-lantern",
+  "fp": false,
+  "anims": [
+    { "id": "idle", "label": "Idle", "icon": "idle", "universal": true, "chain": [
+      { "id": "hawk-perch", "role": "loop", "label": "Perched, wings folded", "seconds": 3 }
+    ] },
+    { "id": "walk", "label": "Glide", "icon": "walk", "universal": true, "chain": [
+      { "id": "hawk-glide", "role": "loop", "label": "Wings out, gliding", "seconds": 3 }
+    ] },
+    {
+      "id": "fly", "label": "Fly", "icon": "run", "universal": false,
+      "explain": "The hawk's wingbeat: arm leading, forearm and hand following, then it opens into a glide.",
+      "chain": [
+        { "id": "hawk-flap", "role": "loop", "label": "Wings beating", "seconds": 3, "sounds": [{ "at": 0, "name": "wing beat" }] },
+        { "id": "hawk-glide", "role": "leave", "label": "Opens into a glide", "seconds": 1.5 }
+      ]
+    },
+    {
+      "id": "dive", "label": "Dive", "icon": "slam", "universal": false,
+      "explain": "The stoop: wings folded back into a teardrop, nose down; the strike opens and beats as it pulls up.",
+      "chain": [
+        { "id": "hawk-stoop", "role": "enter", "label": "Folds into the stoop", "seconds": 1.5 },
+        { "id": "hawk-strike", "role": "loop", "label": "Strike and pull up", "seconds": 2, "sounds": [{ "at": 1.1, "name": "wing beat" }] },
+        { "id": "hawk-glide", "role": "leave", "label": "Back to a glide", "seconds": 1 }
+      ]
+    }
+  ],
+  "links": [
+    { "from": "hawk-perch", "to": "fly", "type": "can-follow" },
+    { "from": "hawk-glide", "to": "dive", "type": "can-follow" },
+    { "from": "dive", "to": "hawk-perch", "type": "can-follow", "guessed": true }
+  ]
+}

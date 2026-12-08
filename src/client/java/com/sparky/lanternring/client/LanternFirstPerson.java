@@ -93,17 +93,23 @@ public final class LanternFirstPerson {
 	/** How far in front of the face the ring's face rests in a socket: on its sunken disc. */
 	private static final float SOCKET_DISC = 0.25f;
 
-	private static final Look KEYCHAIN = new Look("power_lantern", 1f, 20f, new Vector3f(0f, 8f, -5.55f), null);
-	private static final Look DARK = new Look("dark_lantern", 0.74f, 28.5f, new Vector3f(0f, 11f, -5.0f), null);
-	private static final Look CLASSIC = new Look("classic_lantern", 0.88f, 22f, new Vector3f(0f, 9.5f, -7.05f), null);
+	/** GAMEANIMMAP3: each look's port comes from {@link com.sparky.lanternring.LanternPorts} (checked against the models by a gametest). */
+	private static Vector3f portOf(String name) {
+		float[] p = com.sparky.lanternring.LanternPorts.port(name);
+		return new Vector3f(p[0], p[1], p[2]);
+	}
+
+	private static final Look KEYCHAIN = new Look("power_lantern", 1f, 20f, portOf("power_lantern"), null);
+	private static final Look DARK = new Look("dark_lantern", 0.74f, 28.5f, portOf("dark_lantern"), null);
+	private static final Look CLASSIC = new Look("classic_lantern", 0.88f, 22f, portOf("classic_lantern"), null);
 	/** The Red Lantern battery: every red lantern, whatever look is picked in the Ring Lab. */
-	private static final Look RED = new Look("red_lantern", 0.72f, 27.3f, new Vector3f(0f, 11f, -7.05f), null);
+	private static final Look RED = new Look("red_lantern", 0.72f, 27.3f, portOf("red_lantern"), null);
 	/**
 	 * The Red corps' new battery (J's B2 build with the C1 rune handle, the final from Blender,
 	 * 2026-10-13): 51.5 px tall and 31 wide, so it's drawn small: about the Dark Lantern's bulk (2026-10-16). The ring docks in the port behind its stone
 	 * cover, which crumbles away as the charge starts (see redBattery). Ring Lab "Red lantern" picks it.
 	 */
-	private static final Look RED_BATTERY = new Look("red_battery", 0.30f, 51.5f, new Vector3f(0f, 24f, -13.5f), null);
+	private static final Look RED_BATTERY = new Look("red_battery", 0.30f, 51.5f, portOf("red_battery"), null);
 
 	/**
 	 * How big {@code look} may be set down for the Shoulder lean: as big, next to the Dark Lantern there, as it
@@ -122,20 +128,20 @@ public final class LanternFirstPerson {
 	 * The blue corps' own lantern (Blue Lantern sheet, built on the pixel grid by
 	 * tools/pixel_lantern_bbmodel.py): docks on the domed emblem window in front.
 	 */
-	private static final Look BLUE = new Look("blue_lantern", 0.72f, 26.5f, new Vector3f(0f, 11.4f, -7.0f), null);
+	private static final Look BLUE = new Look("blue_lantern", 0.72f, 26.5f, portOf("blue_lantern"), null);
 	/** The yellow corps' own lantern (Sinestro Corps sheet): docks on the front window's emblem. */
-	private static final Look YELLOW = new Look("yellow_lantern", 0.8f, 24.5f, new Vector3f(0f, 8f, -4.65f), null);
+	private static final Look YELLOW = new Look("yellow_lantern", 0.8f, 24.5f, portOf("yellow_lantern"), null);
 	/** The violet corps' own lantern (Star Sapphire sheet): docks on the star in the front panel. */
-	private static final Look VIOLET = new Look("violet_lantern", 0.85f, 20f, new Vector3f(0f, 11.9f, -5.15f), null);
+	private static final Look VIOLET = new Look("violet_lantern", 0.85f, 20f, portOf("violet_lantern"), null);
 	/** The orange corps' own lantern (Larfleeze sheet): docks on the copper medallion in front. */
-	private static final Look ORANGE = new Look("orange_lantern", 0.85f, 16.2f, new Vector3f(0f, 8.5f, -5.4f), null);
-	private static final Look STONE = new Look("stone_lantern", 0.88f, 22f, new Vector3f(0f, 7f, -4.52f), "_stone");
-	private static final Look TORUS = new Look("torus_lantern", 0.85f, 24f, new Vector3f(0f, 10f, -4.75f), null);
-	private static final Look NEBULA = new Look("nebula_lantern", 0.85f, 21f, new Vector3f(0f, 11.5f, -5.05f), null);
+	private static final Look ORANGE = new Look("orange_lantern", 0.85f, 16.2f, portOf("orange_lantern"), null);
+	private static final Look STONE = new Look("stone_lantern", 0.88f, 22f, portOf("stone_lantern"), "_stone");
+	private static final Look TORUS = new Look("torus_lantern", 0.85f, 24f, portOf("torus_lantern"), null);
+	private static final Look NEBULA = new Look("nebula_lantern", 0.85f, 21f, portOf("nebula_lantern"), null);
 	/** The Nebula battery's flowing glass: frames nebula_glass_f0..f23, each shown for this many ticks. */
 	private static final int NEBULA_FRAMES = 24;
 	private static final int NEBULA_FRAME_TICKS = 3;
-	private static final Look COMPACT = new Look("compact_lantern", 0.85f, 18f, new Vector3f(0f, 7f, -4.25f), null);
+	private static final Look COMPACT = new Look("compact_lantern", 0.85f, 18f, portOf("compact_lantern"), null);
 
 	private static final int FULL_BRIGHT = 0xF000F0;
 	private static final Map<String, BbModel> MODELS = new HashMap<>();

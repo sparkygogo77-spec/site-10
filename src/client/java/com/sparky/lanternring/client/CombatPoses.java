@@ -316,12 +316,16 @@ public final class CombatPoses {
 	/** Pass 502: the held ring's power this tick, for every player in view: Blast charging and Wall being drawn. */
 	private static void held(Minecraft mc, long now) {
 		LabSettings s = LabSettings.get();
-		boolean blasts = s.blastPose == LabSettings.BlastPose.P2B, walls = s.wallPose == LabSettings.WallPose.P5A;
+		// GAMEANIMMAP3: the animation map's Wall step draws the Wall pose (P5a) on him whatever the Ring Lab pick.
+		boolean rehearsedWall = AnimRehearsal.wall();
+		boolean blasts = s.blastPose == LabSettings.BlastPose.P2B, walls = s.wallPose == LabSettings.WallPose.P5A || rehearsedWall;
 		if (!blasts && !walls) return;
 		for (Player p : mc.level.players()) {
 			ItemStack ring = com.sparky.lanternring.RingSlot.ring(p);
 			boolean using = p.isUsingItem() && ring.getItem() instanceof com.sparky.lanternring.item.PowerRingItem;
 			com.sparky.lanternring.RingMode mode = using ? com.sparky.lanternring.item.PowerRingItem.getMode(ring) : null;
+			if (rehearsedWall && p == mc.player) mode = com.sparky.lanternring.RingMode.WALL;
+			else if (s.wallPose != LabSettings.WallPose.P5A && mode == com.sparky.lanternring.RingMode.WALL) mode = null;
 			Track t = TRACKS.get(p.getId());
 			if (blasts && mode == com.sparky.lanternring.RingMode.BLAST) {
 				if (t == null) t = track(p.getId());

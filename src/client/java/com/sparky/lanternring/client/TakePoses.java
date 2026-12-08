@@ -1,5 +1,6 @@
 package com.sparky.lanternring.client;
 
+import com.sparky.lanternring.LanternCharge;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -52,11 +53,12 @@ public final class TakePoses {
 		if (mc.player != null && state.id == mc.player.getId()) {
 			ChargeTakes.Take take = LanternShrine.take(), rehearsed = AnimRehearsal.take();
 			if (rehearsed != null) {
-				// GAMEANIMMAP2: an animation map step plays the take on its own charge clock.
+				// GAMEANIMMAP2: an animation map step plays the take on its own charge clock. GAMEANIMMAP3: from the
+				// take's first frame, eased in from the step's start (the charge-in arms blend into it, no jump).
 				float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-				float t = AnimRehearsal.chargeTicks(partial);
+				float t = AnimRehearsal.takeTicks(partial);
 				pose = ChargeTakes.pose(ChargeTakes.data(rehearsed), ChargeTakes.tick(rehearsed, t, -1f));
-				w = ChargeTakes.weight(rehearsed, t, -1f);
+				w = ChargeTakes.weight(rehearsed, Math.max(t, LanternCharge.hold() + 10f), -1f) * AnimRehearsal.takeBlend(partial);
 			} else if (take != null) {
 				float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
 				pose = LanternShrine.takePose(partial);
