@@ -46,7 +46,6 @@ import net.minecraft.core.particles.SimpleParticleType;
 public class LanternRingClient implements ClientModInitializer {
 	private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(LanternRing.id("lanternring"));
 	private static KeyMapping flightKey;
-	private static KeyMapping labKey;
 	private static KeyMapping wheelKey;
 	private static KeyMapping cycleKey;
 	private static KeyMapping lanternKey;
@@ -62,8 +61,6 @@ public class LanternRingClient implements ClientModInitializer {
 		RingSlotScreens.register();
 		flightKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.lanternring.flight",
 				InputConstants.Type.KEYBOARD, InputConstants.KEY_V, CATEGORY));
-		labKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.lanternring.lab",
-				InputConstants.Type.KEYBOARD, InputConstants.KEY_K, CATEGORY));
 		// R belongs to the lantern now (J, 2026-10-13); the wheel moved to G under a new id, so a saved
 		// R binding from before doesn't land on both.
 		wheelKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.lanternring.ring_wheel",
@@ -77,6 +74,10 @@ public class LanternRingClient implements ClientModInitializer {
 		// options.txt under the old one doesn't keep it on Z.
 		omegaKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.lanternring.omega_beams",
 				InputConstants.Type.KEYBOARD, InputConstants.KEY_X, CATEGORY));
+
+		// The coordinator book (J, 2026-12-06): Polio's coordinator panel as a book over the game.
+		// J's in-game tools (MCPANEL2): the toggle, screenshot, freeze and Lab keys live in PanelHost.
+		PanelHost.register(CATEGORY);
 
 		// White Constructs pack: flowing textures that run seamlessly across neighbouring blocks.
 		FlowConstructModel.register();
@@ -92,11 +93,14 @@ public class LanternRingClient implements ClientModInitializer {
 		com.sparky.lanternring.item.PowerRingItem.shaderSunDim = SunDim::forShader;
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> ShaderPackPatcher.onJoin());
 		ClientTickEvents.END_CLIENT_TICK.register(RingUpdater::tick);
+		ClientTickEvents.END_CLIENT_TICK.register(LiveReload::tick);
+		// The Ring Lab's Dread Runner kill pick, for the (integrated) server that plays it.
+		ClientTickEvents.END_CLIENT_TICK.register(client -> com.sparky.lanternring.ally.DreadRunner.killPick = LabSettings.get().dreadKill.name());
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, context) -> dispatcher.register(
 				ClientCommands.literal("lanternring").then(ClientCommands.literal("update").executes(c -> {
 					RingUpdater.download();
 					return 1;
-				}))));
+				})).then(ClientCommands.literal("rejoin").executes(c -> LiveReload.rejoin(net.minecraft.client.Minecraft.getInstance()) ? 1 : 0))));
 
 		// Each corps has its own copy of the particles, drawn in its colour.
 		ModParticles.all(ModParticles.MOTE).forEach((corps, type) -> particle(type, ConstructParticle.Behavior.MOTE, corps));
@@ -154,6 +158,7 @@ public class LanternRingClient implements ClientModInitializer {
 		EntityRendererRegistry.register(com.sparky.lanternring.corps.FlierHighway.DIVING_HAWK, com.sparky.lanternring.client.hawk.DivingHawkRenderer::new);
 		EntityRendererRegistry.register(ModEntities.BROOD_SPIDER, context -> new BroodSpiderRenderer(context, 2.2f));
 		EntityRendererRegistry.register(ModEntities.SPIDERLING, context -> new BroodSpiderRenderer(context, 0.43f));
+		EntityRendererRegistry.register(com.sparky.lanternring.mob.ModMobs.MAMMOTH, com.sparky.lanternring.client.mob.MammothRenderer::new);
 		EntityRendererRegistry.register(ModEntities.RAGE_BULL, com.sparky.lanternring.client.ally.RageBullRenderer::new);
 		EntityRendererRegistry.register(ModEntities.DREAD_RUNNER, com.sparky.lanternring.client.ally.DreadRunnerRenderer::new);
 		EntityRendererRegistry.register(ModEntities.HOPE_TURBINE, com.sparky.lanternring.client.corps.HopeTurbineRenderer::new);
@@ -258,9 +263,7 @@ public class LanternRingClient implements ClientModInitializer {
 					ClientPlayNetworking.send(new ToggleFlightPayload());
 				}
 			}
-			while (labKey.consumeClick()) {
-				client.setScreenAndShow(new RingLabScreen(null));
-			}
+			PanelHost.tick(client);
 			LanternKeyInput.tick(client, lanternKey);
 			while (wheelKey.consumeClick()) {
 				if (client.player == null) continue;

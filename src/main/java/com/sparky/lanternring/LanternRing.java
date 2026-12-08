@@ -48,9 +48,11 @@ public class LanternRing implements ModInitializer {
 		ModRegistry.init();
 		ModFluids.init();
 		ModEntities.init();
+		com.sparky.lanternring.mob.ModMobs.init();
 		com.sparky.lanternring.corps.CorpsMobs.init();
 		com.sparky.lanternring.corps.FlierHighway.init();
 		com.sparky.lanternring.corps.BlueDefence.init();
+		com.sparky.lanternring.mob.MobEggs.init();
 		ModEffects.init();
 		PayloadTypeRegistry.serverboundPlay().register(ToggleFlightPayload.TYPE, ToggleFlightPayload.CODEC);
 		ModeWheel.register();
@@ -90,6 +92,8 @@ public class LanternRing implements ModInitializer {
 		// Pass 442: Titanfall slide, speed slam, feet-first landings, pin kick, dizzy, body-type reactions.
 		com.sparky.lanternring.slide.SlideSlam.register();
 		com.sparky.lanternring.web.WebGrab.register();
+		// TESTVIEW: /lrtest <name> plays a test beside you in your own world; tests reload with /reload.
+		com.sparky.lanternring.testview.LiveTests.register();
 		Anvils.register();
 		HammerSlams.register();
 		Deluges.register();

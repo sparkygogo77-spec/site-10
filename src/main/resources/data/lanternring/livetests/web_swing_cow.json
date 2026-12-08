@@ -1,0 +1,20 @@
+{
+ "title": "Web line: grab a cow, swing it round, let go",
+ "lane": "webgrab",
+ "ticks": 80,
+ "scene": [ { "from": [0, 0, 0], "to": [8, 0, 8], "block": "minecraft:stone" }, { "from": [1, 1, 1], "to": [1, 6, 1], "block": "minecraft:stone" } ],
+ "standin": { "at": [1.5, 7, 1.5], "yaw": -240, "hold": "lanternring:web_shooter" },
+ "mobs": [ { "name": "cow", "id": "minecraft:cow", "at": [1.5, 7, 4.5] } ],
+ "steps": [
+  { "at": 1, "do": "grab", "mob": "cow" },
+  { "from": 22, "to": 27, "do": "turn", "yaw": 25, "pitch": -8, "pitch_min": -40 },
+  { "at": 28, "do": "let_go" }
+ ],
+ "checks": [
+  { "at": 21, "what": "held", "mob": "cow", "why": "the cow is held on the line" },
+  { "at": 21, "what": "reeled_within", "mob": "cow", "value": 7, "why": "the cow is reeled in" },
+  { "at": 28, "what": "thrown", "mob": "cow", "why": "letting go at the end of the swing throws it" },
+  { "at": 28, "what": "throw_speed_at_least", "value": 2.75, "why": "a full swing throws at full speed" }
+ ],
+ "camera": { "at": [-5, 9, -4], "look": [2, 6, 3] }
+}

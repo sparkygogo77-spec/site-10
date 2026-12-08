@@ -115,6 +115,18 @@ public final class LabSettings {
 			this.strip = strip;
 		}
 	}
+	/** The flight ram barrier's model (Blender pass 410, J to pick): the particle placeholder, or R1-R4. */
+	public enum RamBarrierModel {
+		PARTICLES(null), R1("ram_barrier_r1"), R2("ram_barrier_r2"), R3("ram_barrier_r3"), R4("ram_barrier_r4");
+
+		public final String model;
+
+		RamBarrierModel(String model) {
+			this.model = model;
+		}
+	}
+	/** The Dread Runner's kill animation (Blender pass 420, J to pick); RANDOM plays a different one each kill. */
+	public enum DreadKill { RANDOM, K1, K2, K3, K4, OFF }
 	/** How see-through constructs are (J: about half; the Blue hex Dome is the reference). */
 	public enum ConstructOpacity {
 		P20(0.2f), P30(0.3f), P40(0.4f), P50(0.5f), P60(0.6f), P70(0.7f), P80(0.8f), P90(0.9f), P100(1f);
@@ -471,6 +483,8 @@ public final class LabSettings {
 	public ConstructPig constructPig = ConstructPig.P2;
 	public ConstructWarden constructWarden = ConstructWarden.R4B;
 	public ConstructRays constructRays = ConstructRays.D2;
+	public RamBarrierModel ramBarrierModel = RamBarrierModel.PARTICLES;
+	public DreadKill dreadKill = DreadKill.OFF;
 	/** Bumped when a new default should replace what older saved files picked. */
 	public int version;
 	/** The Ring Lab tab last open (null: the first) and the row picked on it. */
@@ -629,6 +643,8 @@ public final class LabSettings {
 			new Option<>(Group.COMBAT, "blast_fx", BlastFx.class, s -> s.blastFx, (s, v) -> s.blastFx = v).withPreview("blast"),
 			new Option<>(Group.COMBAT, "drill_model", DrillModel.class, s -> s.drillModel, (s, v) -> s.drillModel = v).withPick(DrillModel.D2_TIERED).withPreview("blast"),
 			new Option<>(Group.COMBAT, "ram_hole", RamHole.class, s -> s.ramHole, (s, v) -> s.ramHole = v).withPick(RamHole.CRATER),
+			new Option<>(Group.COMBAT, "ram_barrier_model", RamBarrierModel.class, s -> s.ramBarrierModel, (s, v) -> s.ramBarrierModel = v),
+			new Option<>(Group.COMBAT, "dread_kill", DreadKill.class, s -> s.dreadKill, (s, v) -> s.dreadKill = v),
 			new Option<>(Group.COMBAT, "flight_slam", FlightSlam.class, s -> s.flightSlam, (s, v) -> s.flightSlam = v),
 			new Option<>(Group.COMBAT, "absorb_hold", AbsorbHold.class, s -> s.absorbHold, (s, v) -> s.absorbHold = v),
 			new Option<>(Group.COMBAT, "hammer_swing", HammerSwing.class, s -> s.hammerSwing, (s, v) -> s.hammerSwing = v),
@@ -770,7 +786,11 @@ public final class LabSettings {
 		return text.replaceAll("\\s*\\R\\s*", " / ");
 	}
 
+	/** A test points this at a temp file so no game is needed to read and write the settings. */
+	public static volatile Path fileOverride;
+
 	private static Path file() {
+		if (fileOverride != null) return fileOverride;
 		return FabricLoader.getInstance().getConfigDir().resolve("lanternring-lab.json");
 	}
 
