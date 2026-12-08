@@ -1,5 +1,6 @@
 package com.sparky.lanternring.client;
 
+import com.sparky.lanternring.web.WebPosePlayer;
 import com.sparky.lanternring.web.WebState;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.minecraft.client.Minecraft;
@@ -37,6 +38,7 @@ public final class WebFeel {
 		net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.JOIN.register((h, s, c) -> {
 			SENT_STATE[0] = SENT_STATE[1] = -1;
 			REMOTE.clear();
+			REMOTE_BODY.clear();
 		});
 	}
 
@@ -76,6 +78,15 @@ public final class WebFeel {
 	/** Whether a hand's new state or turn is worth sending: a new state, or the turn moved more than 4 degrees. */
 	public static boolean worthSending(int sentState, float sentRoll, int state, float roll) {
 		return state != sentState || Math.abs(roll - sentRoll) > 4f;
+	}
+
+	/** WEB6: this player's body take, and other players' by entity id. */
+	private static final WebPosePlayer BODY = new WebPosePlayer();
+	private static final it.unimi.dsi.fastutil.ints.Int2ObjectMap<WebPosePlayer> REMOTE_BODY = new it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap<>();
+
+	/** WEB6: the take player for entity {@code entity}'s body (this player's own, or another's), or null. */
+	public static WebPosePlayer body(int entity, boolean self) {
+		return self ? BODY : REMOTE_BODY.get(entity);
 	}
 
 	/** The leading state now. */
@@ -162,6 +173,17 @@ public final class WebFeel {
 			r.roll += (r.target - r.roll) * remoteEase(r.state.enter);
 		}
 		WebState next = WebState.lead(HANDS[0].state, HANDS[1].state);
+		// WEB6: the body plays the leading state's take; others' bodies theirs, from the states they send.
+		BODY.tick(next);
+		java.util.Set<Integer> seen = new java.util.HashSet<>();
+		for (int key : REMOTE.keySet()) {
+			int entity = key / 2;
+			if (!seen.add(entity)) continue;
+			Remote r0 = REMOTE.get(entity * 2), r1 = REMOTE.get(entity * 2 + 1);
+			WebState a = r0 == null ? WebState.IDLE : r0.state, b = r1 == null ? WebState.IDLE : r1.state;
+			REMOTE_BODY.computeIfAbsent(entity, k -> new WebPosePlayer()).tick(WebState.lead(a, b));
+		}
+		REMOTE_BODY.keySet().removeIf(e -> !seen.contains(e));
 		prevFov = fov;
 		if (next != lead) {
 			// The launch snaps the narrowed view straight back (J: "launch in preparation").

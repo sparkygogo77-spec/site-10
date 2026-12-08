@@ -1,0 +1,18 @@
+{
+ "title": "Web line: shoot a wall, the line sticks, let it go",
+ "lane": "web6",
+ "ticks": 40,
+ "scene": [ { "from": [0, 0, 0], "to": [7, 0, 7], "block": "minecraft:stone" }, { "from": [6, 1, 1], "to": [6, 5, 6], "block": "minecraft:stone" } ],
+ "standin": { "at": [1.5, 1, 3.5], "yaw": -90, "pitch": -10, "hold": "lanternring:web_shooter", "mode": "creative" },
+ "steps": [
+  { "at": 5, "do": "shoot", "hand": 0 },
+  { "at": 30, "do": "drop", "hand": 0 }
+ ],
+ "checks": [
+  { "at": 4, "what": "line_free", "value": 0, "why": "no line out before the shot" },
+  { "at": 5, "what": "line_stuck", "value": 0, "why": "the line sticks to the wall" },
+  { "at": 29, "what": "line_stuck", "value": 0, "why": "the line is still stuck" },
+  { "at": "end", "what": "line_free", "value": 0, "why": "letting go drops the line" }
+ ],
+ "camera": { "at": [-3, 5, -3], "look": [4, 2, 3] }
+}

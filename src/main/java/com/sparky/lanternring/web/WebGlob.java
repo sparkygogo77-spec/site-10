@@ -94,7 +94,7 @@ public final class WebGlob {
 	}
 
 	/** {@code player} fired a glob from line {@code hand} at entity {@code targetId} (or a block when -1), hitting {@code hit}. */
-	static void fire(ServerPlayer player, int hand, int targetId, Vec3 hit) {
+	public static void fire(ServerPlayer player, int hand, int targetId, Vec3 hit) {
 		ServerLevel level = player.level();
 		Vec3 eye = player.getEyePosition();
 		double dist = hit.distanceTo(eye);
@@ -151,6 +151,12 @@ public final class WebGlob {
 			}
 		}
 		e.level().playSound(null, e.getX(), e.getEyeY(), e.getZ(), SoundEvents.SLIME_BLOCK_PLACE, SoundSource.PLAYERS, 0.8f, 1.3f);
+	}
+
+	/** WEB6: whether any part of {@code e} is webbed now (mouth, bow arm, an eye, legs or body; the live tests). */
+	public static boolean webbed(Entity e) {
+		Webbed w = WEBBED.get(e.getUUID());
+		return w != null && Math.max(Math.max(w.mouth, w.bowArm), Math.max(Math.max(w.blindLeft, w.blindRight), w.slow)) > now;
 	}
 
 	/** Whether a webbed mouth stops {@code e} biting. */
