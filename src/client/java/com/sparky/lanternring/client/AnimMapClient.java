@@ -173,9 +173,54 @@ public final class AnimMapClient {
 		return t.runsNormally() || t.isSteppingForward();
 	}
 
+	// ---- a mob's step (GAMEANIMMAP3): the mob he looks at, else the nearest of its kind in 24 blocks
+
+	/** The hawk whose pose the map holds, so it is let go when the step ends. */
+	private static int heldHawk = -1;
+
+	static int findMob(Minecraft mc, AnimMoves.Move move) {
+		String path = com.sparky.lanternring.animmap.MobMoves.ENTITY.get(com.sparky.lanternring.animmap.MobMoves.mob(move));
+		if (path == null || mc.player == null || mc.level == null) return -1;
+		Entity e = mc.crosshairPickEntity;
+		if (e != null && BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath().equals(path)) return e.getId();
+		Entity best = null;
+		for (Entity x : mc.level.entitiesForRendering()) {
+			if (!BuiltInRegistries.ENTITY_TYPE.getKey(x.getType()).getPath().equals(path) || x.distanceToSqr(mc.player) > 24 * 24) continue;
+			if (best == null || x.distanceToSqr(mc.player) < best.distanceToSqr(mc.player)) best = x;
+		}
+		return best == null ? -1 : best.getId();
+	}
+
+	/** Starts {@code move} on him (or on its mob) and says so when a mob step finds no mob. */
+	static void begin(Minecraft mc, AnimMoves.Move move, int ticks, boolean queue) {
+		AnimRehearsal.start(move, ticks, queue);
+		if (move.kind() != AnimMoves.Kind.MOB) return;
+		int id = findMob(mc, move);
+		AnimRehearsal.mob(id);
+		if (id < 0 && mc.player != null) PanelDraft.DRAFT.say("No " + com.sparky.lanternring.animmap.MobMoves.ENTITY.get(
+				com.sparky.lanternring.animmap.MobMoves.mob(move)).replace('_', ' ') + " near: look at one (or spawn one) to see it play.", 0xFF8E97B5);
+	}
+
+	/** One tick of a playing hawk step: its pose eased toward the step's, held through the hawk's own preview hold. */
+	private static void mobTick(Minecraft mc) {
+		int id = AnimRehearsal.mob();
+		boolean hawk = id >= 0 && com.sparky.lanternring.animmap.MobMoves.mob(AnimRehearsal.move()).equals("HAWK");
+		if (heldHawk >= 0 && (!hawk || heldHawk != id)) {
+			if (mc.level != null && mc.level.getEntity(heldHawk) instanceof com.sparky.lanternring.corps.DivingHawk h) h.previewPose = null;
+			heldHawk = -1;
+		}
+		if (!hawk || mc.level == null || !(mc.level.getEntity(id) instanceof com.sparky.lanternring.corps.DivingHawk h)) return;
+		float[] want = com.sparky.lanternring.animmap.MobMoves.hawk(com.sparky.lanternring.animmap.MobMoves.pose(AnimRehearsal.move()),
+				AnimRehearsal.progress(0f));
+		float[] now = h.previewPose != null ? h.previewPose : new float[] {h.flap, h.stoop, h.perch, h.pitch};
+		h.previewPose = com.sparky.lanternring.animmap.MobMoves.ease(now, want);
+		heldHawk = id;
+	}
+
 	private static void tick(Minecraft mc) {
 		boolean runs = worldRuns(mc);
 		AnimRehearsal.tick(runs);
+		if (runs) mobTick(mc);
 		if (AnimRehearsal.byQueue() && QUEUE.clock() == null) AnimRehearsal.stop();
 		if (!QUEUE.running() && QUEUE.clock() == null) return;
 		if (mc.player == null) {
@@ -188,7 +233,7 @@ public final class AnimMapClient {
 		if (it != null) {
 			AnimMoves.Move move = AnimMoves.of(it.step(), it.variant());
 			if (started >= 0) {
-				AnimRehearsal.start(move, it.ticks(), true);
+				begin(mc, move, it.ticks(), true);
 				LanternRing.LOGGER.info("Anim queue {}: {} plays {}", QUEUE.label(), it.step(), move.plays() ? move.words() : "nothing");
 			}
 			AnimRehearsal.at(QUEUE.tickInItem());
@@ -208,7 +253,7 @@ public final class AnimMapClient {
 		AnimMap.Variant v = variantOf(s);
 		if (QUEUE.running()) QUEUE.stop();
 		AnimMoves.Move move = AnimMoves.of(s.id(), v == null ? "" : v.id());
-		AnimRehearsal.start(move, s.ticks(), false);
+		begin(mc, move, s.ticks(), false);
 		effects(mc, move, true);
 		if (mc.player != null) mc.player.sendOverlayMessage(Component.literal(a.label() + ": " + (v == null ? s.label() : v.label())
 				+ (move.plays() ? "  (" + move.words() + ")" : "  (no in-game move for this step yet)")));

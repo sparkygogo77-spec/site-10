@@ -12,8 +12,14 @@ import java.util.Map;
  */
 public final class AnimMoves {
 	public enum Kind {
-		CHARGE, CONSTRUCT, WEB, NONE
+		CHARGE, CONSTRUCT, WEB, MOB, NONE
 	}
+
+	/**
+	 * GAMEANIMMAP3: a whole-body take (L1c, K3c) played as the charge loop eases onto the body over this many ticks from
+	 * the step's start, so it never jumps from the charge-in arms into the take's middle.
+	 */
+	public static final float BLEND_IN = 10f;
 
 	/** Where in the charge a step sits: lifting into it, the light building, or letting go. */
 	public enum Phase {
@@ -38,6 +44,7 @@ public final class AnimMoves {
 				case CHARGE -> "charge " + phase.name().toLowerCase(Locale.ROOT) + ", " + TAKE_WORDS.getOrDefault(what, what);
 				case CONSTRUCT -> "construct, " + what.toLowerCase(Locale.ROOT);
 				case WEB -> "web state " + what;
+				case MOB -> what.toLowerCase(Locale.ROOT).replace(':', ' ');
 				case NONE -> "";
 			};
 		}
@@ -78,6 +85,40 @@ public final class AnimMoves {
 			return new Move(Kind.CHARGE, phase, take);
 		}
 		if (step.startsWith("construct")) return new Move(Kind.CONSTRUCT, Phase.LOOP, CONSTRUCTS.getOrDefault(v, "WALL"));
-		return Move.NONE;
+		Move mob = MobMoves.of(step, v);
+		return mob != null ? mob : Move.NONE;
+	}
+
+	/** True when the move plays one of the whole-body charge takes (L1c, K3c) as its loop. */
+	public static boolean bodyTake(Move m) {
+		return m.kind() == Kind.CHARGE && m.phase() == Phase.LOOP && (m.what().equals("L1C") || m.what().equals("K3C"));
+	}
+
+	/**
+	 * GAMEANIMMAP3: the ticks into the take's own timeline (0 = its first frame, {@code done} = the ring full) a
+	 * whole-body charge loop shows {@code f} (0..1) through its step: the take plays from its start, its approach
+	 * and all, never from the charge's middle.
+	 */
+	public static float takeClock(float f, int done) {
+		return Math.max(0f, Math.min(1f, f)) * done;
+	}
+
+	/** How much of the take is on the body {@code ticksIn} ticks into the step: 0 at its start, all of it by {@link #BLEND_IN}. */
+	public static float blendIn(float ticksIn) {
+		return smooth(ticksIn / BLEND_IN);
+	}
+
+	public static float smooth(float x) {
+		x = Math.max(0f, Math.min(1f, x));
+		return x * x * (3 - 2 * x);
+	}
+
+	/** GAMEANIMMAP3: the construct step that raises the ring's Wall pose (P5a) or its Shield on the arm. */
+	public static boolean wall(Move m) {
+		return m.kind() == Kind.CONSTRUCT && m.what().equals("WALL");
+	}
+
+	public static boolean shield(Move m) {
+		return m.kind() == Kind.CONSTRUCT && m.what().equals("SHIELD");
 	}
 }

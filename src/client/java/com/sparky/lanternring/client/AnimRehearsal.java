@@ -53,7 +53,7 @@ public final class AnimRehearsal {
 	}
 
 	/** How far through the step, 0..1. */
-	static float progress(float partial) {
+	public static float progress(float partial) {
 		return Mth.clamp((tick + partial) / len, 0f, 1f);
 	}
 
@@ -78,6 +78,42 @@ public final class AnimRehearsal {
 		if (move.phase() == AnimMoves.Phase.IN) return seat * f;
 		if (move.what().equals("SLOW")) f = f * f;
 		return seat + (done - seat) * f;
+	}
+
+	/**
+	 * GAMEANIMMAP3: ticks into the whole-body take's own timeline: a pump or cradle loop plays the take from its first
+	 * frame over the step (not from the charge's middle, where the charge clock above stands when the loop starts).
+	 */
+	static float takeTicks(float partial) {
+		return AnimMoves.takeClock(progress(partial), LanternCharge.done());
+	}
+
+	/** How much of the take is on him: eased in from the step's start, so the charge-in arms blend into it. */
+	static float takeBlend(float partial) {
+		return AnimMoves.blendIn(tick + partial);
+	}
+
+	// ---- the constructs (GAMEANIMMAP3: their own poses)
+
+	static boolean wall() {
+		return AnimMoves.wall(move);
+	}
+
+	static boolean shield() {
+		return AnimMoves.shield(move);
+	}
+
+	// ---- a mob's step (GAMEANIMMAP3)
+
+	private static int mobId = -1;
+
+	/** The mob the playing step moves (its entity id), or -1. */
+	public static int mob() {
+		return move.kind() == AnimMoves.Kind.MOB ? mobId : -1;
+	}
+
+	static void mob(int id) {
+		mobId = id;
 	}
 
 	/** The whole-body take a charge loop plays (L1c or K3c), or null for the arm-only ones. */
