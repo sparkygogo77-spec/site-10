@@ -114,12 +114,16 @@ public final class SlideSlamClient {
 	public static float cameraRoll(float partial) {
 		float w = eased(prevTilt, tilt, partial);
 		if (w <= 0f) return 0f;
-		return w * ROLL + Mth.lerp(partial, prevSteer, steer) * STEER_ROLL * w;
+		// 🌬 FEEL: the numbers live in feel.json ("slide") and the Lab's Feel tab scales them.
+		float roll = com.sparky.lanternring.client.feel.Feel.num("slide.roll", ROLL);
+		float steerRoll = com.sparky.lanternring.client.feel.Feel.num("slide.steer_roll", STEER_ROLL);
+		return (w * roll + Mth.lerp(partial, prevSteer, steer) * steerRoll * w) * com.sparky.lanternring.client.feel.Feel.tiltScale();
 	}
 
 	/** Pass 444: how far the camera sits off the player's eye: the slide's dip, and the catch-up after a step down. */
 	public static double cameraDrop(float partial) {
-		return Mth.lerp(partial, prevStepLag, stepLag) - DIP * eased(prevTilt, tilt, partial);
+		return Mth.lerp(partial, prevStepLag, stepLag)
+				- com.sparky.lanternring.client.feel.Feel.num("slide.drop", DIP) * com.sparky.lanternring.client.feel.Feel.tiltScale() * eased(prevTilt, tilt, partial);
 	}
 
 	/** Pass 444: the body's catch-up after a step down (third person, the local player only). */
@@ -148,7 +152,8 @@ public final class SlideSlamClient {
 			case SlideSlamPayload.REACT -> ReactFx.react(p.entity(), p.surface(), (int) p.x(), (int) p.y(), (int) p.z(), mc.level.getGameTime());
 			case SlideSlamPayload.SHAKE -> {
 				float s = (float) p.x();
-				RingShake.kick(2.5f * s, true);
+				// 🌬 FEEL: the slam's nod, shake, widening and streaks come from feel.json's "slam" line.
+				com.sparky.lanternring.client.feel.Feel.post("slam", s);
 				haze = Math.min(1f, haze + 0.45f * s);
 			}
 			default -> {

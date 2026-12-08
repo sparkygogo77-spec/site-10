@@ -57,6 +57,14 @@ public class MammothRenderer extends EntityRenderer<Mammoth, MammothRenderer.Sta
 		models = fresh;
 	}
 
+	/** 🌬 FEEL: how long one loop of clip {@code clip} (Mammoth.C_*) lasts, in clip seconds; 0 before the models load. */
+	public static float clipDuration(int clip) {
+		LmobModel[] m = models;
+		if (m == null || clip < 0 || clip >= CLIPS.length) return 0f;
+		int i = m[0].clipIndex(CLIPS[clip]);
+		return i < 0 ? 0f : m[0].clips[i].duration;
+	}
+
 	@Override
 	public State createRenderState() {
 		return new State();

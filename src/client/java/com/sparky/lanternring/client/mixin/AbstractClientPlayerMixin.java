@@ -50,8 +50,19 @@ public abstract class AbstractClientPlayerMixin {
 		if ((Object) this != Minecraft.getInstance().player) return;
 		float w = com.sparky.lanternring.client.SlideSlamClient.fovWeight();
 		if (w <= 0f) return;
-		float slide = 1f + effectScale * (SPRINT_FOV + com.sparky.lanternring.client.SlideSlamClient.FOV);
+		// 🌬 FEEL: the slide's widening now comes from feel.json ("slide.fov") and the Lab's Feel tab.
+		float slideFov = com.sparky.lanternring.client.feel.Feel.num("slide.fov", com.sparky.lanternring.client.SlideSlamClient.FOV)
+				* com.sparky.lanternring.client.feel.Feel.fovScale();
+		float slide = 1f + effectScale * (SPRINT_FOV + slideFov);
 		cir.setReturnValue(net.minecraft.util.Mth.lerp(w, cir.getReturnValueF(), Math.max(cir.getReturnValueF(), slide)));
+	}
+
+	/** 🌬 FEEL: every event's view widening or narrowing (feel.json), eased by the event's envelope. */
+	@Inject(method = "getFieldOfViewModifier", at = @At("RETURN"), cancellable = true)
+	private void lanternring$feelFov(boolean firstPerson, float effectScale, CallbackInfoReturnable<Float> cir) {
+		if ((Object) this != Minecraft.getInstance().player) return;
+		float k = com.sparky.lanternring.client.feel.Feel.fov(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
+		if (Math.abs(k - 1f) > 1e-4f) cir.setReturnValue(cir.getReturnValueF() * (1f + (k - 1f) * effectScale));
 	}
 
 	/**

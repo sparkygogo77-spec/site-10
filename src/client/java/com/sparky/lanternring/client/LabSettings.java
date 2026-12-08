@@ -417,7 +417,45 @@ public final class LabSettings {
 	 * The Ring Lab's tabs, in order: each row belongs to one (J, 2026-10-14: "the system should have been worked on to make
 	 * the options easier to navigate"). Updates holds the updater rather than rows.
 	 */
-	public enum Group { MOVEMENT, FLIGHT, COMBAT, BEAMS, CONSTRUCTS, RING, LANTERN, CORPS, EFFECTS, UPDATES }
+	public enum Group { MOVEMENT, FLIGHT, COMBAT, BEAMS, CONSTRUCTS, RING, LANTERN, CORPS, EFFECTS, FEEL, UPDATES }
+
+	/** 🌬 FEEL: everything the view does with the game (Feel.java): on, calm (half), or off for motion comfort. */
+	public enum FeelAll {
+		ON(1f), CALM(0.5f), OFF(0f);
+
+		private final float amount;
+
+		FeelAll(float amount) {
+			this.amount = amount;
+		}
+
+		public float amount() {
+			return amount;
+		}
+	}
+
+	/** 🌬 FEEL: one kind of response (view width, tilt, shake, wind streaks, water round the legs), 0 to 150%. */
+	public enum FeelAmount {
+		P150(1.5f), P100(1f), P50(0.5f), P0(0f);
+
+		private final float amount;
+
+		FeelAmount(float amount) {
+			this.amount = amount;
+		}
+
+		public float amount() {
+			return amount;
+		}
+	}
+
+	public FeelAll feelAll = FeelAll.ON;
+	public FeelAmount feelFov = FeelAmount.P100;
+	public FeelAmount feelTilt = FeelAmount.P100;
+	public FeelAmount feelShake = FeelAmount.P100;
+	public FeelAmount feelStreaks = FeelAmount.P100;
+	public FeelAmount feelWater = FeelAmount.P100;
+	public FeelAmount feelFollow = FeelAmount.P100;
 
 	public RingModel ringModel = RingModel.P03;        // J's square emblem pick, pass 596 (see the v11 migration)
 	public LanternModel lanternModel = LanternModel.STONE;
@@ -694,7 +732,14 @@ public final class LabSettings {
 			// Effects and particles
 			new Option<>(Group.EFFECTS, "strength", Strength.class, s -> s.strength, (s, v) -> s.strength = v).withPick(Strength.INTENSE).withPreview("push"),
 			new Option<>(Group.EFFECTS, "screen_shake", ScreenShake.class, s -> s.screenShake, (s, v) -> s.screenShake = v).withPick(ScreenShake.SUBTLE).withPreview("blast"),
-			new Option<>(Group.EFFECTS, "soul_sight", SoulSightMode.class, s -> s.soulSight, (s, v) -> s.soulSight = v));
+			new Option<>(Group.EFFECTS, "soul_sight", SoulSightMode.class, s -> s.soulSight, (s, v) -> s.soulSight = v),
+			new Option<>(Group.FEEL, "feel_all", FeelAll.class, s -> s.feelAll, (s, v) -> s.feelAll = v),
+			new Option<>(Group.FEEL, "feel_fov", FeelAmount.class, s -> s.feelFov, (s, v) -> s.feelFov = v),
+			new Option<>(Group.FEEL, "feel_tilt", FeelAmount.class, s -> s.feelTilt, (s, v) -> s.feelTilt = v),
+			new Option<>(Group.FEEL, "feel_shake", FeelAmount.class, s -> s.feelShake, (s, v) -> s.feelShake = v),
+			new Option<>(Group.FEEL, "feel_streaks", FeelAmount.class, s -> s.feelStreaks, (s, v) -> s.feelStreaks = v),
+			new Option<>(Group.FEEL, "feel_water", FeelAmount.class, s -> s.feelWater, (s, v) -> s.feelWater = v),
+			new Option<>(Group.FEEL, "feel_follow", FeelAmount.class, s -> s.feelFollow, (s, v) -> s.feelFollow = v));
 
 	/** The rows on one tab, in menu order. */
 	public static List<Option<?>> tab(Group group) {
