@@ -1,0 +1,1050 @@
+{
+ "_about": "Starter reaction map for Lantern Ring (MC 26.3 Fabric). Every number in `types` is a FIRST GUESS (BELIEVED), not measured in game: tune in play. `mobs` for minecraft:* is MEASURED size and class chain (javap, 26.3 jar); the type given is a design choice. Mod ids are BELIEVED guesses.",
+ "version": 1,
+ "numbers_status": "BELIEVED_first_guess",
+ "fields": {
+  "reaction": "name of the animation/behaviour the mod plays (string key; SLIDESLAM defines what each means)",
+  "stagger_s": "seconds the target is knocked out of its goals (cannot attack or path)",
+  "dizzy_s": "seconds the target walks and turns the wrong way (about 1 s per J)",
+  "pinnable": "true: held against the surface for pin time; false: not pinned",
+  "damage_scale": "multiplier on the move's base damage",
+  "bounce": "0 to 1: how much of the player's speed is returned (0 stay in landing pose, 1 full rebound); player_rebound_blocks is an optional fixed rebound",
+  "blind_s": "web_glob only: seconds of one-side vision loss",
+  "stuck_s": "web_part and lasso: seconds the body part or body is held",
+  "web_part": "map part name -> {reaction, stuck_s}; a mob lacking the part falls back to `body`",
+  "on_land": "optional override applied when the target is out of water"
+ },
+ "size_rules": {
+  "reference_volume": 0.702,
+  "reference_note": "zombie box 0.6 x 0.6 x 1.95 = 0.702 (MEASURED). volume = w*w*h",
+  "scale": "stagger_s, dizzy_s and bounce multiply by clamp((reference_volume / volume)^0.33, 0.5, 1.5) for non-big, non-boss types (BELIEVED: smaller = more thrown about)",
+  "big_hp_gate": "also type big for any mob with max_health >= 100 and not boss (iron golem 100, ravager 100, warden 500: MEASURED attributes)"
+ },
+ "types": {
+  "humanoid": {
+   "pin_kick": {
+    "reaction": "fold_slide",
+    "stagger_s": 0.8,
+    "dizzy_s": 1,
+    "pinnable": true,
+    "damage_scale": 1,
+    "bounce": 0.1,
+    "slide_blocks": 1.5
+   },
+   "landing_on": {
+    "reaction": "crumple_flat",
+    "stagger_s": 0.7,
+    "dizzy_s": 0.8,
+    "pinnable": false,
+    "damage_scale": 0.7,
+    "bounce": 0.2
+   },
+   "slam": {
+    "reaction": "fly_back_tumble",
+    "stagger_s": 0.9,
+    "dizzy_s": 0.8,
+    "pinnable": false,
+    "damage_scale": 0.8,
+    "bounce": 0.3
+   },
+   "web_glob": {
+    "reaction": "claw_at_face_turn_away",
+    "stagger_s": 0.4,
+    "dizzy_s": 0,
+    "pinnable": false,
+    "damage_scale": 0,
+    "bounce": 0,
+    "blind_s": 3
+   },
+   "web_part": {
+    "bow_arm": {
+     "reaction": "bow_arm_stuck_cannot_draw",
+     "stuck_s": 4
+    },
+    "mouth": {
+     "reaction": "mouth_sealed_no_groan_no_bite",
+     "stuck_s": 3
+    },
+    "legs": {
+     "reaction": "trip_and_hop",
+     "stuck_s": 2.5
+    },
+    "arms": {
+     "reaction": "arms_pinned_cannot_swing",
+     "stuck_s": 3
+    },
+    "head": {
+     "reaction": "blind_and_muffled",
+     "stuck_s": 3
+    }
+   },
+   "grab_swing": {
+    "reaction": "dangle_flail",
+    "stagger_s": 0,
+    "dizzy_s": 0.5,
+    "pinnable": false,
+    "damage_scale": 0.2,
+    "bounce": 0,
+    "arc_damage": 1
+   },
+   "throw": {
+    "reaction": "tumble_end_over_end",
+    "stagger_s": 1,
+    "dizzy_s": 1.2,
+    "pinnable": false,
+    "damage_scale": 1,
+    "bounce": 0.2,
+    "impact_scale": 1
+   },
+   "lasso": {
+    "reaction": "arms_bound_drag",
+    "stagger_s": 0.5,
+    "dizzy_s": 0.3,
+    "pinnable": false,
+    "damage_scale": 0,
+    "bounce": 0,
+    "stuck_s": 3
+   },
+   "beam": {
+    "reaction": "flinch_hold",
+    "stagger_s": 0.3,
+    "dizzy_s": 0,
+    "pinnable": false,
+    "damage_scale": 1,
+    "bounce": 0
+   },
+   "construct": {
+    "reaction": "walk_around_or_hit",
+    "stagger_s": 0,
+    "dizzy_s": 0,
+    "pinnable": false,
+    "damage_scale": 0.5,
+    "bounce": 0
+   }
+  },
+  "quadruped": {
+   "pin_kick": {
+    "reaction": "buckle_and_roll",
+    "stagger_s": 1,
+    "dizzy_s": 1,
+    "pinnable": true,
+    "damage_scale": 1,
+    "bounce": 0.15,
+    "roll_blocks": 2
+   },
+   "landing_on": {
+    "reaction": "legs_give_way_belly_flat",
+    "stagger_s": 0.9,
+    "dizzy_s": 0.8,
+    "pinnable": false,
+    "damage_scale": 0.7,
+    "bounce": 0.2
+   },
+   "slam": {
+    "reaction": "knocked_sideways_roll",
+    "stagger_s": 1,
+    "dizzy_s": 0.9,
+    "pinnable": false,
+    "damage_scale": 0.8,
+    "bounce": 0.3
+   },
+   "web_glob": {
+    "reaction": "shake_head_circle",
+    "stagger_s": 0.5,
+    "dizzy_s": 0.2,
+    "pinnable": false,
+    "damage_scale": 0,
+    "bounce": 0,
+    "blind_s": 3
+   },
+   "web_part": {
+    "legs": {
+     "reaction": "hobble_fall",
+     "stuck_s": 3
+    },
+    "mouth": {
+     "reaction": "muzzled_cannot_bite_or_gore",
+     "stuck_s": 3
+    },
+    "head": {
+     "reaction": "blind_shake_head",
+     "stuck_s": 3
+    },
+    "body": {
+     "reaction": "tangled_rolls_to_free",
+     "stuck_s": 2.5
+    }
+   },
+   "grab_swing": {
+    "reaction": "dangle_kick_legs",
+    "stagger_s": 0,
+    "dizzy_s": 0.5,
+    "pinnable": false,
+    "damage_scale": 0.2,
+    "bounce": 0,
+    "arc_damage": 1
+   },
+   "throw": {
+    "reaction": "tumble_land_on_side",
+    "stagger_s": 1.2,
+    "dizzy_s": 1.2,
+    "pinnable": false,
+    "damage_scale": 1,
+    "bounce": 0.2,
+    "impact_scale": 1
+   },
+   "lasso": {
+    "reaction": "leg_snared_pulled_down",
+    "stagger_s": 0.6,
+    "dizzy_s": 0.3,
+    "pinnable": false,
+    "damage_scale": 0,
+    "bounce": 0,
+    "stuck_s": 3
+   },
+   "beam": {
+    "reaction": "recoil_and_bolt",
+    "stagger_s": 0.3,
+    "dizzy_s": 0,
+    "pinnable": false,
+    "damage_scale": 1,
+    "bounce": 0
+   },
+   "construct": {
+    "reaction": "avoid_or_charge",
+    "stagger_s": 0,
+    "dizzy_s": 0,
+    "pinnable": false,
+    "damage_scale": 0.5,
+    "bounce": 0
+   }
+  },
+  "big": {
+   "pin_kick": {
+    "reaction": "resist_one_step_stagger",
+    "stagger_s": 0.3,
+    "dizzy_s": 0.4,
+    "pinnable": false,
+    "damage_scale": 0.7,
+    "bounce": 0.8,
+    "player_rebound_blocks": 3
+   },
+   "landing_on": {
+    "reaction": "shrug_off",
+    "stagger_s": 0,
+    "dizzy_s": 0,
+    "pinnable": false,
+    "damage_scale": 0.4,
+    "bounce": 0.8
+   },
+   "slam": {
+    "reaction": "rock_back_one_step",
+    "stagger_s": 0.4,
+    "dizzy_s": 0.3,
+    "pinnable": false,
+    "damage_scale": 0.6,
+    "bounce": 1,
+    "player_rebound_blocks": 4
+   },
+   "web_glob": {
+    "reaction": "swipe_blind_swing",
+    "stagger_s": 0.3,
+    "dizzy_s": 0,
+    "pinnable": false,
+    "damage_scale": 0,
+    "bounce": 0,
+    "blind_s": 1.5
+   },
+   "web_part": {
+    "legs": {
+     "reaction": "slowed_only",
+     "stuck_s": 0.8
+    },
+    "mouth": {
+     "reaction": "jaw_strains_tears_free",
+     "stuck_s": 1
+    },
+    "head": {
+     "reaction": "head_shake_tears_free",
+     "stuck_s": 1
+    },
+    "body": {
+     "reaction": "tears_free",
+     "stuck_s": 0.5
+    }
+   },
+   "grab_swing": {
+    "reaction": "planted_pulls_you_in",
+    "stagger_s": 0,
+    "dizzy_s": 0,
+    "pinnable": false,
+    "damage_scale": 0.1,
+    "bounce": 0,
+    "arc_damage": 0.3,
+    "pulls_player": true
+   },
+   "throw": {
+    "reaction": "cannot_lift_player_slides_in",
+    "stagger_s": 0,
+    "dizzy_s": 0,
+    "pinnable": false,
+    "damage_scale": 0,
+    "bounce": 0,
+    "impact_scale": 0
+   },
+   "lasso": {
+    "reaction": "strains_snaps_line_or_drags_player",
+    "stagger_s": 0.2,
+    "dizzy_s": 0,
+    "pinnable": false,
+    "damage_scale": 0,
+    "bounce": 0,
+    "stuck_s": 0.6
+   },
+   "beam": {
+    "reaction": "flinch_barely",
+    "stagger_s": 0.1,
+    "dizzy_s": 0,
+    "pinnable": false,
+    "damage_scale": 1,
+    "bounce": 0
+   },
+   "construct": {
+    "reaction": "smash_through",
+    "stagger_s": 0,
+    "dizzy_s": 0,
+    "pinnable": false,
+    "damage_scale": 0.3,
+    "bounce": 0
+   }
+  },
+  "arthropod": {
+   "pin_kick": {
+    "reaction": "legs_splay_flatten",
+    "stagger_s": 0.6,
+    "dizzy_s": 1.2,
+    "pinnable": true,
+    "damage_scale": 1,
+    "bounce": 0.1,
+    "note": "clings to walls: peels off and drops"
+   },
+   "landing_on": {
+    "reaction": "flattened_legs_scrabble",
+    "stagger_s": 0.8,
+    "dizzy_s": 1,
+    "pinnable": false,
+    "damage_scale": 0.8,
+    "bounce": 0.2
+   },
+   "slam": {
+    "reaction": "skitter_back_upright",
+    "stagger_s": 0.6,
+    "dizzy_s": 0.8,
+    "pinnable": false,
+    "damage_scale": 0.8,
+    "bounce": 0.3
+   },
+   "web_glob": {
+    "reaction": "scrub_eyes_with_forelegs",
+    "stagger_s": 0.4,
+    "dizzy_s": 0,
+    "pinnable": false,
+    "damage_scale": 0,
+    "bounce": 0,
+    "blind_s": 2.5
+   },
+   "web_part": {
+    "legs": {
+     "reaction": "legs_slip_on_slick_web",
+     "stuck_s": 1,
+     "note": "vanilla spiders ignore cobweb (Spider.makeStuckInBlock, MEASURED); ours is a BELIEVED softer stick"
+    },
+    "mouth": {
+     "reaction": "fangs_glued",
+     "stuck_s": 2.5
+    },
+    "head": {
+     "reaction": "blind_scrub",
+     "stuck_s": 2.5
+    },
+    "body": {
+     "reaction": "cocooned_cuts_free",
+     "stuck_s": 2
+    }
+   },
+   "grab_swing": {
+    "reaction": "curled_legs_dangle",
+    "stagger_s": 0,
+    "dizzy_s": 0.6,
+    "pinnable": false,
+    "damage_scale": 0.2,
+    "bounce": 0,
+    "arc_damage": 1
+   },
+   "throw": {
+    "reaction": "tumble_then_right_itself",
+    "stagger_s": 0.8,
+    "dizzy_s": 0.9,
+    "pinnable": false,
+    "damage_scale": 1,
+    "bounce": 0.2,
+    "impact_scale": 1
+   },
+   "lasso": {
+    "reaction": "legs_bundled",
+    "stagger_s": 0.5,
+    "dizzy_s": 0.3,
+    "pinnable": false,
+    "damage_scale": 0,
+    "bounce": 0,
+    "stuck_s": 2
+   },
+   "beam": {
+    "reaction": "curl_and_flee",
+    "stagger_s": 0.3,
+    "dizzy_s": 0,
+    "pinnable": false,
+    "damage_scale": 1,
+    "bounce": 0
+   },
+   "construct": {
+    "reaction": "climb_over",
+    "stagger_s": 0,
+    "dizzy_s": 0,
+    "pinnable": false,
+    "damage_scale": 0.5,
+    "bounce": 0
+   }
+  },
+  "flyer": {
+   "pin_kick": {
+    "reaction": "knocked_out_of_air_flutter",
+    "stagger_s": 1.2,
+    "dizzy_s": 1.5,
+    "pinnable": true,
+    "damage_scale": 1,
+    "bounce": 0.1,
+    "note": "pinned only against ground or wall; in open air it is batted away"
+   },
+   "landing_on": {
+    "reaction": "slapped_down",
+    "stagger_s": 1,
+    "dizzy_s": 1.2,
+    "pinnable": false,
+    "damage_scale": 0.8,
+    "bounce": 0.2
+   },
+   "slam": {
+    "reaction": "spin_out_recover",
+    "stagger_s": 1.2,
+    "dizzy_s": 1.2,
+    "pinnable": false,
+    "damage_scale": 0.8,
+    "bounce": 0.3
+   },
+   "web_glob": {
+    "reaction": "wings_beat_blind_veer",
+    "stagger_s": 0.8,
+    "dizzy_s": 0.5,
+    "pinnable": false,
+    "damage_scale": 0,
+    "bounce": 0,
+    "blind_s": 3
+   },
+   "web_part": {
+    "wings": {
+     "reaction": "wings_glued_falls",
+     "stuck_s": 4,
+     "grounded": true
+    },
+    "mouth": {
+     "reaction": "beak_glued",
+     "stuck_s": 2.5
+    },
+    "head": {
+     "reaction": "blind_veer",
+     "stuck_s": 3
+    },
+    "body": {
+     "reaction": "tangled_drops",
+     "stuck_s": 3,
+     "grounded": true
+    }
+   },
+   "grab_swing": {
+    "reaction": "flaps_against_line",
+    "stagger_s": 0,
+    "dizzy_s": 0.5,
+    "pinnable": false,
+    "damage_scale": 0.2,
+    "bounce": 0,
+    "arc_damage": 1
+   },
+   "throw": {
+    "reaction": "flutter_and_recover_mid_throw",
+    "stagger_s": 0.6,
+    "dizzy_s": 0.8,
+    "pinnable": false,
+    "damage_scale": 0.7,
+    "bounce": 0.2,
+    "impact_scale": 0.7
+   },
+   "lasso": {
+    "reaction": "pulled_from_air",
+    "stagger_s": 0.6,
+    "dizzy_s": 0.3,
+    "pinnable": false,
+    "damage_scale": 0,
+    "bounce": 0,
+    "stuck_s": 3,
+    "grounded": true
+   },
+   "beam": {
+    "reaction": "hit_and_drop",
+    "stagger_s": 0.3,
+    "dizzy_s": 0,
+    "pinnable": false,
+    "damage_scale": 1,
+    "bounce": 0
+   },
+   "construct": {
+    "reaction": "flies_around",
+    "stagger_s": 0,
+    "dizzy_s": 0,
+    "pinnable": false,
+    "damage_scale": 0.5,
+    "bounce": 0
+   }
+  },
+  "swimmer": {
+   "pin_kick": {
+    "reaction": "recoil_drift_water_drag",
+    "stagger_s": 0.8,
+    "dizzy_s": 1,
+    "pinnable": false,
+    "damage_scale": 0.5,
+    "bounce": 0.3,
+    "note": "in water the force is eaten (damage_scale 0.5); on land it flops and is pinnable",
+    "on_land": {
+     "pinnable": true,
+     "damage_scale": 1,
+     "reaction": "flop_pinned"
+    }
+   },
+   "landing_on": {
+    "reaction": "pushed_under_swims_off",
+    "stagger_s": 0.6,
+    "dizzy_s": 0.6,
+    "pinnable": false,
+    "damage_scale": 0.5,
+    "bounce": 0.3
+   },
+   "slam": {
+    "reaction": "shoved_through_water",
+    "stagger_s": 0.8,
+    "dizzy_s": 0.8,
+    "pinnable": false,
+    "damage_scale": 0.6,
+    "bounce": 0.4
+   },
+   "web_glob": {
+    "reaction": "jerk_and_scrub_on_seabed",
+    "stagger_s": 0.5,
+    "dizzy_s": 0.3,
+    "pinnable": false,
+    "damage_scale": 0,
+    "bounce": 0,
+    "blind_s": 2,
+    "note": "BELIEVED: web in water is a drifting mat"
+   },
+   "web_part": {
+    "fins": {
+     "reaction": "fins_matted_swims_in_circles",
+     "stuck_s": 3
+    },
+    "mouth": {
+     "reaction": "jaws_glued",
+     "stuck_s": 2.5
+    },
+    "head": {
+     "reaction": "blind_swim",
+     "stuck_s": 2.5
+    },
+    "body": {
+     "reaction": "tangled_sinks",
+     "stuck_s": 3
+    }
+   },
+   "grab_swing": {
+    "reaction": "thrash_against_line",
+    "stagger_s": 0,
+    "dizzy_s": 0.5,
+    "pinnable": false,
+    "damage_scale": 0.2,
+    "bounce": 0,
+    "arc_damage": 1
+   },
+   "throw": {
+    "reaction": "flops_if_out_of_water",
+    "stagger_s": 1,
+    "dizzy_s": 1,
+    "pinnable": false,
+    "damage_scale": 1,
+    "bounce": 0.1,
+    "impact_scale": 1,
+    "needs_water_landing_for_safe": true
+   },
+   "lasso": {
+    "reaction": "dragged_through_water",
+    "stagger_s": 0.4,
+    "dizzy_s": 0.2,
+    "pinnable": false,
+    "damage_scale": 0,
+    "bounce": 0,
+    "stuck_s": 2
+   },
+   "beam": {
+    "reaction": "dart_away",
+    "stagger_s": 0.3,
+    "dizzy_s": 0,
+    "pinnable": false,
+    "damage_scale": 1,
+    "bounce": 0
+   },
+   "construct": {
+    "reaction": "swim_around",
+    "stagger_s": 0,
+    "dizzy_s": 0,
+    "pinnable": false,
+    "damage_scale": 0.5,
+    "bounce": 0
+   }
+  },
+  "blob": {
+   "pin_kick": {
+    "reaction": "squash_and_rebound",
+    "stagger_s": 0.5,
+    "dizzy_s": 0.6,
+    "pinnable": false,
+    "damage_scale": 0.8,
+    "bounce": 0.5,
+    "note": "slimes split on damage, as vanilla"
+   },
+   "landing_on": {
+    "reaction": "squash_flat_pop_back",
+    "stagger_s": 0.4,
+    "dizzy_s": 0.4,
+    "pinnable": false,
+    "damage_scale": 0.6,
+    "bounce": 0.6
+   },
+   "slam": {
+    "reaction": "bounced_away_wobbling",
+    "stagger_s": 0.6,
+    "dizzy_s": 0.5,
+    "pinnable": false,
+    "damage_scale": 0.6,
+    "bounce": 0.6
+   },
+   "web_glob": {
+    "reaction": "wobble_no_eyes_to_cover",
+    "stagger_s": 0.2,
+    "dizzy_s": 0,
+    "pinnable": false,
+    "damage_scale": 0,
+    "bounce": 0,
+    "blind_s": 1
+   },
+   "web_part": {
+    "body": {
+     "reaction": "web_sinks_in_slides_off",
+     "stuck_s": 1
+    },
+    "bottom": {
+     "reaction": "stuck_to_floor",
+     "stuck_s": 2.5
+    }
+   },
+   "grab_swing": {
+    "reaction": "stretches_like_gum",
+    "stagger_s": 0,
+    "dizzy_s": 0.3,
+    "pinnable": false,
+    "damage_scale": 0.2,
+    "bounce": 0,
+    "arc_damage": 0.8
+   },
+   "throw": {
+    "reaction": "splat_and_reform",
+    "stagger_s": 0.6,
+    "dizzy_s": 0.5,
+    "pinnable": false,
+    "damage_scale": 0.8,
+    "bounce": 0.5,
+    "impact_scale": 0.8
+   },
+   "lasso": {
+    "reaction": "line_sinks_in_slips_out",
+    "stagger_s": 0.2,
+    "dizzy_s": 0,
+    "pinnable": false,
+    "damage_scale": 0,
+    "bounce": 0,
+    "stuck_s": 1
+   },
+   "beam": {
+    "reaction": "jiggle",
+    "stagger_s": 0.1,
+    "dizzy_s": 0,
+    "pinnable": false,
+    "damage_scale": 1,
+    "bounce": 0
+   },
+   "construct": {
+    "reaction": "bounce_off",
+    "stagger_s": 0,
+    "dizzy_s": 0,
+    "pinnable": false,
+    "damage_scale": 0.4,
+    "bounce": 0
+   }
+  },
+  "boss": {
+   "pin_kick": {
+    "reaction": "shrug_phase_gated",
+    "stagger_s": 0,
+    "dizzy_s": 0,
+    "pinnable": false,
+    "damage_scale": 0.4,
+    "bounce": 1,
+    "player_rebound_blocks": 5,
+    "note": "only weak points or a vulnerable phase take full damage_scale"
+   },
+   "landing_on": {
+    "reaction": "ignore",
+    "stagger_s": 0,
+    "dizzy_s": 0,
+    "pinnable": false,
+    "damage_scale": 0.25,
+    "bounce": 1
+   },
+   "slam": {
+    "reaction": "ignore_or_flinch",
+    "stagger_s": 0,
+    "dizzy_s": 0,
+    "pinnable": false,
+    "damage_scale": 0.4,
+    "bounce": 1,
+    "player_rebound_blocks": 5
+   },
+   "web_glob": {
+    "reaction": "roar_clears_web",
+    "stagger_s": 0,
+    "dizzy_s": 0,
+    "pinnable": false,
+    "damage_scale": 0,
+    "bounce": 0,
+    "blind_s": 0.5
+   },
+   "web_part": {
+    "legs": {
+     "reaction": "breaks_free_instantly",
+     "stuck_s": 0.3
+    },
+    "mouth": {
+     "reaction": "breaks_free_instantly",
+     "stuck_s": 0.3
+    },
+    "head": {
+     "reaction": "breaks_free_instantly",
+     "stuck_s": 0.3
+    },
+    "body": {
+     "reaction": "breaks_free_instantly",
+     "stuck_s": 0.3
+    }
+   },
+   "grab_swing": {
+    "reaction": "unmoved_pulls_you_in",
+    "stagger_s": 0,
+    "dizzy_s": 0,
+    "pinnable": false,
+    "damage_scale": 0,
+    "bounce": 0,
+    "pulls_player": true
+   },
+   "throw": {
+    "reaction": "cannot_lift",
+    "stagger_s": 0,
+    "dizzy_s": 0,
+    "pinnable": false,
+    "damage_scale": 0,
+    "bounce": 0,
+    "impact_scale": 0
+   },
+   "lasso": {
+    "reaction": "ignored",
+    "stagger_s": 0,
+    "dizzy_s": 0,
+    "pinnable": false,
+    "damage_scale": 0,
+    "bounce": 0,
+    "stuck_s": 0
+   },
+   "beam": {
+    "reaction": "phase_dependent",
+    "stagger_s": 0,
+    "dizzy_s": 0,
+    "pinnable": false,
+    "damage_scale": 0.7,
+    "bounce": 0
+   },
+   "construct": {
+    "reaction": "destroys_construct",
+    "stagger_s": 0,
+    "dizzy_s": 0,
+    "pinnable": false,
+    "damage_scale": 0.2,
+    "bounce": 0
+   }
+  }
+ },
+ "mobs": {
+  "minecraft:allay": "flyer",
+  "minecraft:armadillo": "quadruped",
+  "minecraft:axolotl": "swimmer",
+  "minecraft:bat": "flyer",
+  "minecraft:bee": "flyer",
+  "minecraft:blaze": "flyer",
+  "minecraft:bogged": "humanoid",
+  "minecraft:breeze": "flyer",
+  "minecraft:camel": "big",
+  "minecraft:camel_husk": "big",
+  "minecraft:cat": "quadruped",
+  "minecraft:cave_spider": "arthropod",
+  "minecraft:chicken": "quadruped",
+  "minecraft:cod": "swimmer",
+  "minecraft:copper_golem": "humanoid",
+  "minecraft:cow": "quadruped",
+  "minecraft:creaking": "humanoid",
+  "minecraft:creeper": "humanoid",
+  "minecraft:dolphin": "swimmer",
+  "minecraft:donkey": "quadruped",
+  "minecraft:drowned": "humanoid",
+  "minecraft:elder_guardian": "swimmer",
+  "minecraft:enderman": "humanoid",
+  "minecraft:endermite": "arthropod",
+  "minecraft:ender_dragon": "boss",
+  "minecraft:evoker": "humanoid",
+  "minecraft:fox": "quadruped",
+  "minecraft:frog": "quadruped",
+  "minecraft:ghast": "big",
+  "minecraft:happy_ghast": "big",
+  "minecraft:giant": "big",
+  "minecraft:glow_squid": "swimmer",
+  "minecraft:goat": "quadruped",
+  "minecraft:guardian": "swimmer",
+  "minecraft:hoglin": "quadruped",
+  "minecraft:horse": "quadruped",
+  "minecraft:husk": "humanoid",
+  "minecraft:illusioner": "humanoid",
+  "minecraft:iron_golem": "big",
+  "minecraft:llama": "quadruped",
+  "minecraft:magma_cube": "blob",
+  "minecraft:mannequin": "humanoid",
+  "minecraft:mooshroom": "quadruped",
+  "minecraft:mule": "quadruped",
+  "minecraft:nautilus": "swimmer",
+  "minecraft:ocelot": "quadruped",
+  "minecraft:panda": "quadruped",
+  "minecraft:parched": "humanoid",
+  "minecraft:parrot": "flyer",
+  "minecraft:phantom": "flyer",
+  "minecraft:pig": "quadruped",
+  "minecraft:piglin": "humanoid",
+  "minecraft:piglin_brute": "humanoid",
+  "minecraft:pillager": "humanoid",
+  "minecraft:polar_bear": "quadruped",
+  "minecraft:pufferfish": "swimmer",
+  "minecraft:rabbit": "quadruped",
+  "minecraft:ravager": "big",
+  "minecraft:salmon": "swimmer",
+  "minecraft:sheep": "quadruped",
+  "minecraft:shulker": "blob",
+  "minecraft:silverfish": "arthropod",
+  "minecraft:skeleton": "humanoid",
+  "minecraft:skeleton_horse": "quadruped",
+  "minecraft:slime": "blob",
+  "minecraft:sniffer": "big",
+  "minecraft:snow_golem": "humanoid",
+  "minecraft:spider": "arthropod",
+  "minecraft:squid": "swimmer",
+  "minecraft:stray": "humanoid",
+  "minecraft:strider": "quadruped",
+  "minecraft:sulfur_cube": "blob",
+  "minecraft:tadpole": "swimmer",
+  "minecraft:trader_llama": "quadruped",
+  "minecraft:tropical_fish": "swimmer",
+  "minecraft:turtle": "quadruped",
+  "minecraft:vex": "flyer",
+  "minecraft:villager": "humanoid",
+  "minecraft:vindicator": "humanoid",
+  "minecraft:wandering_trader": "humanoid",
+  "minecraft:warden": "big",
+  "minecraft:witch": "humanoid",
+  "minecraft:wither": "boss",
+  "minecraft:wither_skeleton": "humanoid",
+  "minecraft:wolf": "quadruped",
+  "minecraft:zoglin": "quadruped",
+  "minecraft:zombie": "humanoid",
+  "minecraft:zombie_horse": "quadruped",
+  "minecraft:zombie_nautilus": "swimmer",
+  "minecraft:zombie_villager": "humanoid",
+  "minecraft:zombified_piglin": "humanoid",
+  "minecraft:player": "humanoid",
+  "mutantmonsters:mutant_zombie": "big",
+  "mutantmonsters:mutant_skeleton": "big",
+  "mutantmonsters:mutant_creeper": "big",
+  "mutantmonsters:mutant_enderman": "big",
+  "mutantmonsters:mutant_snow_golem": "big",
+  "mutantmonsters:creeper_minion": "humanoid",
+  "mutantmonsters:spider_pig": "quadruped",
+  "friendsandfoes:crab": "arthropod",
+  "friendsandfoes:tuff_golem": "humanoid",
+  "friendsandfoes:rascal": "humanoid",
+  "friendsandfoes:glare": "flyer",
+  "friendsandfoes:iceologer": "humanoid",
+  "friendsandfoes:moobloom": "quadruped",
+  "friendsandfoes:wildfire": "boss",
+  "friendsandfoes:mauler": "quadruped",
+  "thegraveyard:ghoul": "humanoid",
+  "thegraveyard:revenant": "humanoid",
+  "thegraveyard:nightmare": "humanoid",
+  "thegraveyard:skeleton_creeper": "humanoid",
+  "thegraveyard:wraith": "flyer",
+  "thegraveyard:acolyte": "humanoid",
+  "thegraveyard:corrupted_champion": "boss",
+  "thegraveyard:ghouling": "humanoid",
+  "adventurez:blackstone_golem": "boss",
+  "adventurez:piglin_beast": "big",
+  "adventurez:soul_reaper": "humanoid",
+  "adventurez:necromancer": "humanoid",
+  "adventurez:summoner": "humanoid",
+  "adventurez:blaze_guardian": "flyer",
+  "adventurez:dragon": "big",
+  "wilderwild:crab": "arthropod",
+  "wilderwild:jellyfish": "swimmer",
+  "wilderwild:ostrich": "quadruped",
+  "wilderwild:scorched": "arthropod",
+  "wilderwild:tumbleweed": "blob",
+  "variantsandventures:gelid": "humanoid",
+  "variantsandventures:thicket": "humanoid",
+  "variantsandventures:verdant": "humanoid",
+  "variantsandventures:murk": "humanoid",
+  "betterend:dragonfly": "flyer",
+  "betterend:end_slime": "blob",
+  "betterend:end_fish": "swimmer",
+  "betterend:shadow_walker": "humanoid",
+  "betterend:silk_moth": "flyer",
+  "betterend:cubozoa": "swimmer",
+  "betternether:naga": "humanoid",
+  "betternether:flying_pig": "flyer",
+  "betternether:jungle_skeleton": "humanoid",
+  "betternether:firefly": "flyer",
+  "fishofthieves:splashtail": "swimmer",
+  "naturalist:bear": "quadruped",
+  "naturalist:lion": "quadruped",
+  "naturalist:elephant": "big",
+  "naturalist:giraffe": "quadruped",
+  "naturalist:snake": "arthropod",
+  "naturalist:crocodile": "big"
+ },
+ "ours": {
+  "lanternring:spider": {
+   "type": "arthropod",
+   "note": "our spider (species 'spider', round-2 gaits); size per card not found, treat as large arthropod"
+  },
+  "lanternring:spider_crab": {
+   "type": "arthropod",
+   "also_big": true,
+   "standing_height_blocks": 12,
+   "leg_span_blocks": 31.1,
+   "note": "Japanese spider crab: arthropod body, big mass. Use big's resist numbers for kick, arthropod for webs"
+  },
+  "lanternring:mammoth": {
+   "type": "big",
+   "shoulder_height_blocks": 4.35
+  },
+  "lanternring:croc": {
+   "type": "big",
+   "length_blocks": 12.5,
+   "note": "Purussaurus 8.4 t; low quadruped, jaws; resists like big, bites back"
+  },
+  "lanternring:titanoboa": {
+   "type": "big",
+   "length_blocks": 13.25,
+   "note": "limbless: no legs to buckle, so fold_slide and buckle_and_roll do not apply; it coils (reaction coil_and_constrict)"
+  },
+  "lanternring:megalodon": {
+   "type": "swimmer",
+   "also_big": true,
+   "length_blocks": 21
+  },
+  "lanternring:kraken": {
+   "type": "swimmer",
+   "also_big": true,
+   "mantle_length_blocks": 8.6,
+   "span_blocks": 46
+  },
+  "lanternring:orangutan": {
+   "type": "humanoid",
+   "standing_height_blocks": 1.34,
+   "note": "arm_span 2.52: arboreal climber; hold on and swing away is BELIEVED"
+  },
+  "lanternring:tiger": {
+   "type": "quadruped"
+  },
+  "lanternring:grizzly": {
+   "type": "quadruped",
+   "also_big": true
+  }
+ },
+ "fallback": {
+  "note": "For any entity id not in `mobs`. First rule that matches wins. flags come from the entity at runtime. BELIEVED thresholds.",
+  "rules": [
+   {
+    "if": "max_health >= 150 or has_boss_bar",
+    "type": "boss"
+   },
+   {
+    "if": "volume >= 5 or max_health >= 100 or knockback_resistance >= 0.75",
+    "type": "big"
+   },
+   {
+    "if": "is_cube_mob (slime-like) or no legs and no head",
+    "type": "blob"
+   },
+   {
+    "if": "swims and not walks (water-only movement, WaterAnimal or fish nav)",
+    "type": "swimmer"
+   },
+   {
+    "if": "flies (no_gravity, flying nav, or FlyingMob)",
+    "type": "flyer"
+   },
+   {
+    "if": "legs >= 6 or arthropod tag (Spider class, Silverfish, Endermite)",
+    "type": "arthropod"
+   },
+   {
+    "if": "height / width >= 2.2 and bipedal (two arms, upright) or Monster-class humanoid model",
+    "type": "humanoid"
+   },
+   {
+    "if": "default",
+    "type": "quadruped"
+   }
+  ],
+  "type_when_unknown": "quadruped"
+ }
+}

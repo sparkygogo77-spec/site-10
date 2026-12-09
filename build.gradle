@@ -51,7 +51,7 @@ fabricApi {
 	configureTests {
 		createSourceSet = true
 		modId = "lanternring-test"
-		enableGameTests = false
+		enableGameTests = true
 		enableClientGameTests = true
 		eula = true
 	}

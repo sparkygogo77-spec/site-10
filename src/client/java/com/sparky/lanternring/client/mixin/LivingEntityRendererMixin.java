@@ -22,6 +22,8 @@ public abstract class LivingEntityRendererMixin {
 		((FabricRenderState) state).setData(OmegaFx.EMBER_KEY, OmegaFx.ember(entity));
 		((FabricRenderState) state).setData(com.sparky.lanternring.client.CombatFx.TUMBLE_KEY, com.sparky.lanternring.client.CombatFx.tumble(entity, partialTick));
 		((FabricRenderState) state).setData(com.sparky.lanternring.client.HitFx.KEY, com.sparky.lanternring.client.HitFx.hit(entity, partialTick));
+		// Pass 442: pinned, slammed and dizzy mobs (SlideSlam's reactions).
+		((FabricRenderState) state).setData(com.sparky.lanternring.client.ReactFx.KEY, com.sparky.lanternring.client.ReactFx.extract(entity, partialTick));
 	}
 
 	/** A mob launched by the flying flurry's backfist tumbles head over heels (CombatFx). */
@@ -29,6 +31,7 @@ public abstract class LivingEntityRendererMixin {
 	private void lanternring$tumble(LivingEntityRenderState state, com.mojang.blaze3d.vertex.PoseStack poseStack, float bodyRot, float scale, CallbackInfo ci) {
 		com.sparky.lanternring.client.CombatFx.rotate(state, poseStack);
 		com.sparky.lanternring.client.HitFx.rotate(state, poseStack);
+		com.sparky.lanternring.client.ReactFx.rotate(state, poseStack);
 	}
 
 	@Inject(method = "getModelTint", at = @At("RETURN"), cancellable = true)
