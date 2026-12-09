@@ -48,6 +48,7 @@ public class LanternRing implements ModInitializer {
 		ModRegistry.init();
 		ModFluids.init();
 		ModEntities.init();
+		com.sparky.lanternring.mob.ModMobs.init();
 		com.sparky.lanternring.corps.CorpsMobs.init();
 		com.sparky.lanternring.corps.FlierHighway.init();
 		com.sparky.lanternring.corps.BlueDefence.init();
@@ -86,6 +87,9 @@ public class LanternRing implements ModInitializer {
 		Saws.register();
 		BlastDrills.register();
 		Lasso.register();
+		com.sparky.lanternring.web.WebShooters.register();
+		// Pass 442: Titanfall slide, speed slam, feet-first landings, pin kick, dizzy, body-type reactions.
+		com.sparky.lanternring.slide.SlideSlam.register();
 		Anvils.register();
 		HammerSlams.register();
 		Deluges.register();
@@ -121,7 +125,10 @@ public class LanternRing implements ModInitializer {
 		com.sparky.lanternring.city.CityBuilds.register();
 		com.sparky.lanternring.city.HardLightSet.register();
 
-		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(output -> output.accept(ModRegistry.PISTOL_1911));
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(output -> {
+			output.accept(ModRegistry.PISTOL_1911);
+			output.accept(ModRegistry.WEB_SHOOTER);
+		});
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.TOOLS_AND_UTILITIES).register(output -> {
 			output.accept(ModRegistry.POWER_RING);
 			output.accept(ModRegistry.POWER_BATTERY_ITEM);

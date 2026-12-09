@@ -36,5 +36,9 @@ public abstract class PlayerModelMixin {
 		com.sparky.lanternring.client.HammerHold.pose((PlayerModel) (Object) this, state);
 		// J's combat moves: the big flight slam, the flying flurry and the absorb.
 		com.sparky.lanternring.client.CombatPoses.pose((PlayerModel) (Object) this, state);
+		// Pass 440: web-shooter arms aimed at their own anchors, over everything else.
+		// Pass 442: the slide and the feet-first landings (floor, wall, ceiling).
+		com.sparky.lanternring.client.SlideSlamPoses.pose((PlayerModel) (Object) this, state);
+		com.sparky.lanternring.client.WebShooterPoses.pose((PlayerModel) (Object) this, state);
 	}
 }

@@ -154,6 +154,7 @@ public class LanternRingClient implements ClientModInitializer {
 		EntityRendererRegistry.register(com.sparky.lanternring.corps.FlierHighway.DIVING_HAWK, com.sparky.lanternring.client.hawk.DivingHawkRenderer::new);
 		EntityRendererRegistry.register(ModEntities.BROOD_SPIDER, context -> new BroodSpiderRenderer(context, 2.2f));
 		EntityRendererRegistry.register(ModEntities.SPIDERLING, context -> new BroodSpiderRenderer(context, 0.43f));
+		EntityRendererRegistry.register(com.sparky.lanternring.mob.ModMobs.MAMMOTH, com.sparky.lanternring.client.mob.MammothRenderer::new);
 		EntityRendererRegistry.register(ModEntities.RAGE_BULL, com.sparky.lanternring.client.ally.RageBullRenderer::new);
 		EntityRendererRegistry.register(ModEntities.DREAD_RUNNER, com.sparky.lanternring.client.ally.DreadRunnerRenderer::new);
 		EntityRendererRegistry.register(ModEntities.HOPE_TURBINE, com.sparky.lanternring.client.corps.HopeTurbineRenderer::new);
@@ -170,6 +171,8 @@ public class LanternRingClient implements ClientModInitializer {
 		GhostMimicRenderer.register();
 		ChargeMeter.register();
 		NukeHold.register();
+		WebShooterClient.register();
+		SlideSlamClient.register();
 		AirburstFx.register();
 		FearGasFx.register();
 		LanternGlare.register();

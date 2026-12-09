@@ -5,8 +5,12 @@
 	"name": "Lantern Ring screenshot tests",
 	"environment": "*",
 	"entrypoints": {
+		"fabric-gametest": [
+			"com.sparky.lanternring.test.SlideSlamServerTest"
+		],
 		"fabric-client-gametest": [
 			"com.sparky.lanternring.test.ChargeArmTest",
+			"com.sparky.lanternring.test.WebShooterTest",
 			"com.sparky.lanternring.test.DroppedRingTest",
 			"com.sparky.lanternring.test.CapsCycleTest",
 			"com.sparky.lanternring.test.WhatsNewTest",
