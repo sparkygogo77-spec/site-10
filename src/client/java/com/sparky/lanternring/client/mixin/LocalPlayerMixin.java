@@ -26,10 +26,18 @@ public abstract class LocalPlayerMixin {
 		if (PowerSlide.locked() || com.sparky.lanternring.client.CombatInput.locked()) cir.setReturnValue(Vec2.ZERO);
 	}
 
+	/** Web-shooters: the clicks and the lines' flight, before the move (WebShooterClient). */
+	@Inject(method = "aiStep", at = @At("HEAD"))
+	private void lanternring$webBefore(CallbackInfo ci) {
+		com.sparky.lanternring.client.WebShooterClient.beforeMove((LocalPlayer) (Object) this);
+	}
+
 	/** Vanilla lands a flying player as soon as they touch the ground; the glide skims over it instead. */
 	@Inject(method = "aiStep", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/AbstractClientPlayer;aiStep()V", shift = At.Shift.AFTER))
 	private void lanternring$skimGround(CallbackInfo ci) {
 		LocalPlayer self = (LocalPlayer) (Object) this;
 		if (self.onGround() && (FastFlight.isGliding(self) || FlightMoves.grounded())) self.setOnGround(false);
+		// Web-shooters: the line's air, the slingshot, the corner wraps and the rope's pull, after the game's move.
+		com.sparky.lanternring.client.WebShooterClient.afterMove(self);
 	}
 }

@@ -35,7 +35,8 @@ public abstract class FirstPersonHandsMixin {
 		boolean drawn;
 		try {
 			// Pass 844 S3b: the construct sword in the ring hand, formed and swung as in Blender.
-			drawn = com.sparky.lanternring.client.SwordSwing.render(playerState, hand, stack, poseStack, collector, light, partialTick)
+			drawn = com.sparky.lanternring.client.WebShooterFirstPerson.render(playerState, hand, swing, equip, stack, poseStack, collector, light, partialTick)
+					|| com.sparky.lanternring.client.SwordSwing.render(playerState, hand, stack, poseStack, collector, light, partialTick)
 					|| RingFirstPerson.render(playerState, hand, swing, equip, stack, poseStack, collector, light, partialTick)
 					|| LanternFirstPerson.render(playerState, hand, swing, equip, stack, poseStack, collector, light, partialTick);
 		} finally {
