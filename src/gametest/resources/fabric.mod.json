@@ -9,7 +9,8 @@
 			"com.sparky.lanternring.test.SlideSlamServerTest",
 			"com.sparky.lanternring.test.WebGrabGameTest",
 			"com.sparky.lanternring.test.WebShooterServerTest",
-			"com.sparky.lanternring.test.FeelServerTest"
+			"com.sparky.lanternring.test.FeelServerTest",
+			"com.sparky.lanternring.test.LassoRopeTest"
 		],
 		"fabric-client-gametest": [
 			"com.sparky.lanternring.test.ChargeArmTest",

@@ -253,6 +253,12 @@ public final class Lasso {
 		return c == null ? null : c.center;
 	}
 
+	/** 🪢 This villager's bubble: centre x, y, z, radius and hold distance (the rope's length; for tests), or null. */
+	public static double[] npcRope(LivingEntity holder) {
+		Catch c = NPC_CATCHES.get(holder.getUUID());
+		return c == null ? null : new double[] {c.center.x, c.center.y, c.center.z, c.radius, c.distance};
+	}
+
 	/** The centre of the thrown bubble with this mob in it, or null (for tests). */
 	public static Vec3 flyingCenter(LivingEntity mob) {
 		Catch c = holding(FLYING, mob);
@@ -1093,7 +1099,7 @@ public final class Lasso {
 				SoundSource.PLAYERS, 0.8f, 1.5f);
 		for (ServerPlayer viewer : PlayerLookup.tracking(c.target)) {
 			// The holder rides along so the bubble's light can go back into their ring (LassoFx.dismiss).
-			ServerPlayNetworking.send(viewer, new LassoPayload(c.target.getId(), c.holder.getId(), 0f, false, c.corps));
+			ServerPlayNetworking.send(viewer, new LassoPayload(c.target.getId(), c.holder.getId(), 0f, false, c.corps, (float) c.distance));
 		}
 	}
 
@@ -1106,13 +1112,13 @@ public final class Lasso {
 		c.thrown = true;
 		c.level.playSound(null, c.center.x, c.center.y, c.center.z, SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.PLAYERS, 0.6f, 1.7f);
 		for (ServerPlayer viewer : PlayerLookup.tracking(c.target)) {
-			ServerPlayNetworking.send(viewer, new LassoPayload(c.target.getId(), c.holder.getId(), 0f, !c.reeling, c.corps));
+			ServerPlayNetworking.send(viewer, new LassoPayload(c.target.getId(), c.holder.getId(), 0f, !c.reeling, c.corps, (float) c.distance));
 		}
 	}
 
 	/** Tells nearby clients where to draw the bubble, and the string to its holder (-1: thrown, no string). */
 	private static void broadcast(int holder, Catch c) {
-		LassoPayload payload = new LassoPayload(c.target.getId(), holder, (float) c.radius, !c.reeling, c.corps);
+		LassoPayload payload = new LassoPayload(c.target.getId(), holder, (float) c.radius, !c.reeling, c.corps, (float) c.distance);
 		for (ServerPlayer viewer : PlayerLookup.tracking(c.target)) {
 			ServerPlayNetworking.send(viewer, payload);
 		}

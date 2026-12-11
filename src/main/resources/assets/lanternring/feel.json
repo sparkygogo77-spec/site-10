@@ -30,7 +30,11 @@
 		"web_zip":        {"fov": 0,    "pitch": -1.0, "roll": 0,   "shake": 0.4, "freq": 2.6, "streak": 0.5,  "in": 1, "hold": 3, "out": 10},
 		"web_slam":       {"fov": 0,    "pitch": 3.0,  "roll": 0,   "shake": 2.0, "freq": 2.6, "streak": 0.3,  "in": 1, "hold": 2, "out": 12},
 		"web_grab":       {"fov": 0,    "pitch": 0.6,  "roll": 0,   "shake": 0.3, "freq": 2.8, "streak": 0,    "in": 1, "hold": 0, "out": 6},
-		"web_throw":      {"fov": 0,    "pitch": -1.0, "roll": 1.5, "shake": 0.6, "freq": 2.6, "streak": 0.2,  "in": 1, "hold": 1, "out": 8}
+		"web_throw":      {"fov": 0,    "pitch": -1.0, "roll": 1.5, "shake": 0.6, "freq": 2.6, "streak": 0.2,  "in": 1, "hold": 1, "out": 8},
+		"lasso_cast":     {"fov": 0,    "pitch": -0.5, "roll": 0,   "shake": 0.2, "freq": 3.0, "streak": 0,    "in": 1, "hold": 1, "out": 6},
+		"lasso_taut":     {"fov": 0,    "pitch": 0.9,  "roll": 0.8, "shake": 0.45, "freq": 3.2, "streak": 0,   "in": 1, "hold": 0, "out": 7},
+		"lasso_throw":    {"fov": 0.02, "pitch": -1.2, "roll": 1.2, "shake": 0.5, "freq": 2.6, "streak": 0.25, "in": 1, "hold": 1, "out": 9},
+		"lasso_release":  {"fov": 0,    "pitch": -0.4, "roll": 0,   "shake": 0,   "streak": 0,    "in": 2, "hold": 0, "out": 6}
 	},
 	"limits": {"fov_min": 0.8, "fov_max": 1.25, "tilt_max": 12, "shake_max": 4},
 	"slide": {"roll": 6, "steer_roll": 90, "fov": 0.08, "drop": 0.35},
