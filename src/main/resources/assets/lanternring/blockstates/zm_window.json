@@ -1,0 +1,25 @@
+{
+ "variants": {
+  "boards=0": {
+   "model": "lanternring:block/zm_window_0"
+  },
+  "boards=1": {
+   "model": "lanternring:block/zm_window_1"
+  },
+  "boards=2": {
+   "model": "lanternring:block/zm_window_2"
+  },
+  "boards=3": {
+   "model": "lanternring:block/zm_window_3"
+  },
+  "boards=4": {
+   "model": "lanternring:block/zm_window_4"
+  },
+  "boards=5": {
+   "model": "lanternring:block/zm_window_5"
+  },
+  "boards=6": {
+   "model": "lanternring:block/zm_window_6"
+  }
+ }
+}

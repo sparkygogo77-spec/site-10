@@ -1,0 +1,414 @@
+{
+ "meta": {
+  "format_version": "4.5",
+  "model_format": "modded_entity",
+  "box_uv": true
+ },
+ "name": "rotwalker",
+ "resolution": {
+  "width": 64,
+  "height": 64
+ },
+ "elements": [
+  {
+   "name": "torso",
+   "type": "cube",
+   "uuid": "cbf85d19-a084-42f1-a735-6c6aaa571230",
+   "from": [
+    -4,
+    12,
+    -2
+   ],
+   "to": [
+    4,
+    24,
+    2
+   ],
+   "uv_offset": [
+    16,
+    16
+   ],
+   "inflate": 0,
+   "box_uv": true,
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "faces": {}
+  },
+  {
+   "name": "flap",
+   "type": "cube",
+   "uuid": "9fbc7330-75ef-4337-853b-5c9202151018",
+   "from": [
+    -4,
+    9,
+    -2.6
+   ],
+   "to": [
+    4,
+    13,
+    -1.6
+   ],
+   "uv_offset": [
+    16,
+    32
+   ],
+   "inflate": 0,
+   "box_uv": true,
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "faces": {}
+  },
+  {
+   "name": "skull",
+   "type": "cube",
+   "uuid": "51dc2f6f-9137-445f-8ad2-fd7f0dfd4986",
+   "from": [
+    -4,
+    24,
+    -4
+   ],
+   "to": [
+    4,
+    32,
+    4
+   ],
+   "uv_offset": [
+    0,
+    0
+   ],
+   "inflate": 0,
+   "box_uv": true,
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "faces": {}
+  },
+  {
+   "name": "jaw",
+   "type": "cube",
+   "uuid": "b608877a-7e03-471f-910f-8b534560292e",
+   "from": [
+    -3,
+    22.5,
+    -4.4
+   ],
+   "to": [
+    3,
+    24.5,
+    -0.4
+   ],
+   "uv_offset": [
+    32,
+    0
+   ],
+   "inflate": 0,
+   "box_uv": true,
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "faces": {}
+  },
+  {
+   "name": "arm_r",
+   "type": "cube",
+   "uuid": "3544785f-5ce5-48ae-b2f6-2dbb06c2093c",
+   "from": [
+    -7,
+    9,
+    -1.5
+   ],
+   "to": [
+    -4,
+    23,
+    1.5
+   ],
+   "uv_offset": [
+    40,
+    16
+   ],
+   "inflate": 0,
+   "box_uv": true,
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "faces": {}
+  },
+  {
+   "name": "arm_l",
+   "type": "cube",
+   "uuid": "a087c074-5f75-40b6-91ef-ec21a8c27c45",
+   "from": [
+    4,
+    9,
+    -1.5
+   ],
+   "to": [
+    7,
+    23,
+    1.5
+   ],
+   "uv_offset": [
+    52,
+    16
+   ],
+   "inflate": 0,
+   "box_uv": true,
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "faces": {}
+  },
+  {
+   "name": "leg_r",
+   "type": "cube",
+   "uuid": "aa15e802-4b69-4381-b469-602eb10839d7",
+   "from": [
+    -4,
+    0,
+    -2
+   ],
+   "to": [
+    0,
+    12,
+    2
+   ],
+   "uv_offset": [
+    0,
+    16
+   ],
+   "inflate": 0,
+   "box_uv": true,
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "faces": {}
+  },
+  {
+   "name": "leg_l",
+   "type": "cube",
+   "uuid": "f36763bf-5ee2-40bc-b0e1-bf65227ae29c",
+   "from": [
+    0,
+    0,
+    -2
+   ],
+   "to": [
+    4,
+    12,
+    2
+   ],
+   "uv_offset": [
+    0,
+    32
+   ],
+   "inflate": 0,
+   "box_uv": true,
+   "origin": [
+    0,
+    0,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "faces": {}
+  }
+ ],
+ "outliner": [
+  {
+   "name": "body",
+   "origin": [
+    0,
+    12,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "uuid": "a920eb64-bf2a-4c5e-93f9-68a80da53aad",
+   "export": true,
+   "isOpen": true,
+   "children": [
+    "cbf85d19-a084-42f1-a735-6c6aaa571230",
+    "9fbc7330-75ef-4337-853b-5c9202151018",
+    {
+     "name": "head",
+     "origin": [
+      0,
+      24,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "uuid": "4daf8e50-fcc4-4346-ba2b-83cf79db0217",
+     "export": true,
+     "isOpen": true,
+     "children": [
+      "51dc2f6f-9137-445f-8ad2-fd7f0dfd4986",
+      {
+       "name": "jaw",
+       "origin": [
+        0,
+        24.5,
+        -2
+       ],
+       "rotation": [
+        0,
+        0,
+        0
+       ],
+       "uuid": "c022860e-14b3-4415-aa8c-22857e57c8d8",
+       "export": true,
+       "isOpen": true,
+       "children": [
+        "b608877a-7e03-471f-910f-8b534560292e"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "arm_right",
+     "origin": [
+      -5,
+      22.5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "uuid": "aed8cd13-ef1e-4087-9d5f-cce86c1759fc",
+     "export": true,
+     "isOpen": true,
+     "children": [
+      "3544785f-5ce5-48ae-b2f6-2dbb06c2093c"
+     ]
+    },
+    {
+     "name": "arm_left",
+     "origin": [
+      5,
+      22.5,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "uuid": "e1ec30d2-f909-485a-a666-4b5b31b37850",
+     "export": true,
+     "isOpen": true,
+     "children": [
+      "a087c074-5f75-40b6-91ef-ec21a8c27c45"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "leg_right",
+   "origin": [
+    -2,
+    12,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "uuid": "fb391cb2-ce30-404f-9d5a-c80beb18bfe5",
+   "export": true,
+   "isOpen": true,
+   "children": [
+    "aa15e802-4b69-4381-b469-602eb10839d7"
+   ]
+  },
+  {
+   "name": "leg_left",
+   "origin": [
+    2,
+    12,
+    0
+   ],
+   "rotation": [
+    0,
+    0,
+    0
+   ],
+   "uuid": "2187cb15-40f4-4a93-bf4c-00befe419e77",
+   "export": true,
+   "isOpen": true,
+   "children": [
+    "f36763bf-5ee2-40bc-b0e1-bf65227ae29c"
+   ]
+  }
+ ],
+ "textures": [
+  {
+   "name": "rotwalker.png",
+   "path": "../../textures/entity/bb/rotwalker.png",
+   "id": "0"
+  }
+ ],
+ "_about": "🧟 ZOMBIEMOD's first Rotwalker (tools/zombies/zombies_assets.mjs); the zombie modelling round replaces it. Groups are the bones RotwalkerModel animates: body, head, jaw, arm_right, arm_left, leg_right, leg_left."
+}

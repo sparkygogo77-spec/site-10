@@ -1,0 +1,93 @@
+{
+ "title": "Zombies: 8 shots lock the slide; a reload plays its clips in order and leaves 8 / 24",
+ "lane": "zombiemod",
+ "ticks": 90,
+ "scene": [
+  {
+   "from": [
+    0,
+    40,
+    0
+   ],
+   "to": [
+    7,
+    40,
+    7
+   ],
+   "block": "minecraft:stone"
+  }
+ ],
+ "standin": {
+  "at": [
+   1.5,
+   41,
+   3.5
+  ],
+  "yaw": -90,
+  "pitch": -20,
+  "mode": "creative",
+  "hold": "lanternring:pistol_1911"
+ },
+ "steps": [
+  {
+   "from": 5,
+   "to": 40,
+   "do": "fire",
+   "n": 8
+  },
+  {
+   "at": 45,
+   "do": "reload"
+  }
+ ],
+ "checks": [
+  {
+   "at": 41,
+   "what": "ammo",
+   "mag": 0,
+   "reserve": 32,
+   "why": "8 shots empty the magazine"
+  },
+  {
+   "at": 41,
+   "what": "slide_locked",
+   "why": "the slide locks back on the 8th"
+  },
+  {
+   "at": "end",
+   "what": "ammo",
+   "mag": 8,
+   "reserve": 24,
+   "why": "a reload leaves 8 in and 24 spare"
+  },
+  {
+   "at": "end",
+   "what": "clip_order",
+   "clips": [
+    "mag_release",
+    "mag_out",
+    "mag_in",
+    "slide_release"
+   ],
+   "why": "release, out, in, slide forward"
+  },
+  {
+   "at": "end",
+   "what": "slide_locked",
+   "not": 1,
+   "why": "the slide went forward"
+  }
+ ],
+ "camera": {
+  "at": [
+   -2,
+   44,
+   0
+  ],
+  "look": [
+   2,
+   42,
+   4
+  ]
+ }
+}

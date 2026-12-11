@@ -1,0 +1,78 @@
+{
+ "title": "Zombies: passing the points bar 6 times gives 4 power-ups that round, not more",
+ "lane": "zombiemod",
+ "ticks": 30,
+ "scene": [
+  {
+   "from": [
+    0,
+    40,
+    0
+   ],
+   "to": [
+    11,
+    40,
+    7
+   ],
+   "block": "minecraft:stone"
+  }
+ ],
+ "standin": {
+  "at": [
+   1.5,
+   41,
+   3.5
+  ],
+  "yaw": -90,
+  "mode": "creative"
+ },
+ "steps": [
+  {
+   "at": 1,
+   "do": "round_start",
+   "round": 20,
+   "players": 1,
+   "seed": 3
+  },
+  {
+   "at": 1,
+   "do": "spawn_zombie",
+   "mob": "z",
+   "n": 24,
+   "cols": 6,
+   "target": [
+    5.5,
+    41,
+    1.5
+   ],
+   "tier": "walk",
+   "speed": 1.6,
+   "idle": 1
+  },
+  {
+   "at": 25,
+   "do": "kill_all",
+   "points": 1000
+  }
+ ],
+ "checks": [
+  {
+   "at": 26,
+   "what": "drops_is",
+   "value": 4,
+   "why": "4 power-ups that round, the most there can be"
+  }
+ ],
+ "camera": {
+  "at": [
+   -3,
+   45,
+   -3
+  ],
+  "look": [
+   6,
+   41,
+   4
+  ]
+ }
+}

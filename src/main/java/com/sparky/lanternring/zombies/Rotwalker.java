@@ -1,0 +1,443 @@
+package com.sparky.lanternring.zombies;
+
+import java.util.ArrayDeque;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * 🧟 ZOMBIEMOD: the round mode's zombie, our own (no other game's names or looks): a blocky textured cube figure
+ * (RotwalkerRenderer; the modelling round's six takes replace its model and texture). Every one walks at its own speed,
+ * rolled by {@link ZombieRules#rollZombie} when it spawns: shamble, walk, run, sprint (and crawl once both legs are shot
+ * off), at exactly that many blocks a second (its own {@link #travel}, not the vanilla speed curve), with its tier's clip.
+ *
+ * <p>Its life: rises out of the ground ({@code zombie.rise_s}), goes to its window and tears a board off every
+ * {@code barricade.tear_every} s, climbs through once none are left, then chases the nearest player of its game and swipes
+ * within {@code zombie.reach} every {@code zombie.swipe_every} s. Its health and legs are the rules' {@link ZombieRules.Body},
+ * in the round's numbers (vanilla health only keeps it alive until the rules say it died). Not saved: a zombie belongs to a
+ * game, and a world loaded later has no game for it.
+ */
+public class Rotwalker extends Monster {
+	public static final int RISE = 0, WALK = 1, TEAR = 2, CLIMB = 3, SWIPE = 4, IDLE = 5;
+	private static final EntityDataAccessor<Integer> TIER = SynchedEntityData.defineId(Rotwalker.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(Rotwalker.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> VARIANT = SynchedEntityData.defineId(Rotwalker.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(Rotwalker.class, EntityDataSerializers.INT);
+
+	/* ---- server side, set by its game ---- */
+	ZombieGame game;
+	String name = "";
+	String tier = "walk", clip = "zm_walk_a";
+	/** Blocks a second, exact. */
+	public double speed = 1.6;
+	ZombieRules.Body body;
+	int round = 1;
+	boolean idle;
+	BlockPos window;
+	Vec3 outside;
+	boolean inside = true;
+	int riseLeft, swipeCd, tearTimer;
+	public double lastDamage = Double.NaN;
+	/** Test clocks: the game tick it started moving and the one it first got within reach. */
+	int startedMoving = -1, arrived = -1;
+	private final ArrayDeque<Double> steps = new ArrayDeque<>();
+	/** For never_float: ticks off the ground and not falling. */
+	int hangTicks;
+	private Vec3 goal;
+	private boolean goalDirect;
+	private int repath;
+	public int actionTicks;
+	/** Client: the last action counter seen and the tick it changed (RotwalkerRenderer plays the move from there). */
+	public int seenAction, actionAt = -1;
+
+	public Rotwalker(EntityType<? extends Rotwalker> type, Level level) {
+		super(type, level);
+		xpReward = 0;
+	}
+
+	public static AttributeSupplier.Builder createAttributes() {
+		return Monster.createMonsterAttributes()
+				.add(Attributes.MAX_HEALTH, 20)
+				.add(Attributes.MOVEMENT_SPEED, 0.25)
+				.add(Attributes.FOLLOW_RANGE, 96)
+				.add(Attributes.KNOCKBACK_RESISTANCE, 1.0);
+	}
+
+	@Override
+	protected void defineSynchedData(SynchedEntityData.Builder builder) {
+		super.defineSynchedData(builder);
+		builder.define(TIER, 2);
+		builder.define(STATE, RISE);
+		builder.define(VARIANT, 0);
+		builder.define(ACTION, 0);
+	}
+
+	@Override
+	protected void registerGoals() {
+		/* Its game drives it (customServerAiStep); no vanilla goals. */
+	}
+
+	/* ---- what the client draws ---- */
+
+	/** 0 crawl, 1 shamble, 2 walk, 3 run, 4 sprint, 5 super-sprint. */
+	public int tierIndex() {
+		return entityData.get(TIER);
+	}
+
+	public int state() {
+		return entityData.get(STATE);
+	}
+
+	/** Its clip variant (a, b, c) inside the tier. */
+	public int variant() {
+		return entityData.get(VARIANT);
+	}
+
+	/** Counts up on every swipe or torn board, so the client plays the move once each time. */
+	public int action() {
+		return entityData.get(ACTION);
+	}
+
+	public boolean crawling() {
+		return tierIndex() == 0;
+	}
+
+	public String tier() {
+		return tier;
+	}
+
+	public String zmName() {
+		return name;
+	}
+
+	public ZombieGame game() {
+		return game;
+	}
+
+	public ZombieRules.Body body() {
+		return body;
+	}
+
+	public boolean idle() {
+		return idle;
+	}
+
+	void setState(int s) {
+		if (entityData.get(STATE) != s) entityData.set(STATE, s);
+	}
+
+	private void act() {
+		entityData.set(ACTION, entityData.get(ACTION) + 1);
+	}
+
+	/** Takes the roll: tier, speed and clip; the synced tier and variant follow. */
+	void setRoll(String tier, double speed, String clip) {
+		this.tier = tier;
+		this.speed = speed;
+		this.clip = clip;
+		int t = 2;
+		for (int i = 0; i < ZombieRules.TIERS.length; i++) if (ZombieRules.TIERS[i].equals(tier)) t = i;
+		entityData.set(TIER, t);
+		char last = clip.isEmpty() ? 'a' : clip.charAt(clip.length() - 1);
+		entityData.set(VARIANT, last >= 'a' && last <= 'c' ? last - 'a' : 0);
+	}
+
+	/* ---- its life ---- */
+
+	@Override
+	protected void customServerAiStep(ServerLevel level) {
+		if (game == null || game.stopped()) {
+			discard();
+			return;
+		}
+		if (actionTicks > 0) actionTicks--;
+		if (swipeCd > 0) swipeCd--;
+		if (riseLeft > 0) {
+			riseLeft--;
+			setState(RISE);
+			goal = null;
+			// Earth breaks around it as it climbs out of the ground.
+			if (riseLeft % 4 == 0) {
+				var below = level.getBlockState(blockPosition().below());
+				if (!below.isAir()) level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, below), getX(), getY() + 0.1, getZ(), 6, 0.3, 0.05, 0.3, 0.05);
+			}
+			if (riseLeft == 0) level.playSound(null, blockPosition(), SoundEvents.ZOMBIE_AMBIENT, SoundSource.HOSTILE, 0.8f, 0.7f + random.nextFloat() * 0.2f);
+			return;
+		}
+		if (game.over()) {
+			goal = null;
+			setState(IDLE);
+			return;
+		}
+		if (idle) {
+			goal = null;
+			setState(IDLE);
+			return;
+		}
+		if (window != null && !inside) {
+			windowStep(level);
+			return;
+		}
+		ServerPlayer target = game.target(this);
+		if (target == null) {
+			goal = null;
+			setState(IDLE);
+			return;
+		}
+		double reach = game.n.zombie.reach;
+		double d = horizontal(target.position());
+		if (d <= reach) {
+			if (arrived < 0) arrived = game.ticks;
+			goal = null;
+			faceToward(target.position());
+			if (swipeCd <= 0 && game.canSwipe(target)) {
+				swipeCd = (int) Math.round(game.n.zombie.swipe_every * 20);
+				setState(SWIPE);
+				act();
+				actionTicks = 8;
+				game.swipe(this, target);
+			} else if (actionTicks == 0) setState(WALK);
+			return;
+		}
+		setState(WALK);
+		walkTo(level, target.position(), d > 6 ? 10 : 4);
+	}
+
+	private void windowStep(ServerLevel level) {
+		int boards = ZmWindowBlock.boards(level, window);
+		Vec3 wc = Vec3.atBottomCenterOf(window);
+		Vec3 out = outside;
+		Vec3 front = wc.add(out.scale(0.95));
+		if (boards > 0) {
+			if (horizontal(front) > 0.3) {
+				setState(WALK);
+				tearTimer = 0;
+				walkTo(level, front, 6);
+				return;
+			}
+			goal = null;
+			faceToward(wc);
+			setState(TEAR);
+			tearTimer++;
+			if (tearTimer >= Math.round(game.n.barricade.tear_every * 20)) {
+				tearTimer = 0;
+				act();
+				actionTicks = 10;
+				ZmWindowBlock.tear(level, window, this);
+				game.tore(window);
+			}
+			return;
+		}
+		// No boards left: climb straight through and on in.
+		setState(CLIMB);
+		Vec3 in = wc.subtract(out.scale(1.3));
+		goal = in;
+		goalDirect = true;
+		if (position().subtract(wc).dot(out) < -0.75) {
+			inside = true;
+			goalDirect = false;
+		}
+	}
+
+	/** Heads for a spot: a path when it is far (rebuilt every {@code every} ticks), straight on when close or no path. */
+	private void walkTo(ServerLevel level, Vec3 to, int every) {
+		if (startedMoving < 0) startedMoving = game.ticks;
+		if (goal == null || goalDirect || --repath <= 0 || goal.distanceToSqr(to) > 1) {
+			goal = to;
+			goalDirect = false;
+			repath = every;
+			getNavigation().moveTo(to.x, to.y, to.z, 1.0);
+		}
+	}
+
+	/** Where it steps this tick: the path's next point, or the goal itself. */
+	private Vec3 wanted() {
+		if (goal == null) return null;
+		if (!goalDirect) {
+			Path p = getNavigation().getPath();
+			if (p != null && !p.isDone() && horizontal(goal) > 1.2) return p.getNextEntityPos(this);
+		}
+		return goal;
+	}
+
+	/** Heard a shot or a noise: turns to it at once and comes (an idle one wakes). */
+	void hear(Vec3 at) {
+		faceToward(at);
+		idle = false;
+	}
+
+	void faceToward(Vec3 at) {
+		double dx = at.x - getX(), dz = at.z - getZ();
+		if (dx * dx + dz * dz < 1e-6) return;
+		float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90f;
+		setYRot(yaw);
+		yBodyRot = yaw;
+		yBodyRotO = yaw;
+		setYHeadRot(yaw);
+	}
+
+	double horizontal(Vec3 p) {
+		double dx = p.x - getX(), dz = p.z - getZ();
+		return Math.sqrt(dx * dx + dz * dz);
+	}
+
+	/** Exactly its speed toward where it is going, with gravity, a jump when blocked, and room kept from the others. */
+	@Override
+	public void travel(Vec3 input) {
+		if (level().isClientSide() || game == null) {
+			super.travel(input);
+			return;
+		}
+		double vy = getDeltaMovement().y;
+		double hx = 0, hz = 0;
+		Vec3 want = riseLeft > 0 ? null : wanted();
+		double step = speed / 20.0;
+		if (want != null) {
+			double dx = want.x - getX(), dz = want.z - getZ(), len = Math.sqrt(dx * dx + dz * dz);
+			if (len > 1e-4) {
+				double s = Math.min(step, len);
+				hx = dx / len * s;
+				hz = dz / len * s;
+				if (!goalDirect || state() == CLIMB) faceToward(new Vec3(want.x, getY(), want.z));
+			}
+		}
+		// Room from the others: never inside another zombie.
+		double px = 0, pz = 0;
+		double room = getBbWidth() + 0.06;
+		for (Rotwalker o : game.zombies()) {
+			if (o == this || o.isRemoved()) continue;
+			double dx = getX() - o.getX(), dz = getZ() - o.getZ(), dd = dx * dx + dz * dz;
+			if (dd >= room * room || Math.abs(getY() - o.getY()) > 1.5) continue;
+			double d = Math.sqrt(dd);
+			if (d < 1e-4) {
+				dx = (getId() % 2 == 0 ? 1 : -1) * 0.01;
+				dz = 0.01;
+				d = 0.0141;
+			}
+			double push = (room - d) * 0.5;
+			px += dx / d * push;
+			pz += dz / d * push;
+		}
+		double pl = Math.sqrt(px * px + pz * pz), cap = Math.max(step, 0.05);
+		if (pl > cap) {
+			px = px / pl * cap;
+			pz = pz / pl * cap;
+		}
+		hx += px;
+		hz += pz;
+		if (onGround() && vy < 0) vy = 0;
+		vy = (vy - 0.08) * 0.98;
+		Vec3 before = position();
+		move(MoverType.SELF, new Vec3(hx, vy, hz));
+		Vec3 moved = position().subtract(before);
+		boolean blocked = want != null && horizontalCollision && onGround();
+		setDeltaMovement(0, onGround() ? 0 : getDeltaMovement().y, 0);
+		if (blocked && state() != CLIMB) setDeltaMovement(0, 0.42, 0);
+		double h = Math.sqrt(moved.x * moved.x + moved.z * moved.z);
+		if (want != null && h > 1e-3) {
+			steps.addLast(h);
+			while (steps.size() > 20) steps.removeFirst();
+		}
+		hangTicks = !onGround() && Math.abs(moved.y) < 0.005 ? hangTicks + 1 : 0;
+	}
+
+	/** Blocks a second over its last 20 moving ticks. */
+	public double measuredSpeed() {
+		if (steps.isEmpty()) return 0;
+		double s = 0;
+		for (double d : steps) s += d;
+		return s / steps.size() * 20;
+	}
+
+	/** Both legs gone: it drops to a crawl at the crawl speed (the rules' withTier). */
+	void loseLegs() {
+		ZombieRules.Roll r = ZombieRules.withTier("crawl", game.rand, game.n);
+		setRoll("crawl", r.speed(), r.clip());
+		steps.clear();
+		if (level() instanceof ServerLevel s) {
+			s.playSound(null, blockPosition(), SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, SoundSource.HOSTILE, 0.5f, 1.4f);
+			s.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.MUD.defaultBlockState()), getX(), getY() + 0.4, getZ(), 14, 0.2, 0.2, 0.2, 0.1);
+		}
+	}
+
+	/* ---- damage: only the game's shots (and its own kill) hurt it ---- */
+
+	@Override
+	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+		if (source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurtServer(level, source, amount);
+		if (game != null && source.getEntity() instanceof ServerPlayer p && game.has(p) && body != null) {
+			// Other weapons count as a body hit at their own damage, through the same rules.
+			game.shot(this, p, "body", amount, false);
+			return true;
+		}
+		return false;
+	}
+
+	/** The rules say it died: the vanilla death (falls over, puffs away) plays from here. */
+	void killByGame(ServerLevel level) {
+		setState(IDLE);
+		goal = null;
+		setHealth(0);
+		die(level.damageSources().generic());
+	}
+
+	@Override
+	public boolean removeWhenFarAway(double distance) {
+		return false;
+	}
+
+	@Override
+	public boolean shouldBeSaved() {
+		return false;
+	}
+
+	@Override
+	protected void addAdditionalSaveData(ValueOutput out) {
+		super.addAdditionalSaveData(out);
+	}
+
+	@Override
+	protected void readAdditionalSaveData(ValueInput in) {
+		super.readAdditionalSaveData(in);
+	}
+
+	@Override
+	public boolean isPushable() {
+		return false;
+	}
+
+	@Override
+	protected net.minecraft.sounds.SoundEvent getAmbientSound() {
+		return SoundEvents.ZOMBIE_AMBIENT;
+	}
+
+	@Override
+	protected net.minecraft.sounds.SoundEvent getHurtSound(DamageSource source) {
+		return SoundEvents.ZOMBIE_HURT;
+	}
+
+	@Override
+	protected net.minecraft.sounds.SoundEvent getDeathSound() {
+		return SoundEvents.ZOMBIE_DEATH;
+	}
+}

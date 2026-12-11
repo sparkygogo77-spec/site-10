@@ -31,7 +31,8 @@ import net.minecraft.world.phys.Vec3;
  * The model is J's, from Blender; until it lands a flat stand-in texture is used.
  */
 public class Pistol1911Item extends Item {
-	public static final int MAGAZINE = 7;
+	/** 🧟 ZOMBIEMOD: 8, as 🔫 GUN1911's card has it (zombies.json start_gun.magazine). */
+	public static final int MAGAZINE = 8;
 	static final double RANGE = 64;
 	static final float DAMAGE = 8f;
 	/** Ticks between shots (semi-automatic). */
@@ -49,6 +50,8 @@ public class Pistol1911Item extends Item {
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
 		ItemStack stack = player.getItemInHand(hand);
+		// 🧟 ZOMBIEMOD: inside a zombies game the card's gun (magazine and reserve, refire, reload clips) takes the pull.
+		if (player instanceof ServerPlayer sp && com.sparky.lanternring.zombies.ZombieGun.use(sp, stack, hand)) return InteractionResult.CONSUME;
 		if (player.getCooldowns().isOnCooldown(stack)) return InteractionResult.FAIL;
 		if (!(level instanceof ServerLevel server)) return InteractionResult.CONSUME;
 		if (player.isShiftKeyDown() || rounds(stack) == 0) {
@@ -74,6 +77,20 @@ public class Pistol1911Item extends Item {
 		stack.set(ModComponents.ROUNDS, rounds(stack) - 1);
 		player.getCooldowns().addCooldown(stack, REFIRE);
 		RingPowers.Target aim = RingPowers.trace(level, player, RANGE);
+		effects(level, player, hand, aim);
+		if (aim.entity() instanceof LivingEntity target) {
+			target.hurtServer(level, level.damageSources().playerAttack(player), DAMAGE);
+			level.sendParticles(ParticleTypes.CRIT, aim.pos().x, aim.pos().y, aim.pos().z, 6, 0.1, 0.1, 0.1, 0.2);
+		} else if (aim.hitBlock()) {
+			level.sendParticles(ParticleTypes.SMOKE, aim.pos().x, aim.pos().y, aim.pos().z, 4, 0.05, 0.05, 0.05, 0.02);
+		}
+		if (player instanceof ServerPlayer sp) {
+			sp.sendOverlayMessage(Component.translatable("message.lanternring.pistol_rounds", rounds(stack), MAGAZINE).withStyle(ChatFormatting.GRAY));
+		}
+	}
+
+	/** The shot as it is seen and heard: muzzle flash and smoke, the round's trail, the bang (the zombies mode's shot too). */
+	public static void effects(ServerLevel level, Player player, InteractionHand hand, RingPowers.Target aim) {
 		Vec3 look = player.getLookAngle();
 		Vec3 side = look.cross(new Vec3(0, 1, 0));
 		side = side.lengthSqr() < 1e-4 ? Vec3.ZERO : side.normalize();
@@ -90,15 +107,6 @@ public class Pistol1911Item extends Item {
 		}
 		level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.45f, 2.0f);
 		level.playSound(null, player.blockPosition(), SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 1.0f, 0.8f);
-		if (aim.entity() instanceof LivingEntity target) {
-			target.hurtServer(level, level.damageSources().playerAttack(player), DAMAGE);
-			level.sendParticles(ParticleTypes.CRIT, aim.pos().x, aim.pos().y, aim.pos().z, 6, 0.1, 0.1, 0.1, 0.2);
-		} else if (aim.hitBlock()) {
-			level.sendParticles(ParticleTypes.SMOKE, aim.pos().x, aim.pos().y, aim.pos().z, 4, 0.05, 0.05, 0.05, 0.02);
-		}
-		if (player instanceof ServerPlayer sp) {
-			sp.sendOverlayMessage(Component.translatable("message.lanternring.pistol_rounds", rounds(stack), MAGAZINE).withStyle(ChatFormatting.GRAY));
-		}
 	}
 
 	@Override

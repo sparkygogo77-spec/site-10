@@ -1,0 +1,92 @@
+{
+ "title": "Zombies: a round 5 zombie 40 blocks out takes 22 body shots",
+ "lane": "zombiemod",
+ "ticks": 50,
+ "scene": [
+  {
+   "from": [
+    0,
+    40,
+    0
+   ],
+   "to": [
+    43,
+    40,
+    7
+   ],
+   "block": "minecraft:stone"
+  }
+ ],
+ "standin": {
+  "at": [
+   1.5,
+   41,
+   3.5
+  ],
+  "yaw": -90,
+  "mode": "creative"
+ },
+ "steps": [
+  {
+   "at": 1,
+   "do": "spawn_zombie",
+   "mob": "z",
+   "target": [
+    41.5,
+    41,
+    3.5
+   ],
+   "round": 5,
+   "tier": "walk",
+   "speed": 1.6,
+   "idle": 1
+  },
+  {
+   "from": 25,
+   "to": 45,
+   "do": "fire_at",
+   "mob": "z",
+   "part": "body"
+  },
+  {
+   "at": 47,
+   "do": "fire_at",
+   "mob": "z",
+   "part": "body"
+  }
+ ],
+ "checks": [
+  {
+   "at": 45,
+   "what": "damage_was",
+   "mob": "z",
+   "value": 25,
+   "why": "25 a shot that far out"
+  },
+  {
+   "at": 46,
+   "what": "mob_dead",
+   "mob": "z",
+   "not": 1,
+   "why": "alive after 21 shots"
+  },
+  {
+   "at": 48,
+   "what": "mob_dead",
+   "mob": "z",
+   "why": "dead on the 22nd"
+  }
+ ],
+ "camera": {
+  "at": [
+   -3,
+   45,
+   -4
+  ],
+  "look": [
+   20,
+   41,
+   4
+  ]
+ }
+}

@@ -1,0 +1,110 @@
+{
+ "title": "Zombies: round 1 is all walkers, each its own speed",
+ "lane": "zombiemod",
+ "ticks": 80,
+ "scene": [
+  {
+   "from": [
+    0,
+    40,
+    0
+   ],
+   "to": [
+    23,
+    40,
+    7
+   ],
+   "block": "minecraft:stone"
+  }
+ ],
+ "standin": {
+  "at": [
+   1.5,
+   41,
+   3.5
+  ],
+  "yaw": -90,
+  "mode": "creative"
+ },
+ "steps": [
+  {
+   "at": 1,
+   "do": "roll",
+   "round": 1,
+   "n": 200,
+   "seed": 11
+  },
+  {
+   "at": 1,
+   "do": "spawn_zombie",
+   "mob": "a",
+   "target": [
+    21.5,
+    41,
+    2.5
+   ],
+   "tier": "walk",
+   "speed": 1.6
+  },
+  {
+   "at": 1,
+   "do": "spawn_zombie",
+   "mob": "b",
+   "target": [
+    21.5,
+    41,
+    4.5
+   ],
+   "round": 1
+  }
+ ],
+ "checks": [
+  {
+   "at": "end",
+   "what": "tier_share",
+   "tier": "walk",
+   "min": 1,
+   "max": 1,
+   "why": "every round 1 zombie walks"
+  },
+  {
+   "at": "end",
+   "what": "speeds_in_band",
+   "why": "every speed inside its tier's band"
+  },
+  {
+   "at": "end",
+   "what": "speeds_differ",
+   "value": 20,
+   "why": "no two of the first 20 share a speed"
+  },
+  {
+   "at": 75,
+   "what": "speed_between",
+   "mob": "a",
+   "min": 1.5,
+   "max": 1.7,
+   "why": "a walker set to 1.6 walks 1.6 blocks a second"
+  },
+  {
+   "at": 75,
+   "what": "speed_between",
+   "mob": "b",
+   "min": 0.85,
+   "max": 1.84,
+   "why": "a rolled round 1 zombie walks or shambles"
+  }
+ ],
+ "camera": {
+  "at": [
+   -4,
+   46,
+   -3
+  ],
+  "look": [
+   12,
+   41,
+   4
+  ]
+ }
+}
