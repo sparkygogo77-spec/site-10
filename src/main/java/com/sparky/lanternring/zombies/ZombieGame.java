@@ -335,7 +335,7 @@ public final class ZombieGame {
 
 	boolean canSwipe(ServerPlayer p) {
 		Gamer m = gamer(p);
-		return m != null && !m.ps.down && (p.gameMode() == GameType.SURVIVAL || p.gameMode() == GameType.ADVENTURE);
+		return m != null && !m.ps.down && !p.isSpectator() && !p.getAbilities().instabuild;
 	}
 
 	/** A swipe lands: the rules take the health; the player feels it (red flash, tilt, sound). */

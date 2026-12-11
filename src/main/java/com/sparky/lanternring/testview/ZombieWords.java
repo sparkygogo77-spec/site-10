@@ -56,6 +56,11 @@ final class ZombieWords {
 	private ZombieGame game() {
 		if (game == null) {
 			game = ZombieGame.create(run.stage.level(), List.of(me()), 1, true);
+			// A survival stand-in is one the zombies can swipe: no creative building on it, whatever the mock player began as.
+			if (run.script.mode.equals("survival") || run.script.mode.equals("adventure")) {
+				me().getAbilities().instabuild = false;
+				me().getAbilities().invulnerable = false;
+			}
 			for (TestScript.Box b : run.script.scene) {
 				if (!b.block().equals("lanternring:zm_window")) continue;
 				for (int x = Math.min(b.from()[0], b.to()[0]); x <= Math.max(b.from()[0], b.to()[0]); x++)
@@ -251,7 +256,7 @@ final class ZombieWords {
 			}
 			case "speed_between" -> {
 				double v = z == null ? 0 : z.measuredSpeed();
-				yield new Seen(z != null && v >= c.num("min", 0) && v <= c.num("max", 99), ScriptRunner.round(v) + " blocks/s (" + (z == null ? "?" : z.tier()) + ")");
+				yield new Seen(z != null && v >= c.num("min", 0) && v <= c.num("max", 99), ScriptRunner.round(v) + " blocks/s (" + (z == null ? "?" : z.tier() + ", at " + ScriptRunner.fmt(run.stage.rel(z.position())) + ", state " + z.state()) + ")");
 			}
 			case "tier_is" -> new Seen(z != null && z.tier().equals(c.word("tier", "")), z == null ? "no zombie" : z.tier());
 			case "arrives_sooner" -> {
