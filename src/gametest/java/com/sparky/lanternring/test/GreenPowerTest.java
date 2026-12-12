@@ -133,9 +133,15 @@ public class GreenPowerTest implements FabricClientGameTest {
 
 	private void wall() {
 		land(RingMode.WALL, false);
-		look(CameraType.THIRD_PERSON_BACK, 0, 10);
-		tap();
-		shots("form", 1, 3, 8, 30);
+		look(CameraType.THIRD_PERSON_BACK, 0, 22);
+		hold();
+		for (int i = 0; i < 10; i++) {
+			ctx.getInput().lookAt(i * 2.5f, 22f - i * 2.5f);
+			ctx.waitTicks(1);
+		}
+		shots("form", 2, 10);
+		release();
+		shots("stand", 20);
 		tap();
 		shots("end", 3, 8);
 	}
@@ -159,11 +165,16 @@ public class GreenPowerTest implements FabricClientGameTest {
 		server(p -> {
 			for (int x = -12; x <= 12; x++) for (int z = 2; z < 12; z++) for (int y = -DOWN + 2; y < 0; y++) set(p, x, y, z, Blocks.AIR.defaultBlockState());
 		});
-		look(CameraType.THIRD_PERSON_BACK, 0, 22);
-		tap();
-		shots("form", 1, 4, 10, 30);
-		look(CameraType.FIRST_PERSON, 0, 25);
-		shots("fp", 4);
+		look(CameraType.THIRD_PERSON_BACK, 0, 30);
+		hold();
+		shots("aim", 6);
+		hold(false);
+		ctx.getInput().lookAt(0f, 12f);
+		shots("form", 8, 24);
+		ctx.getInput().releaseKey(o -> o.keyAttack);
+		release();
+		look(CameraType.FIRST_PERSON, 0, 22);
+		shots("fp", 6);
 		tap();
 		shots("end", 4, 9);
 	}

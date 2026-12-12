@@ -517,7 +517,7 @@ public final class LabSettings {
 	public DrillModel drillModel = DrillModel.CLASSIC;
 	public BarrierSurface barrierSurface = BarrierSurface.PICKED;
 	public VioletLook violetLook = VioletLook.V1;
-	public ConstructOpacity constructOpacity = ConstructOpacity.P50;
+	public ConstructOpacity constructOpacity = ConstructOpacity.P100;   // J's own setting: at half, dark neon washed out pale against the sky
 	public ConstructPig constructPig = ConstructPig.P2;
 	public ConstructWarden constructWarden = ConstructWarden.R4B;
 	public ConstructRays constructRays = ConstructRays.D2;
@@ -701,7 +701,7 @@ public final class LabSettings {
 					.withOld(ConstructLook.X3_EMERALD, ConstructLook.H2_NEON),
 			new Option<>(Group.CONSTRUCTS, "wall_look", WallLook.class, s -> s.wallLook, (s, v) -> s.wallLook = v).withPick(WallLook.BR1_EMERALD),
 			new Option<>(Group.CONSTRUCTS, "barrier_surface", BarrierSurface.class, s -> s.barrierSurface, (s, v) -> s.barrierSurface = v),
-			new Option<>(Group.CONSTRUCTS, "construct_opacity", ConstructOpacity.class, s -> s.constructOpacity, (s, v) -> s.constructOpacity = v).withPick(ConstructOpacity.P30),
+			new Option<>(Group.CONSTRUCTS, "construct_opacity", ConstructOpacity.class, s -> s.constructOpacity, (s, v) -> s.constructOpacity = v).withPick(ConstructOpacity.P100),
 			new Option<>(Group.CONSTRUCTS, "block_glow", BlockGlow.class, s -> s.blockGlow, (s, v) -> s.blockGlow = v),
 			new Option<>(Group.CONSTRUCTS, "construct_rays", ConstructRays.class, s -> s.constructRays, (s, v) -> s.constructRays = v).withPick(ConstructRays.D2),
 			new Option<>(Group.CONSTRUCTS, "construct_pig", ConstructPig.class, s -> s.constructPig, (s, v) -> s.constructPig = v).withPick(ConstructPig.P2),
