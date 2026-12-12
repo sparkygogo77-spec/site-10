@@ -41,7 +41,7 @@ public final class ModEntities {
 
 	/** The Yellow Lantern's biggest Blast (level 4): a gaunt fear construct that sprints at what you aim at. */
 	public static final EntityType<DreadRunner> DREAD_RUNNER = register("dread_runner",
-			EntityType.Builder.<DreadRunner>of(DreadRunner::new, MobCategory.MISC).sized(1.6f, 4f).eyeHeight(3.4f)
+			EntityType.Builder.<DreadRunner>of(DreadRunner::new, MobCategory.MISC).sized(1.6f, 3.4f).eyeHeight(2.9f)
 					.fireImmune().noLootTable().clientTrackingRange(16).updateInterval(1));
 
 	/** The Hope sanctuary's spinning turbine (drawn by the client from the sanctuary's block plan). */

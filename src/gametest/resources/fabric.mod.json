@@ -21,6 +21,7 @@
 			"com.sparky.lanternring.test.GreenPowerServerTest"
 		],
 		"fabric-client-gametest": [
+			"com.sparky.lanternring.test.WeighTest",
 			"com.sparky.lanternring.test.BlueVillageShotsTest",
 			"com.sparky.lanternring.test.ChargeArmTest",
 			"com.sparky.lanternring.test.WebShooterTest",
