@@ -1,0 +1,103 @@
+{
+ "title": "Zombies: 24 zombies down a 3-wide corridor never float or overlap",
+ "lane": "zombiemod",
+ "ticks": 200,
+ "scene": [
+  {
+   "from": [
+    0,
+    40,
+    0
+   ],
+   "to": [
+    27,
+    40,
+    4
+   ],
+   "block": "minecraft:stone"
+  },
+  {
+   "from": [
+    0,
+    41,
+    0
+   ],
+   "to": [
+    27,
+    42,
+    0
+   ],
+   "block": "minecraft:stone_bricks"
+  },
+  {
+   "from": [
+    0,
+    41,
+    4
+   ],
+   "to": [
+    27,
+    42,
+    4
+   ],
+   "block": "minecraft:stone_bricks"
+  }
+ ],
+ "standin": {
+  "at": [
+   1.5,
+   41,
+   2.5
+  ],
+  "yaw": -90,
+  "mode": "creative"
+ },
+ "steps": [
+  {
+   "at": 1,
+   "do": "spawn_zombie",
+   "mob": "z",
+   "n": 24,
+   "cols": 3,
+   "target": [
+    10.5,
+    41,
+    1.5
+   ],
+   "tier": "run",
+   "speed": 3.2
+  }
+ ],
+ "checks": [
+  {
+   "at": "end",
+   "what": "never_float",
+   "value": 0.05,
+   "why": "none hangs in the air"
+  },
+  {
+   "at": "end",
+   "what": "never_inside",
+   "value": 0.1,
+   "why": "none inside a block or another zombie"
+  },
+  {
+   "at": "end",
+   "what": "alive_at_most",
+   "value": 24,
+   "why": "all 24 in"
+  }
+ ],
+ "camera": {
+  "at": [
+   -3,
+   47,
+   2
+  ],
+  "look": [
+   14,
+   41,
+   2
+  ]
+ }
+}

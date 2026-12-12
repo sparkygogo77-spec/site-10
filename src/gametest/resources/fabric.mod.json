@@ -16,7 +16,8 @@
 			"com.sparky.lanternring.test.NewThingsTest",
 			"com.sparky.lanternring.test.ArenaServerTest",
 			"com.sparky.lanternring.test.WebSixServerTest",
-			"com.sparky.lanternring.test.LassoRopeTest"
+			"com.sparky.lanternring.test.LassoRopeTest",
+			"com.sparky.lanternring.test.ZombiesGameTest"
 		],
 		"fabric-client-gametest": [
 			"com.sparky.lanternring.test.ChargeArmTest",

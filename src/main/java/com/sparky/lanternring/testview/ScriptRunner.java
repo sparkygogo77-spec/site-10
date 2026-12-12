@@ -69,6 +69,8 @@ public final class ScriptRunner {
 	private WebCrater.Crater slamCrater;
 	private boolean slamLanded;
 	private int globsAtStart;
+	/** 🧟 ZOMBIEMOD: the zombies words and the test's own zombies game. */
+	private final ZombieWords zm = new ZombieWords(this);
 
 	public ScriptRunner(TestScript script, Stage stage) {
 		this.script = script;
@@ -185,9 +187,13 @@ public final class ScriptRunner {
 				case "glob" -> {
 					if (t == s.from()) glob(p, s, t);
 				}
-				default -> fail(t, "unknown step " + s.does());
+				default -> {
+					String why = zm.step(s, t);
+					if (why != null) fail(t, why);
+				}
 			}
 		}
+		zm.tick(t);
 		if (!slid) {
 			air = p.onGround() ? 0 : air + 1;
 			mostAir = Math.max(mostAir, air);
@@ -197,6 +203,7 @@ public final class ScriptRunner {
 			for (TestScript.Check c : script.checksAt(TestScript.END)) check(c, t);
 			finished = true;
 		}
+		if (finished) zm.end();
 	}
 
 	/** The slide, as SLIDESLAM2's server test drives it: along the stand-in's facing, hugging each step down. */
@@ -415,10 +422,12 @@ public final class ScriptRunner {
 				seen = ok ? "webbed" : "not webbed";
 			}
 			default -> {
-				ok = false;
-				seen = "unknown check";
+				ZombieWords.Seen r = zm.check(c, t);
+				ok = r.ok();
+				seen = r.seen();
 			}
 		}
+		if (c.not()) ok = !ok;
 		note("tick " + t + ": " + c.why() + " - " + seen + (ok ? " (ok)" : " (FAIL)"));
 		if (!ok) fail(t, c.why() + " (" + seen + ", want " + c.what() + " " + round(c.value()) + ")");
 	}
@@ -426,10 +435,11 @@ public final class ScriptRunner {
 	private boolean fail(int t, String why) {
 		if (failure == null) failure = "tick " + t + ": " + why;
 		finished = true;
+		zm.end();
 		return false;
 	}
 
-	private void note(String s) {
+	void note(String s) {
 		notes.add(s);
 	}
 
@@ -438,11 +448,11 @@ public final class ScriptRunner {
 		return new Vec3(-Math.sin(r), 0, Math.cos(r));
 	}
 
-	private static String round(double d) {
+	static String round(double d) {
 		return String.valueOf(Math.round(d * 100) / 100.0);
 	}
 
-	private static String fmt(Vec3 v) {
+	static String fmt(Vec3 v) {
 		return round(v.x) + " " + round(v.y) + " " + round(v.z);
 	}
 
@@ -468,6 +478,7 @@ public final class ScriptRunner {
 	}
 
 	public Entity mob(String name) {
-		return mobs.get(name);
+		Entity e = mobs.get(name);
+		return e != null ? e : zm.mob(name);
 	}
 }
