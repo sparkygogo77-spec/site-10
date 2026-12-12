@@ -3,7 +3,6 @@ package com.sparky.lanternring.client;
 import com.sparky.lanternring.Builds;
 import com.sparky.lanternring.ClientHooks;
 import com.sparky.lanternring.Corps;
-import com.sparky.lanternring.ModParticles;
 import com.sparky.lanternring.RingMode;
 import com.sparky.lanternring.item.PowerRingItem;
 import com.sparky.lanternring.net.AnvilInputPayload;
@@ -13,10 +12,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -100,64 +96,39 @@ public final class BuildInput {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null) return;
 		Vec3 c = area.center();
-		// While sizing, a dense bright line; once chosen, a calmer one.
-		float size = area.locked() ? 1.1f : 1.5f;
-		int life = area.locked() ? 11 : 3;
-		double step = area.locked() ? 0.9 : 0.45;
-		RandomSource r = mc.level.getRandom();
-		switch (area.shape()) {
-			case Builds.SQUARE -> {
-				double h = Math.round(area.radius()) + 0.5;
-				double[][] corners = {{-h, -h}, {h, -h}, {h, h}, {-h, h}};
-				for (int i = 0; i < 4; i++) {
-					double[] a = corners[i], b = corners[(i + 1) % 4];
-					double len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-					for (double t = 0; t < len; t += step) {
-						mote(mc.level, c.x + a[0] + (b[0] - a[0]) * t / len, c.z + a[1] + (b[1] - a[1]) * t / len, c.y, size, life);
+		// While sizing, a broad line with a broken one turning inside it; once chosen, the plain line.
+		boolean locked = area.locked();
+		double width = locked ? 0.16 : 0.24;
+		Vec3 x = new Vec3(1, 0, 0), z = new Vec3(0, 0, 1);
+		AimLines.show("build", area.shape() + ":" + Math.round(area.radius() * 4) + locked + area.rim().hashCode(), c, locked ? 14 : 5, true, () -> {
+			java.util.List<AimLines.Line> lines = new java.util.ArrayList<>();
+			switch (area.shape()) {
+				case Builds.SQUARE -> {
+					double h = Math.round(area.radius()) + 0.5;
+					lines.add(AimLines.outline(x, z, new double[][] {{-h, -h}, {h, -h}, {h, h}, {-h, h}}, width));
+				}
+				case Builds.PAINT -> {
+					// The painted edge: every edge block joined to its neighbours.
+					java.util.Set<Long> cells = new java.util.HashSet<>();
+					for (int packed : area.rim()) cells.add((long) (packed >> 16) << 32 | (short) (packed & 0xFFFF) & 0xFFFFFFFFL);
+					double ox = Math.floor(c.x) + 0.5 - c.x, oz = Math.floor(c.z) + 0.5 - c.z;
+					for (long cell : cells) {
+						int dx = (int) (cell >> 32), dz = (int) cell;
+						for (int[] to : new int[][] {{1, 0}, {0, 1}, {1, 1}, {1, -1}}) {
+							if (!cells.contains((long) (dx + to[0]) << 32 | (dz + to[1]) & 0xFFFFFFFFL)) continue;
+							lines.add(new AimLines.Line(new double[][] {{ox + dx, 0, oz + dz}, {ox + dx + to[0], 0, oz + dz + to[1]}}, width, 0, 0, true));
+						}
 					}
 				}
-				sprinkle(mc.level, r, c, h, area.locked());
-			}
-			case Builds.PAINT -> {
-				for (int packed : area.rim()) {
-					int dx = packed >> 16, dz = (short) (packed & 0xFFFF);
-					mote(mc.level, Math.floor(c.x) + dx + 0.5, Math.floor(c.z) + dz + 0.5, c.y, size, life);
+				default -> {
+					double rad = area.radius() + 0.5;
+					lines.add(AimLines.circle(rad, width, 0, 0));
+					if (!locked && rad > 2) lines.add(AimLines.circle(rad * 0.8, width * 0.7, 12, 0.015));
 				}
 			}
-			default -> {
-				double rad = area.radius() + 0.5;
-				int n = Math.max(12, (int) (rad * Math.PI * 2 / step));
-				for (int i = 0; i < n; i++) {
-					double a = i * Math.PI * 2 / n;
-					mote(mc.level, c.x + Math.cos(a) * rad, c.z + Math.sin(a) * rad, c.y, size, life);
-				}
-				sprinkle(mc.level, r, c, rad * 0.7, area.locked());
-			}
-		}
+			return lines;
+		});
 	}
 
-	private static void sprinkle(Level level, RandomSource r, Vec3 c, double half, boolean locked) {
-		if (locked) return;
-		for (int i = 0; i < LabFx.count(4); i++) {
-			double x = c.x + (r.nextDouble() * 2 - 1) * half, z = c.z + (r.nextDouble() * 2 - 1) * half;
-			double y = groundAt(level, x, z, c.y);
-			LabFx.spawn(ModParticles.MOTE, new Vec3(x, y + 0.1, z), new Vec3(0, 0.03, 0), 0.7f);
-		}
-	}
 
-	/** One glowing mote on the ground at (x, z), resting on whatever is there near height nearY. */
-	private static void mote(Level level, double x, double z, double nearY, float size, int life) {
-		double y = groundAt(level, x, z, nearY);
-		ConstructParticle p = LabFx.spawn(ModParticles.MOTE, new Vec3(x, y + 0.08, z), Vec3.ZERO, size);
-		if (p != null) p.lasting(life);
-	}
-
-	/** The top of the ground at (x, z), searched from a little above nearY down. */
-	private static double groundAt(Level level, double x, double z, double nearY) {
-		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos(Mth.floor(x), Mth.floor(nearY) + 6, Mth.floor(z));
-		for (int i = 0; i < 24; i++, pos.move(0, -1, 0)) {
-			if (!level.getBlockState(pos).canBeReplaced()) return pos.getY() + 1;
-		}
-		return nearY;
-	}
 }

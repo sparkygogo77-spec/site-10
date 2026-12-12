@@ -39,7 +39,6 @@ import net.minecraft.world.phys.Vec3;
  * through the pack-safe path, so it blooms under the patched Complementary pack.
  */
 public final class RamBarrierFx {
-	private static final Identifier GLASS = LanternRing.id("textures/entity/shockwave_glass.png");
 	private static final String MODEL = "ram_barrier";
 	/** Ticks the shell takes to fade in and out. */
 	private static final float FADE_IN = 6f;
@@ -53,9 +52,7 @@ public final class RamBarrierFx {
 	private static final float RIM_ALPHA = 0.85f;
 	/** Your own barrier is fainter, so it doesn't fill your view. */
 	private static final float OWN = 0.45f;
-	private static final int FRAMES = 64;
-	private static final int GRID = 8;
-	private static final int FRAME_TICKS = 2;
+	private static final int GRID = HardLight.GRID;
 
 	private static final class Barrier {
 		Vec3 dir;
@@ -211,9 +208,9 @@ public final class RamBarrierFx {
 			} else {
 				Vec3[] basis = basis(b.dir);
 				Vec3 eye = cam.subtract(mid);
-				int frame = Math.floorMod((int) (now / FRAME_TICKS), FRAMES);
+				int frame = HardLight.frame(now);
 				float f = fade;
-				RenderType glass = RenderTypes.entityTranslucentEmissive(CorpsTint.texture(GLASS, b.corps));
+				RenderType glass = RenderTypes.entityTranslucentEmissive(HardLight.glass(b.corps));
 				ctx.submitNodeCollector().submitCustomGeometry(pose, glass, (p, vc) -> shell(p, vc, basis, eye, f, frame, now));
 			}
 			pose.popPose();

@@ -30,18 +30,27 @@ public class DragonConstructRenderer extends EntityRenderer<DragonConstruct, Dra
 
 	public static class State extends EnderDragonRenderState {
 		float life;
+		/** How much of it is there (Forming), and which order its parts come in. */
+		float formed = 1f;
+		int seed;
 		Corps corps = Corps.GREEN;
 	}
 
 	public DragonConstructRenderer(EntityRendererProvider.Context context) {
 		super(context);
 		shadowRadius = 0.6f;
-		model = new EnderDragonModel(context.bakeLayer(ModelLayers.ENDER_DRAGON));
+		model = new EnderDragonModel(context.bakeLayer(ModelLayers.ENDER_DRAGON)) {
+			@Override
+			public void setupAnim(EnderDragonRenderState state) {
+				super.setupAnim(state);
+				if (state instanceof State s) Forming.apply(root(), s.formed, s.seed);
+			}
+		};
 	}
 
 	@Override
 	public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
-		Identifier texture = ConstructSkins.get("dragon", model.root(), VANILLA, 4, state.corps);
+		Identifier texture = ConstructSkins.get("dragon", model.root(), VANILLA, state.corps == Corps.GREEN ? 2 : 4, state.corps);
 		poseStack.pushPose();
 		poseStack.scale(DRAGON_SCALE, DRAGON_SCALE, DRAGON_SCALE);
 		float yr = state.getHistoricalPos(7).yRot();
@@ -85,5 +94,7 @@ public class DragonConstructRenderer extends EntityRenderer<DragonConstruct, Dra
 		state.partialTicks = partialTicks;
 		state.flightHistory.copyFrom(entity.flightHistory);
 		state.life = entity.lifeFraction();
+		state.formed = Forming.amount(entity, partialTicks);
+		state.seed = entity.getId();
 	}
 }

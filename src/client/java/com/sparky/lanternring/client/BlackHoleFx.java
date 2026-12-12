@@ -251,7 +251,7 @@ public final class BlackHoleFx {
 	}
 
 	/** From the server while the bearer aims: a small whirl of light where it will open, and its reach traced faintly. */
-	public static void marker(Vec3 center, float reach, int size) {
+	public static void marker(int key, Vec3 center, float reach, int size) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null) return;
 		RandomSource r = mc.level.getRandom();
@@ -266,13 +266,12 @@ public final class BlackHoleFx {
 			if (p != null) p.lasting(8);
 		}
 		LabFx.spawn(ModParticles.SPARK, center, Vec3.ZERO, 0.6f + 0.3f * size);
-		// The edge of its pull, a few dots at a time going round.
-		for (int i = 0; i < LabFx.count(3 + size); i++) {
-			double a = r.nextDouble() * Math.PI * 2;
-			ConstructParticle p = LabFx.spawn(ModParticles.MOTE, center.add(Math.cos(a) * reach, (r.nextDouble() - 0.5) * 0.4, Math.sin(a) * reach),
-					Vec3.ZERO, 0.6f);
-			if (p != null) p.lasting(10);
-		}
+		// The core it will open with, and the edge of its pull: broken rings of hard light turning opposite ways.
+		Vec3 x = new Vec3(1, 0, 0), z = new Vec3(0, 0, 1);
+		AimLines.show("hole" + key, "hole" + size, center, () -> java.util.List.of(
+				AimLines.ring(x, z, core, core, 0, 0.12 + 0.04 * size, 0, 0, false),
+				AimLines.ring(x, z, core * 1.9, core * 1.9, 0, 0.1 + 0.03 * size, 5, 0.09, false),
+				AimLines.ring(x, z, reach, reach, 0, 0.2, 4 + 4 * size, -0.02, false)));
 	}
 
 	// ---- every tick: the matter falling in ---------------------------------------------------

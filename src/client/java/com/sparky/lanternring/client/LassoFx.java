@@ -383,8 +383,8 @@ public final class LassoFx {
 			Vec3 center = target.getPosition(partial).add(0, target.getBbHeight() / 2, 0);
 			double spin = time * 0.02;
 			Corps corps = b.corps;
-			context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.entityTranslucentEmissive(CorpsTint.texture(SHELL, corps)),
-					(pose, buffer) -> sphere(pose, tinted(buffer, corps), center, b.radius, spin, camera, b.holding, time, null, 0));
+			context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.entityTranslucentEmissive(shellTexture(corps)),
+					(pose, buffer) -> sphere(pose, tinted(buffer, corps), center, b.radius, spin, camera, b.holding, time, null, 0, corps));
 			Entity holder = mc.level.getEntity(b.holder);
 			Vec3 ring = holder instanceof Player p ? ropeStart(mc, p, partial)
 					: holder instanceof CorpsVillager v ? CorpsVillager.ringPos(v, partial, center) : null;
@@ -408,8 +408,8 @@ public final class LassoFx {
 			Corps corps = d.corps;
 			if (t < SHELL_END) {
 				double spin = time * 0.02;
-				context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.entityTranslucentEmissive(CorpsTint.texture(SHELL, corps)),
-						(pose, buffer) -> sphere(pose, tinted(buffer, corps), d.center, d.radius, spin, camera, d.holding, time, ring, front));
+				context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.entityTranslucentEmissive(shellTexture(corps)),
+						(pose, buffer) -> sphere(pose, tinted(buffer, corps), d.center, d.radius, spin, camera, d.holding, time, ring, front, corps));
 			}
 			// The rope runs to the shell's near side, and pulls back into the ring once the shell is nearly gone.
 			if (d.rope != null) {
@@ -441,7 +441,16 @@ public final class LassoFx {
 	 * glows brighter while it is held in place.
 	 */
 	private static void sphere(PoseStack.Pose pose, VertexConsumer buffer, Vec3 center, double r, double spin,
-			Vec3 camera, boolean holding, double time, Vec3 cutRing, double front) {
+			Vec3 camera, boolean holding, double time, Vec3 cutRing, double front, Corps corps) {
+		if (corps == Corps.GREEN) {
+			// 💚 The picked construct look, its far wall showing through, inside a solid neon outline.
+			int frame = HardLight.frame((float) time);
+			float glass = (holding ? 0.62f : 0.5f) * (float) (0.95 + 0.05 * Math.sin(time * 0.15));
+			shell(pose, buffer, center, r * 0.995, spin, camera, glass, 0.3f, true, cutRing, front, frame);
+			shell(pose, buffer, center, r, spin, camera, glass, 0.35f, false, cutRing, front, frame);
+			shell(pose, buffer, center, r * 1.01, spin, camera, 0f, holding ? 0.95f : 0.8f, false, cutRing, front, NEON);
+			return;
+		}
 		float pulse = (float) (0.9 + 0.1 * Math.sin(time * 0.15));
 		float base = (holding ? 0.6f : 0.5f) * pulse;
 		shell(pose, buffer, center, r, spin, camera, base, 0.45f, false, cutRing, front);
@@ -456,6 +465,18 @@ public final class LassoFx {
 	 */
 	private static void shell(PoseStack.Pose pose, VertexConsumer buffer, Vec3 center, double r, double spin,
 			Vec3 camera, float base, float rim, boolean inside, Vec3 cutRing, double front) {
+		shell(pose, buffer, center, r, spin, camera, base, rim, inside, cutRing, front, OLD);
+	}
+
+	/** What a layer of the sphere is drawn in: the other corps' bubble texture, a plain neon, or (0 and up) that frame of the picked look. */
+	private static final int OLD = -1, NEON = -2;
+
+	private static Identifier shellTexture(Corps corps) {
+		return corps == Corps.GREEN ? HardLight.glass(corps) : CorpsTint.texture(SHELL, corps);
+	}
+
+	private static void shell(PoseStack.Pose pose, VertexConsumer buffer, Vec3 center, double r, double spin,
+			Vec3 camera, float base, float rim, boolean inside, Vec3 cutRing, double front, int frame) {
 		double edge = Math.max(0.3, r * 0.35);
 		for (int lat = 0; lat < LATITUDES; lat++) {
 			double t0 = Math.PI * lat / LATITUDES;
@@ -465,6 +486,15 @@ public final class LassoFx {
 				double p0 = Math.PI * 2 * lon / LONGITUDES + spin;
 				double p1 = Math.PI * 2 * (lon + 1) / LONGITUDES + spin;
 				float u0 = lon / (float) LONGITUDES, u1 = (lon + 1) / (float) LONGITUDES;
+				float tv0 = v0, tv1 = v1;
+				if (frame >= 0) {
+					// The strip tiles twice round and once from top to bottom, inside this frame's cell of the sheet.
+					int half = LONGITUDES / 2;
+					u0 = cell(frame % HardLight.GRID, lon % half / (float) half);
+					u1 = cell(frame % HardLight.GRID, (lon % half + 1) / (float) half);
+					tv0 = cell(frame / HardLight.GRID, v0);
+					tv1 = cell(frame / HardLight.GRID, v1);
+				}
 				Vec3 a = unit(t0, p0), bb = unit(t0, p1), c = unit(t1, p1), d = unit(t1, p0);
 				float qb = base, qr = rim;
 				if (cutRing != null) {
@@ -475,18 +505,24 @@ public final class LassoFx {
 					qr = rim + 0.5f * hot;
 				}
 				if (inside) {
-					sphereVertex(pose, buffer, center, d, r, camera, u0, v1, qb, qr, true);
-					sphereVertex(pose, buffer, center, c, r, camera, u1, v1, qb, qr, true);
-					sphereVertex(pose, buffer, center, bb, r, camera, u1, v0, qb, qr, true);
-					sphereVertex(pose, buffer, center, a, r, camera, u0, v0, qb, qr, true);
+					sphereVertex(pose, buffer, center, d, r, camera, u0, tv1, qb, qr, true, frame);
+					sphereVertex(pose, buffer, center, c, r, camera, u1, tv1, qb, qr, true, frame);
+					sphereVertex(pose, buffer, center, bb, r, camera, u1, tv0, qb, qr, true, frame);
+					sphereVertex(pose, buffer, center, a, r, camera, u0, tv0, qb, qr, true, frame);
 				} else {
-					sphereVertex(pose, buffer, center, a, r, camera, u0, v0, qb, qr, false);
-					sphereVertex(pose, buffer, center, bb, r, camera, u1, v0, qb, qr, false);
-					sphereVertex(pose, buffer, center, c, r, camera, u1, v1, qb, qr, false);
-					sphereVertex(pose, buffer, center, d, r, camera, u0, v1, qb, qr, false);
+					sphereVertex(pose, buffer, center, a, r, camera, u0, tv0, qb, qr, false, frame);
+					sphereVertex(pose, buffer, center, bb, r, camera, u1, tv0, qb, qr, false, frame);
+					sphereVertex(pose, buffer, center, c, r, camera, u1, tv1, qb, qr, false, frame);
+					sphereVertex(pose, buffer, center, d, r, camera, u0, tv1, qb, qr, false, frame);
 				}
 			}
 		}
+	}
+
+	/** A spot t (0 to 1) along cell {@code index} of the sheet, half a texel in from its edges. */
+	private static float cell(int index, float t) {
+		float inset = 0.5f / 1024f, size = 1f / HardLight.GRID;
+		return index * size + inset + (size - 2 * inset) * t;
 	}
 
 	private static Vec3 unit(double theta, double phi) {
@@ -494,7 +530,7 @@ public final class LassoFx {
 	}
 
 	private static void sphereVertex(PoseStack.Pose pose, VertexConsumer buffer, Vec3 center, Vec3 n, double r,
-			Vec3 camera, float u, float v, float base, float rim, boolean inside) {
+			Vec3 camera, float u, float v, float base, float rim, boolean inside, int frame) {
 		Vec3 p = center.add(n.scale(r));
 		Vec3 view = camera.subtract(p);
 		double facing = Math.abs(n.dot(view.normalize()));
@@ -504,6 +540,15 @@ public final class LassoFx {
 		if (alpha < 0.1f) alpha = 0f;
 		float glow = Math.min(1f, 0.75f + 0.25f * edge);
 		Vec3 normal = inside ? n.scale(-1) : n;
+		if (frame >= 0) {
+			vertex(pose, buffer, p, camera, u, v, 1f, 1f, 1f, alpha, normal);
+			return;
+		}
+		if (frame == NEON) {
+			float[] c = HardLight.edge(Corps.GREEN);
+			vertex(pose, buffer, p, camera, HardLight.SOLID, HardLight.SOLID, c[0], c[1], c[2], alpha, normal);
+			return;
+		}
 		vertex(pose, buffer, p, camera, u, v, 0.55f * glow + 0.3f * edge, glow, 0.7f * glow + 0.2f * edge, alpha, normal);
 	}
 
