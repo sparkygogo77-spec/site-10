@@ -15,6 +15,7 @@ import org.joml.Vector3f;
 /**
  * MODMOBS: a creature packed by tools/glb_to_lmob.py: rigid parts on a node tree with vertex colours and a few clips.
  * Poses a clip (or a fade between two) and writes every part's triangles through a vertex consumer.
+ * JARLEAN: every part has a few levels of detail (tools/lmob_lighten.mjs); {@link #level} picks one by distance.
  * Model space is the Builder's glTF (Y up, forward -Z); {@link #draw} turns it to Minecraft's (forward +Z).
  */
 public final class LmobModel {
@@ -49,7 +50,11 @@ public final class LmobModel {
 	private final float[] rest; // per node: t3 q4 s3
 	private final float[][] pos, nor;
 	private final byte[][] col;
-	private final short[][] idx;
+	/** Per part, per level (0 is the near one): corners of quads, four to a quad, and how many vertices the level uses. */
+	private final int[][][] quads;
+	private final int[][] used;
+	/** Per part: how far its farthest vertex lies from its own origin, on one axis. */
+	private final float[] reach;
 	public final Clip[] clips;
 
 	// scratch (one model is drawn on the render thread only)
@@ -59,7 +64,7 @@ public final class LmobModel {
 	private final Quaternionf qa = new Quaternionf(), qb = new Quaternionf();
 	private final Vector3f va = new Vector3f(), vb = new Vector3f(), sa = new Vector3f(), sb = new Vector3f(), ps = new Vector3f(), ns = new Vector3f();
 
-	private LmobModel(int n, int[] parent, float[] rest, int[] meshOf, float[][] pos, float[][] nor, byte[][] col, short[][] idx, Clip[] clips) {
+	private LmobModel(int n, int[] parent, float[] rest, int[] meshOf, float[][] pos, float[][] nor, byte[][] col, int[][][] quads, int[][] used, Clip[] clips) {
 		this.n = n;
 		this.parent = parent;
 		this.rest = rest;
@@ -67,7 +72,14 @@ public final class LmobModel {
 		this.pos = pos;
 		this.nor = nor;
 		this.col = col;
-		this.idx = idx;
+		this.quads = quads;
+		this.used = used;
+		argb = new int[pos.length][];
+		reach = new float[pos.length];
+		for (int m = 0; m < pos.length; m++) for (float v : pos[m]) reach[m] = Math.max(reach[m], Math.abs(v));
+		int most = 0;
+		for (float[] p : pos) most = Math.max(most, p.length / 3);
+		drawn = new float[most * 6];
 		this.clips = clips;
 		order = new int[n];
 		boolean[] done = new boolean[n];
@@ -94,7 +106,9 @@ public final class LmobModel {
 		try (InputStream in = LmobModel.class.getResourceAsStream(resource)) {
 			if (in == null) throw new IOException("missing " + resource);
 			ByteBuffer b = ByteBuffer.wrap(in.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
-			if (b.getInt() != 0x31424D4C) throw new IOException("not an lmob");
+			int magic = b.getInt();
+			boolean levelled = magic == 0x32424D4C;
+			if (!levelled && magic != 0x31424D4C) throw new IOException("not an lmob");
 			int n = b.getShort() & 0xFFFF;
 			int[] parent = new int[n], meshOf = new int[n];
 			float[] rest = new float[n * 10];
@@ -106,7 +120,9 @@ public final class LmobModel {
 			int mc = b.getShort() & 0xFFFF;
 			float[][] pos = new float[mc][], nor = new float[mc][];
 			byte[][] col = new byte[mc][];
-			short[][] idx = new short[mc][];
+			int levels = levelled ? b.get() & 0xFF : 1;
+			int[][][] quads = new int[mc][levels][];
+			int[][] used = new int[mc][levels];
 			for (int m = 0; m < mc; m++) {
 				float[] lo = {b.getFloat(), b.getFloat(), b.getFloat()};
 				float[] sc = {b.getFloat(), b.getFloat(), b.getFloat()};
@@ -115,12 +131,21 @@ public final class LmobModel {
 				for (int v = 0; v < vc * 3; v++) p[v] = (b.getShort() + 32768) * sc[v % 3] + lo[v % 3];
 				byte[] c = new byte[vc * 3];
 				b.get(c);
-				short[] ix = new short[tc * 3];
-				for (int i = 0; i < ix.length; i++) ix[i] = b.getShort();
 				pos[m] = p;
 				col[m] = c;
-				idx[m] = ix;
-				nor[m] = normals(p, ix);
+				if (levelled) {
+					nor[m] = new float[vc * 3];
+					for (int i = 0; i < vc * 3; i++) nor[m][i] = b.get() / 127f;
+				}
+				for (int l = 0; l < levels; l++) {
+					short[] ix = new short[(levelled ? b.getInt() : tc) * 3];
+					for (int i = 0; i < ix.length; i++) {
+						ix[i] = b.getShort();
+						used[m][l] = Math.max(used[m][l], (ix[i] & 0xFFFF) + 1);
+					}
+					if (!levelled) nor[m] = normals(p, ix);
+					quads[m][l] = pair(ix);
+				}
 			}
 			int cc = b.getShort() & 0xFFFF;
 			Clip[] clips = new Clip[cc];
@@ -146,10 +171,42 @@ public final class LmobModel {
 				}
 				clips[ci] = new Clip(new String(nb), dur, chan, tm, vl);
 			}
-			return new LmobModel(n, parent, rest, meshOf, pos, nor, col, idx, clips);
+			return new LmobModel(n, parent, rest, meshOf, pos, nor, col, quads, used, clips);
 		} catch (IOException e) {
 			throw new IllegalStateException("could not load " + resource, e);
 		}
+	}
+
+	/**
+	 * Two triangles that share an edge become one quad, which the game splits back into the same two: the same
+	 * picture from nearly half the corners. A triangle with no partner repeats its last corner.
+	 */
+	private static int[] pair(short[] ix) {
+		java.util.HashMap<Long, Integer> edges = new java.util.HashMap<>();
+		int tris = ix.length / 3;
+		for (int t = 0; t < tris; t++) {
+			for (int k = 0; k < 3; k++) edges.put((long) (ix[t * 3 + k] & 0xFFFF) << 16 | ix[t * 3 + (k + 1) % 3] & 0xFFFF, t * 3 + k);
+		}
+		boolean[] done = new boolean[tris];
+		int[] out = new int[tris * 4];
+		int n = 0;
+		for (int t = 0; t < tris; t++) {
+			if (done[t]) continue;
+			done[t] = true;
+			int first = 0, fourth = -1;
+			for (int k = 0; k < 3 && fourth < 0; k++) {
+				// The edge from corner k + 2 back to corner k, walked the other way by a neighbour.
+				Integer other = edges.get((long) (ix[t * 3 + k] & 0xFFFF) << 16 | ix[t * 3 + (k + 2) % 3] & 0xFFFF);
+				if (other == null || done[other / 3]) continue;
+				done[other / 3] = true;
+				first = k;
+				fourth = ix[other / 3 * 3 + (other % 3 + 2) % 3] & 0xFFFF;
+			}
+			for (int k = 0; k < 3; k++) out[n++] = ix[t * 3 + (first + k) % 3] & 0xFFFF;
+			out[n] = fourth < 0 ? out[n - 1] : fourth;
+			n++;
+		}
+		return java.util.Arrays.copyOf(out, n);
 	}
 
 	private static float[] normals(float[] p, short[] ix) {
@@ -242,34 +299,66 @@ public final class LmobModel {
 		}
 	}
 
-	/** Writes every part's triangles (as degenerate quads) through vc; call after {@link #pose}. */
-	public void draw(PoseStack.Pose pose, VertexConsumer vc, int light, float tint) {
+	/** From how many blocks away each level is used, at a normal field of view. */
+	private static final float[] LOD_FROM = {0, 14, 28, 56};
+
+	/** The level for something {@code distance} blocks away, seen {@code zoom} times bigger than normal (a spyglass). */
+	public static int level(double distance, float zoom) {
+		int l = 0;
+		while (l + 1 < LOD_FROM.length && distance / zoom >= LOD_FROM[l + 1]) l++;
+		return l;
+	}
+
+	private final int[][] argb;
+	private float argbTint = Float.NaN;
+	private final float[] drawn; // per vertex of the part being drawn: position 3, normal 3
+	private final org.joml.Matrix3f turn = new org.joml.Matrix3f();
+
+	/** Writes every part through vc, each vertex worked out once however many faces share it; call after {@link #pose}. */
+	public void draw(PoseStack.Pose pose, VertexConsumer vc, int light, float tint, int level) {
+		if (tint != argbTint) colour(tint);
 		for (int node = 0; node < n; node++) {
 			int m = meshOf[node];
 			if (m < 0) continue;
+			// A part shrunk to nothing until a clip grows it is not worth drawing.
+			if (world[node].getScale(ps).x * reach[m] < 0.004f) continue;
+			int l = Math.min(level, quads[m].length - 1);
 			// glTF (x, y up, -z forward) to Minecraft (x, y up, +z forward): turn half a circle about Y.
-			tmp.rotationY((float) Math.PI).mul(world[node]);
-			float[] p = pos[m], nm = nor[m];
-			byte[] c = col[m];
-			short[] ix = idx[m];
-			for (int t = 0; t < ix.length; t += 3) {
-				int i0 = ix[t] & 0xFFFF, i1 = ix[t + 1] & 0xFFFF, i2 = ix[t + 2] & 0xFFFF;
-				vertex(pose, vc, p, nm, c, i0, light, tint);
-				vertex(pose, vc, p, nm, c, i1, light, tint);
-				vertex(pose, vc, p, nm, c, i2, light, tint);
-				vertex(pose, vc, p, nm, c, i2, light, tint);
+			tmp.set(pose.pose()).rotateY((float) Math.PI).mul(world[node]);
+			turn.set(pose.normal()).rotateY((float) Math.PI).mul(world[node].get3x3(part));
+			float[] p = pos[m], nm = nor[m], d = drawn;
+			for (int v = used[m][l] * 3 - 3; v >= 0; v -= 3) {
+				tmp.transformPosition(ps.set(p[v], p[v + 1], p[v + 2]));
+				turn.transform(ns.set(nm[v], nm[v + 1], nm[v + 2])).normalize();
+				int o = v * 2;
+				d[o] = ps.x;
+				d[o + 1] = ps.y;
+				d[o + 2] = ps.z;
+				d[o + 3] = ns.x;
+				d[o + 4] = ns.y;
+				d[o + 5] = ns.z;
+			}
+			int[] c = argb[m];
+			for (int i : quads[m][l]) {
+				int o = i * 6;
+				vc.addVertex(d[o], d[o + 1], d[o + 2], c[i], 0.5f, 0.5f, OverlayTexture.NO_OVERLAY, light, d[o + 3], d[o + 4], d[o + 5]);
 			}
 		}
 	}
 
-	private void vertex(PoseStack.Pose pose, VertexConsumer vc, float[] p, float[] nm, byte[] c, int i, int light, float tint) {
-		ps.set(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]);
-		tmp.transformPosition(ps);
-		ns.set(nm[i * 3], nm[i * 3 + 1], nm[i * 3 + 2]);
-		tmp.transformDirection(ns).normalize();
-		int r = Math.min(255, Math.round(lut[0][c[i * 3] & 0xFF] * tint)), g = Math.min(255, Math.round(lut[1][c[i * 3 + 1] & 0xFF] * tint)), b = Math.min(255, Math.round(lut[2][c[i * 3 + 2] & 0xFF] * tint));
-		vc.addVertex(pose, ps.x, ps.y, ps.z).setColor(r, g, b, 255).setUv(0.5f, 0.5f)
-				.setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, ns.x, ns.y, ns.z);
+	private final org.joml.Matrix3f part = new org.joml.Matrix3f();
+
+	private void colour(float tint) {
+		for (int m = 0; m < col.length; m++) {
+			byte[] c = col[m];
+			argb[m] = new int[c.length / 3];
+			for (int i = 0; i < argb[m].length; i++) {
+				int rgb = 0xFF;
+				for (int k = 0; k < 3; k++) rgb = rgb << 8 | Math.min(255, Math.round(lut[k][c[i * 3 + k] & 0xFF] * tint));
+				argb[m][i] = rgb;
+			}
+		}
+		argbTint = tint;
 	}
 
 	/** Per channel: stored (linear) byte to the byte the game draws. Default is the plain sRGB-ish encode. */
@@ -287,5 +376,6 @@ public final class LmobModel {
 		lut[0] = encode(exponent, mulR);
 		lut[1] = encode(exponent, mulG);
 		lut[2] = encode(exponent, mulB);
+		argbTint = Float.NaN;
 	}
 }

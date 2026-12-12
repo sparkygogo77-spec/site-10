@@ -58,6 +58,7 @@ public class LanternRingClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		BbModel.warmUp();
 		RingSlotScreens.register();
 		flightKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.lanternring.flight",
 				InputConstants.Type.KEYBOARD, InputConstants.KEY_V, CATEGORY));

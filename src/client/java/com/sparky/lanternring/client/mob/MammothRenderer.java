@@ -94,13 +94,18 @@ public class MammothRenderer extends EntityRenderer<Mammoth, MammothRenderer.Sta
 		pose.rotateDegrees(Axis.YP, -s.bodyRot);
 		LmobModel.Clip a = s.clip >= 0 ? model.clips[Math.max(0, model.clipIndex(CLIPS[s.clip]))] : null;
 		LmobModel.Clip b = s.fromClip >= 0 ? model.clips[Math.max(0, model.clipIndex(CLIPS[s.fromClip]))] : null;
-		model.pose(a, s.time, b, s.fromTime, b == null ? 0 : 1f - s.blend);
 		RenderType type = RenderTypes.entityCutout(WHITE);
 		// A light floor keeps the front of the mammoth from going black in shade (block light 0-15, sky untouched).
 		int packed = s.lightCoords;
 		int light = minLight <= 0 ? packed : (Math.max((packed >> 4) & 15, minLight) << 4) | (packed & ~(15 << 4));
-		float bright = tint;
-		collector.submitCustomGeometry(pose, type, (p, vc) -> model.draw(p, vc, light, bright));
+		float bright = tint, time = s.time, fromTime = s.fromTime, blend = b == null ? 0 : 1f - s.blend;
+		// 1.428 is the projection's scale at a 70 degree field of view.
+		int level = LmobModel.level(Math.sqrt(s.distanceToCameraSq), Math.max(1f, Math.abs(camera.projectionMatrix.m11()) / 1.428f));
+		// Posed as it is drawn, not before: every mammoth of one look shares this model, so posing early gave them all the last one's pose.
+		collector.submitCustomGeometry(pose, type, (p, vc) -> {
+			model.pose(a, time, b, fromTime, blend);
+			model.draw(p, vc, light, bright, level);
+		});
 		pose.popPose();
 		super.submit(s, pose, collector, camera);
 	}
