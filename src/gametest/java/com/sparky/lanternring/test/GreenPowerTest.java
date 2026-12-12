@@ -51,6 +51,9 @@ public class GreenPowerTest implements FabricClientGameTest {
 			ctx.waitTicks(60);
 			ctx.runOnClient(mc -> {
 				LabSettings lab = LabSettings.get();
+				// Nothing over the picture: no coordinator panel, no chat.
+				com.sparky.lanternring.client.PanelSettings.get().shown = false;
+				mc.options.chatVisibility().set(net.minecraft.world.entity.player.ChatVisiblity.HIDDEN);
 				PICKS.forEach((field, value) -> {
 					try {
 						var f = LabSettings.class.getField(field);
@@ -197,7 +200,7 @@ public class GreenPowerTest implements FabricClientGameTest {
 		for (int level = 0; level < 4; level++) {
 			land(RingMode.ANVIL, false);
 			server(p -> p.getMainHandItem().set(ModComponents.ANVIL_SIZE, 1));
-			look(CameraType.THIRD_PERSON_BACK, 0, level == 0 ? 8 : 0);
+			look(CameraType.THIRD_PERSON_BACK, 0, level == 0 ? 8 : 5);
 			hold();
 			for (int i = 0; i < level; i++) {
 				ctx.waitTicks(3);
@@ -206,7 +209,10 @@ public class GreenPowerTest implements FabricClientGameTest {
 			ctx.waitTicks(10);
 			shots("l" + level + "_aim", 1);
 			release();
-			shots("l" + level, 4, 9, 14, 19, 24, 34, 60);
+			ctx.getInput().lookAt(0f, -8f);
+			shots("l" + level, 6, 12, 18, 26, 34);
+			ctx.getInput().lookAt(0f, 8f);
+			shots("l" + level + "_rest", 6, 40);
 		}
 	}
 
