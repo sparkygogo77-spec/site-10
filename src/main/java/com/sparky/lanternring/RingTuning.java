@@ -261,6 +261,9 @@ public final class RingTuning {
 	public static final Entry CORPS_RIVAL = entry("corps_rival", 300, 10, 3600, 10);
 	public static final Entry CORPS_RAID = entry("corps_raid", 180, 20, 3600, 10);
 	public static final Entry CORPS_RAIDER_CALL = entry("corps_raider_call", 45, 5, 600, 5);
+	/** Hope Carriages (see carriage/): how long a coachman waits at each village, and roughly how often one calls at an ordinary village you're near. */
+	public static final Entry CARRIAGE_STOP = entry("carriage_stop", 60, 5, 600, 5);
+	public static final Entry CARRIAGE_CALL = entry("carriage_call", 1200, 30, 7200, 30);
 	/** Blue Lantern villagers in a fight (see corps/BlueCombat): time between ring attacks, and how long they swing a lassoed mob before flinging it. */
 	public static final Entry BLUE_ATTACK = entry("blue_attack", 1.5, 0.25, 10, 0.25);
 	public static final Entry BLUE_LASSO_SWING = entry("blue_lasso_swing", 1.5, 0.5, 10, 0.5);

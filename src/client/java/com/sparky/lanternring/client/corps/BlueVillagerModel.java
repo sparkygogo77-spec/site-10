@@ -1,5 +1,6 @@
 package com.sparky.lanternring.client.corps;
 
+import com.sparky.lanternring.client.carriage.CubeRig;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
@@ -39,10 +40,38 @@ public class BlueVillagerModel extends HumanoidModel<BlueVillagerRenderer.State>
 	@Override
 	public void setupAnim(BlueVillagerRenderer.State state) {
 		super.setupAnim(state);
+		if (state.pose != null) clip(state);
 		float f = state.flying;
 		if (f > 0) fly(state, f);
 		if (state.building > 0) channel(state, state.building);
 		if (state.aim > 0) point(state, state.aim);
+	}
+
+	/** Whatever it's doing, from the cube rig's clips (tools/bluevillage); the head also keeps looking where it looks. */
+	private void clip(BlueVillagerRenderer.State state) {
+		CubeRig rig = CubeRig.get("bluevillager");
+		float lookX = state.lying ? 0 : head.xRot, lookY = state.lying ? 0 : head.yRot;
+		take(head, state, rig.bone("head"));
+		head.xRot += lookX;
+		head.yRot += lookY;
+		take(body, state, rig.bone("body"));
+		take(rightArm, state, rig.bone("right_arm"));
+		take(leftArm, state, rig.bone("left_arm"));
+		take(rightLeg, state, rig.bone("right_leg"));
+		take(leftLeg, state, rig.bone("left_leg"));
+	}
+
+	private static void take(ModelPart part, BlueVillagerRenderer.State state, int bone) {
+		float[] p = state.pose[bone];
+		PartPose rest = part.getInitialPose();
+		// Children are half the size: so are their shifts.
+		float size = state.isBaby ? 0.5f : 1f;
+		part.x = rest.x() - p[3] * size;
+		part.y = rest.y() - p[4] * size;
+		part.z = rest.z() + p[5] * size;
+		part.xRot = p[0] * Mth.DEG_TO_RAD;
+		part.yRot = p[1] * Mth.DEG_TO_RAD;
+		part.zRot = p[2] * Mth.DEG_TO_RAD;
 	}
 
 	/** Fighting: the ring arm points straight at what it's firing at (or the bubble it swings). */

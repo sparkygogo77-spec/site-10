@@ -112,7 +112,29 @@ public final class FeelWatch implements FeelEvents {
 		if (lastHealth >= 0 && health < lastHealth - 0.01f && p.hurtTime > 0) Feel.post("hit", FeelMath.clamp01((lastHealth - health) / 6f + 0.2f));
 		lastHealth = health;
 
+		carriage(p);
 		footfalls(mc, p);
+	}
+
+	private static boolean aboard;
+	private static float carriageSpeed;
+
+	/** A ride on a Hope Carriage: climbing on, the pull and the halt, the canter's wind, and every step and stone of the road. */
+	private static void carriage(LocalPlayer p) {
+		if (!(p.getVehicle() instanceof com.sparky.lanternring.carriage.HopeCarriage c)) {
+			if (aboard) Feel.post("carriage_board", 0.6f);
+			aboard = false;
+			carriageSpeed = 0;
+			return;
+		}
+		if (!aboard) Feel.post("carriage_board", 1f);
+		aboard = true;
+		float now = Math.abs(c.speed());
+		if (now > 0.03f && carriageSpeed <= 0.03f) Feel.post("carriage_start", 1f);
+		else if (now <= 0.03f && carriageSpeed > 0.03f) Feel.post("carriage_stop", 1f);
+		if (now > 0.27f && carriageSpeed <= 0.27f) Feel.post("carriage_canter", 1f);
+		carriageSpeed = now;
+		if (c.jolt() > 0.035f) Feel.post("carriage_bump", FeelMath.clamp01(c.jolt() * 6));
 	}
 
 	/** Tall creatures' footfalls shake the screen of players near them, stronger closer and heavier. */
