@@ -148,6 +148,9 @@
 			"com.sparky.lanternring.test.PanelFreezeTest"
 		]
 	},
+	"mixins": [
+		"lanternring-test.mixins.json"
+	],
 	"depends": {
 		"lanternring": "*"
 	}

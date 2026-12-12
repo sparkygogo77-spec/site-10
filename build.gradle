@@ -56,3 +56,28 @@ fabricApi {
 		eula = true
 	}
 }
+
+// One-command screenshot runs on J's PC (agents/testview/clientshot.mjs):
+//   gradlew runClientGameTest -PlrOnly=BatteryModelsTest,SawTest -PlrHidden
+// -PlrOnly keeps only the named client tests (class names, comma-separated) in the test mod's entrypoints;
+// -PlrHidden starts the game window hidden (HiddenWindowMixin). Without them nothing changes (CI runs every test).
+def lrOnly = providers.gradleProperty("lrOnly").getOrElse("")
+def lrHidden = providers.gradleProperty("lrHidden").isPresent()
+tasks.named("processGametestResources") {
+	inputs.property "lrOnly", lrOnly
+	doLast {
+		if (!lrOnly) return
+		def want = lrOnly.split(",")*.trim().findAll { it }
+		def f = new File(destinationDir, "fabric.mod.json")
+		def json = new groovy.json.JsonSlurper().parse(f)
+		def all = json.entrypoints["fabric-client-gametest"]
+		def keep = all.findAll { c -> want.contains(c.tokenize(".").last()) }
+		def missing = want.findAll { w -> !keep.any { it.endsWith("." + w) } }
+		if (missing) throw new GradleException("No client test called " + missing.join(", ") + " in src/gametest/resources/fabric.mod.json")
+		json.entrypoints["fabric-client-gametest"] = keep
+		f.text = groovy.json.JsonOutput.prettyPrint(groovy.json.JsonOutput.toJson(json))
+	}
+}
+tasks.matching { it.name == "runClientGameTest" }.configureEach {
+	if (lrHidden) jvmArgs "-Dlanternring.hiddenWindow=true"
+}
