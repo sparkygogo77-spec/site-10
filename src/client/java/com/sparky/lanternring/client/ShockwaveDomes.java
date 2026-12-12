@@ -22,8 +22,8 @@ import net.minecraft.world.phys.Vec3;
  * it. Its texture is the same cracked jade as the block constructs, with glowing smoke drifting
  * inside: shockwave_glass.png holds 64 frames in an 8x8 grid and the mesh steps through them by
  * game time. It is full-bright and mostly solid, with bright edges (its silhouette and a band along
- * its foot) so it reads as a 3D shell. The glowing seam where it cuts into blocks is still drawn by
- * PANE particles (see LabFx.shockwave), which only show where a block is.
+ * its foot) so it reads as a 3D shell. Where it meets the land a solid ring of light runs out with it
+ * (AimLines.wave; it was some 2,000 pane particles a burst).
  *
  * It uses the vanilla translucent emissive entity render type, which shader packs such as
  * Complementary already know how to draw.
@@ -56,6 +56,17 @@ public final class ShockwaveDomes {
 
 	public static void register() {
 		LevelRenderEvents.COLLECT_SUBMITS.register(ShockwaveDomes::submit);
+		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(mc -> {
+			if (mc.level == null || mc.isPaused()) return;
+			for (Dome dome : DOMES) {
+				float age = mc.level.getGameTime() - dome.start;
+				if (age < 0 || age > growTicks(dome) + 1) continue;
+				// Where the dome meets the land, a solid ring of light runs out with it.
+				Corps before = CorpsTint.enter(dome.corps);
+				AimLines.wave("wave" + System.identityHashCode(dome), dome.center, Math.min(dome.maxRadius, START_RADIUS + Shockwaves.SPEED * (age + 1)));
+				CorpsTint.restore(before);
+			}
+		});
 	}
 
 	public static void start(Vec3 center, float maxRadius) {

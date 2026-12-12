@@ -569,9 +569,8 @@ public final class LabFx {
 
 	/**
 	 * A clear jade dome that grows out from the bearer's feet at the same speed as the server's
-	 * Shockwaves barrier. The glass itself is a smooth mesh (ShockwaveDomes). Here a grid of panes
-	 * flies out with it, one per direction, unseen except where the dome cuts into blocks: there
-	 * they light up as the bright seam along the ground, a hill or a tunnel wall.
+	 * Shockwaves barrier. The glass itself is a smooth mesh (ShockwaveDomes). Its foot is a ring of
+	 * light that runs out over the land with it (AimLines.wave).
 	 */
 	public static void shockwave(Vec3 at) {
 		shockwave(at, Shockwaves.RADIUS);
@@ -580,23 +579,6 @@ public final class LabFx {
 	/** The same dome grown only to radius blocks, like the smaller one where a Beam lands. */
 	public static void shockwave(Vec3 at, double radius) {
 		ShockwaveDomes.start(at, (float) radius);
-		double step = 0.08;
-		double r0 = 0.4;
-		// Panes just touch their neighbours (quadSize is half a pane's width), so the seam is unbroken.
-		float size = (float) (0.53 * r0 * step);
-		float growth = (float) (0.53 * Shockwaves.SPEED * step);
-		int life = (int) Math.ceil((radius - r0) / Shockwaves.SPEED) + 3;
-		int ring = 0;
-		for (double pitch = -0.12; pitch < Math.PI / 2; pitch += step, ring++) {
-			int n = Math.max(1, (int) Math.round(Math.PI * 2 * Math.cos(pitch) / step));
-			double shift = (ring % 2) * 0.5;
-			for (int i = 0; i < n; i++) {
-				double yaw = (i + shift) * Math.PI * 2 / n;
-				Vec3 out = new Vec3(Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch), Math.sin(yaw) * Math.cos(pitch));
-				ConstructParticle p = spawn(ModParticles.PANE, at.add(out.scale(r0)), out.scale(Shockwaves.SPEED), 1f);
-				if (p != null) p.tinted(0.4f, 1f, 0.6f).paned(size, growth, life);
-			}
-		}
 		spawn(ModParticles.SPARK, at.add(0, 0.8, 0), Vec3.ZERO, (float) (3 * radius / Shockwaves.RADIUS));
 	}
 

@@ -103,6 +103,13 @@ public final class AimLines {
 		m.stale = stale;
 	}
 
+	/** A ring of light that runs out over the land (the Shockwave's foot): whole from its first tick, radius blocks wide now. */
+	static void wave(String key, Vec3 at, double radius) {
+		show(key, "wave" + Math.round(radius * 20), at, 1, true, () -> List.of(circle(radius, 0.34, 0, 0), circle(Math.max(0.2, radius - 0.6), 0.14, 0, 0)));
+		Marker m = MARKERS.get(key);
+		m.shown = m.prevShown = 1f;
+	}
+
 	/** How many markers are up (tests). */
 	public static int count() {
 		return MARKERS.size();
@@ -299,7 +306,7 @@ public final class AimLines {
 		double dx = bx - ax, dz = bz - az, len = Math.hypot(dx, dz);
 		if (len < 1e-5) return;
 		// Far off, the band widens so it never thins to a shimmer.
-		double far = Math.max(1, Math.min(3, eye.distanceTo(new Vec3(ax, ay, az)) / 18));
+		double far = Mth.clamp(eye.distanceTo(new Vec3(ax, ay, az)) / 11, 1.15, 3.5);
 		double half = w * 0.5 * far, inner = half * 0.45;
 		double sx = -dz / len, sz = dx / len;
 		// Joints overlap a little, so corners close.
@@ -331,7 +338,7 @@ public final class AimLines {
 	private static void beam(PoseStack.Pose pose, VertexConsumer vc, Vec3 a, Vec3 b, double w, float[] edge, float[] core, float alpha, Vec3 eye) {
 		Vec3 side = b.subtract(a).cross(eye.subtract(a.lerp(b, 0.5)));
 		if (side.lengthSqr() < 1e-8) return;
-		double far = Math.max(1, Math.min(3, eye.distanceTo(a) / 18));
+		double far = Mth.clamp(eye.distanceTo(a) / 11, 1.15, 3.5);
 		side = side.normalize().scale(w * 0.5 * far);
 		Vec3 out = side.scale(0.45);
 		band(pose, vc, a, b, side.scale(-1), out.scale(-1), edge, alpha);
