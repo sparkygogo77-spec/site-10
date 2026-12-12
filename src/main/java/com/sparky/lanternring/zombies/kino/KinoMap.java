@@ -21,7 +21,7 @@ import net.minecraft.world.phys.AABB;
 /** 🧟 KINO: puts {@link KinoPlan} into a world, a slice a tick, and the things that are drawn (box, guns, machines, frames). */
 public final class KinoMap {
 	/** Up by one whenever the plan changes: an older theatre is built again in the same place. */
-	public static final int VERSION = 1;
+	public static final int VERSION = 2;
 	private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS | Block.UPDATE_SKIP_ON_PLACE;
 	private static KinoPlan plan;
 
@@ -128,6 +128,7 @@ public final class KinoMap {
 			KinoProp e = Zombies.KINO_PROP.create(level, EntitySpawnReason.COMMAND);
 			if (e == null) continue;
 			e.set(kind, s.what(), s.id());
+			if (kind == KinoProp.TURRET) e.turn(s.face().toYRot());
 			if (kind == KinoProp.BOX && s.id().equals("box_lobby")) e.state(KinoProp.SHUT);
 			BlockPos p = o.offset(s.at());
 			double x = p.getX() + 0.5, y = p.getY(), z = p.getZ() + 0.5;

@@ -180,6 +180,7 @@ public class LanternRingClient implements ClientModInitializer {
 		WebShooterClient.register();
 		SlideSlamClient.register();
 		com.sparky.lanternring.client.feel.Feel.register();
+		com.sparky.lanternring.client.zombies.KinoClient.register();
 		WebGrabClient.register();
 		AirburstFx.register();
 		FearGasFx.register();

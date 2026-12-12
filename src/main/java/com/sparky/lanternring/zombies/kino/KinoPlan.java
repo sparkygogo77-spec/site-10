@@ -90,6 +90,27 @@ public final class KinoPlan {
 		sideRooms();
 		openings();
 		doorsAndSpots();
+		dimLight();
+	}
+
+	/**
+	 * A low even light through every room (unseen light blocks at head height, a second row up high in the tall halls): dim
+	 * before the power, so the lamps still change it, but a player always sees the floor and what walks on it.
+	 */
+	private void dimLight() {
+		for (int z = Z0 + 2; z < Z1 - 1; z++) for (int x = X0 + 2; x < X1 - 1; x++) {
+			if (Math.floorMod(x, 5) != 0 || Math.floorMod(z, 5) != 0) continue;
+			for (int y = Y0 + 2; y < Y1 - 10; y++) {
+				R r = RS[room[i(x, y, z)]];
+				if (r == R.NONE || r == R.OUT || r == R.SIDE || RS[room[i(x, y - 1, z)]] == r) continue;
+				int lit = switch (r) {
+					case ALLEY -> 6;
+					case FOYER, THEATER, STAGE -> 10;
+					default -> 8;
+				};
+				for (int up : new int[] {3, 10}) if (RS[room[i(x, y + up, z)]] == r && a[i(x, y + up, z)] == AIR) put(x, y + up, z, "light[level=" + lit + "]");
+			}
+		}
 	}
 
 	private static int i(int x, int y, int z) {
@@ -299,7 +320,7 @@ public final class KinoPlan {
 
 	/** A copper bulb that lights with the power. */
 	private void bulb(int x, int y, int z) {
-		put(x, y, z, "waxed_oxidized_copper_bulb");
+		put(x, y, z, "waxed_copper_bulb");
 		lamps.add(new BlockPos(x, y, z));
 	}
 
@@ -322,7 +343,7 @@ public final class KinoPlan {
 		put(x, y, z, "red_wall_banner[facing=" + face.getSerializedName() + "]");
 	}
 
-	private static final String[] RUBBLE = {"stone_button[face=floor]", "cobblestone_slab", "gravel", "dead_bush", "light_gray_carpet", "brown_carpet", "polished_blackstone_button[face=floor]"};
+	private static final String[] RUBBLE = {"stone_button[face=floor]", "cobblestone_slab", "stone_button[face=floor,facing=east]", "gray_carpet", "dead_bush", "light_gray_carpet", "brown_carpet", "polished_blackstone_button[face=floor]"};
 
 	/* ---------------- each room ---------------- */
 
@@ -764,7 +785,7 @@ public final class KinoPlan {
 			put(o[0], -2, o[1], "waxed_copper_block");
 			put(o[0], -1, o[1], "waxed_copper_grate");
 			put(o[0], 0, o[1], "waxed_copper_grate");
-			put(o[0], 1, o[1], "waxed_oxidized_copper_bulb");
+			put(o[0], 1, o[1], "waxed_copper_bulb");
 			lamps.add(new BlockPos(o[0], 1, o[1]));
 			put(o[0], 2, o[1], "lightning_rod");
 		}
@@ -894,6 +915,12 @@ public final class KinoPlan {
 			boolean up = room[i(x, y + 1, z)] == R.OUT.ordinal(), near = up;
 			for (int dy = -1; dy <= 1 && !near; dy++) for (int dz = -1; dz <= 1 && !near; dz++) for (int dx = -1; dx <= 1 && !near; dx++) near = room[i(x + dx, y + dy, z + dz)] == R.OUT.ordinal();
 			if (near) a[k] = up ? floor(R.OUT, x, y, z) : wall(R.OUT, x, y, z);
+		}
+		// No rubble where they climb in.
+		for (Window w : windows) for (int d = 1; d <= 2; d++) for (int s = -1; s <= 1; s++) {
+			BlockPos p = w.at().relative(w.out().getOpposite(), d).relative(w.out().getClockWise(), s);
+			BlockState was = a[i(p.getX(), p.getY(), p.getZ())];
+			for (String r : RUBBLE) if (was == b(r)) a[i(p.getX(), p.getY(), p.getZ())] = AIR;
 		}
 		// A little light outside each window, so they are seen coming.
 		for (Window w : windows) {

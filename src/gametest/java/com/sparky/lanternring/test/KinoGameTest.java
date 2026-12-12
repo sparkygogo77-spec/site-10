@@ -114,7 +114,8 @@ public class KinoGameTest {
 			t[0]++;
 			for (var e : from.entrySet()) if (!came.containsKey(e.getKey()) && e.getValue().isInside() && e.getValue().distanceTo(who[0]) < 6) came.put(e.getKey(), t[0]);
 			if (came.size() == from.size()) {
-				System.out.println("[kino] ticks from each way in to the player: " + came + ", brought nearer " + k.relocated);
+				System.out.println("[kino] ticks from each way in to the player: " + came + ", stuck " + k.relocated + ", over 75 blocks off and brought nearer " + k.farOff);
+				k.stuckAt.forEach(s -> System.out.println("[kino] stuck: " + s));
 				int moved = k.relocated;
 				g.stop();
 				if (moved > 0) fail(h, moved + " zombies got stuck and had to be brought nearer");

@@ -65,10 +65,12 @@ public final class KinoGame {
 
 	/* the box */
 	private KinoPlan.Spot box;
-	private int boxTicks, boxUses;
+	private int boxTicks, boxUses, boxLands;
 	private UUID boxFor;
 	private String boxGives = "";
 	private boolean boxLeaves;
+	/** The next spin is the box's last where it stands (tests and pictures). */
+	public boolean nextSpinLeaves;
 
 	/* traps and turrets: ticks left running, ticks until it can run again */
 	private final Map<String, int[]> traps = new HashMap<>();
@@ -83,7 +85,9 @@ public final class KinoGame {
 	private final Set<String> sold = new HashSet<>();
 	private final Map<Rotwalker, double[]> stuck = new HashMap<>();
 	/** How often a zombie had to be brought nearer (tests look at it). */
-	public int relocated;
+	public int relocated, farOff;
+	/** Where each of them was when it was (tests). */
+	public final List<String> stuckAt = new ArrayList<>();
 
 	public KinoGame(ZombieGame g, ServerLevel level, BlockPos origin) {
 		this.g = g;
@@ -96,6 +100,7 @@ public final class KinoGame {
 			props.put(p.spot, p);
 			p.lit(false);
 			if (p.kind() == KinoProp.BOX) p.state(KinoProp.AWAY);
+			if (p.kind() == KinoProp.TURRET) p.state(KinoProp.QUIET);
 		}
 		for (KinoPlan.Window w : plan.windows) g.addWindow(origin.offset(w.at()));
 		List<KinoPlan.Spot> first = spots("box");
@@ -253,8 +258,8 @@ public final class KinoGame {
 	private void player(ServerPlayer p) {
 		ZombieGame.Gamer m = g.gamer(p);
 		if (m == null) return;
-		// Fell out of the theatre: back to the pad.
-		if (!KinoMap.box(o).inflate(4).contains(p.position())) {
+		// Fell out of the theatre: back to the pad (one who only watches may look at it from outside).
+		if (!p.isSpectator() && !KinoMap.box(o).inflate(4).contains(p.position())) {
 			Vec3 at = start(0);
 			p.teleportTo(at.x, at.y, at.z);
 		}
@@ -606,7 +611,8 @@ public final class KinoGame {
 		boxUses++;
 		// From the fourth spin it may be its last here: then a zombie doll comes up laughing and the box flies off.
 		double leave = boxUses < 4 ? 0 : boxUses < 9 ? 0.15 : boxUses < 13 ? 0.3 : 0.5;
-		boxLeaves = g.rand.getAsDouble() < leave;
+		boxLeaves = g.rand.getAsDouble() < leave || nextSpinLeaves;
+		nextSpinLeaves = false;
 		Set<String> held = new HashSet<>();
 		for (GunSpec s : Guns.all()) if (m.holds(p, s.id)) held.add(s.id);
 		boxGives = boxLeaves ? "doll" : Guns.roll(g.rand, held).id;
@@ -630,6 +636,14 @@ public final class KinoGame {
 	private void tickBox() {
 		KinoProp b = boxProp();
 		if (b == null) return;
+		if (boxLands > 0 && --boxLands == 0) {
+			// It comes down on its next spot: heard through the rooms, felt beside it.
+			Vec3 c = b.position();
+			sound(c, SoundEvents.ANVIL_LAND, 2.2f, 0.6f);
+			sound(c, SoundEvents.BEACON_POWER_SELECT, 2f, 1.5f);
+			level.sendParticles(ParticleTypes.CLOUD, c.x, c.y + 0.1, c.z, 24, 0.9, 0.05, 0.5, 0.06);
+			for (ServerPlayer p : g.players()) if (p.position().distanceTo(c) < 14) feel(p, "zm_box", 0.9f);
+		}
 		int st = b.state();
 		if (st == KinoProp.AWAY || st == KinoProp.SHUT) return;
 		boxTicks++;
@@ -640,7 +654,7 @@ public final class KinoGame {
 					level.playSound(null, b.blockPosition(), SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.BLOCKS, 0.9f, TUNE[n % TUNE.length]);
 					level.playSound(null, b.blockPosition(), SoundEvents.ITEM_FRAME_ROTATE_ITEM, SoundSource.BLOCKS, 0.5f, 1.5f);
 				}
-				if (boxTicks % 3 == 0) level.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 0.9, at.z, 2, 0.5, 0.1, 0.25, 0.03);
+				if (boxTicks % 4 == 0) level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y + 0.8, at.z, 3, 0.5, 0.1, 0.2, 0.05);
 				if (boxTicks < ROLL_TICKS) return;
 				boxTicks = 0;
 				b.state(KinoProp.OFFER);
@@ -649,7 +663,7 @@ public final class KinoGame {
 					sound(at, SoundEvents.ZOMBIE_VILLAGER_CURE, 0.4f, 1.8f);
 				} else {
 					sound(at, SoundEvents.PLAYER_LEVELUP, 0.8f, 1.5f);
-					level.sendParticles(ParticleTypes.FIREWORK, at.x, at.y + 1.6, at.z, 24, 0.3, 0.2, 0.3, 0.08);
+					level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y + 1.5, at.z, 26, 0.5, 0.25, 0.2, 0.25);
 				}
 				ServerPlayer p = who(boxFor);
 				if (p != null) feel(p, "zm_box", 1);
@@ -674,6 +688,7 @@ public final class KinoGame {
 				List<KinoPlan.Spot> to = spots("box");
 				to.remove(box);
 				boxTo(to.get((int) (g.rand.getAsDouble() * to.size()) % to.size()));
+				boxLands = 10;
 				field.scan();
 			}
 			default -> {
@@ -807,6 +822,7 @@ public final class KinoGame {
 				best = z;
 			}
 		}
+		if (prop != null) prop.state(best == null || left <= 0 ? KinoProp.QUIET : KinoProp.FIRING);
 		if (best == null) return;
 		Vec3 to = best.position().add(0, 1.2, 0), d = to.subtract(from).normalize();
 		if (prop != null) prop.turn((float) (Math.toDegrees(Math.atan2(d.z, d.x)) - 90));
@@ -875,6 +891,8 @@ public final class KinoGame {
 	/** A zombie that got nowhere for twelve seconds, or is very far off, comes in again nearer by. */
 	private void tickStuck() {
 		if (ticks % 20 != 0) return;
+		// The theatre's dark corners are no place for the world's own monsters.
+		for (var m : level.getEntitiesOfClass(net.minecraft.world.entity.monster.Monster.class, KinoMap.box(o), e -> !(e instanceof Rotwalker))) m.discard();
 		stuck.keySet().removeIf(Rotwalker::isRemoved);
 		boolean anyone = away.size() < g.players().size();
 		for (Rotwalker z : g.zombies()) {
@@ -890,8 +908,10 @@ public final class KinoGame {
 			}
 			if (s[3] < (lost ? 5 : 12) || !anyone) continue;
 			s[3] = 0;
+			if (stuckAt.size() < 40) stuckAt.add(z.zmName() + " at " + z.position().subtract(Vec3.atLowerCornerOf(o)) + (z.isInside() ? " inside" : " outside") + (lost ? " lost" : "") + " state " + z.state() + " ground " + z.onGround() + " walk " + Math.round(Math.min(999, walk(z.position()))));
 			z.bringTo(spawn());
-			relocated++;
+			if (lost) farOff++;
+			else relocated++;
 		}
 	}
 
@@ -915,6 +935,7 @@ public final class KinoGame {
 		KinoMap.reset(level, o);
 		for (KinoProp p : props.values()) {
 			p.lit(false);
+			if (p.kind() == KinoProp.TURRET) p.state(KinoProp.QUIET);
 			if (p.kind() == KinoProp.BOX) p.state(p.spot.equals("box_lobby") ? KinoProp.SHUT : KinoProp.AWAY);
 		}
 	}

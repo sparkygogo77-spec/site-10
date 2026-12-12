@@ -80,6 +80,8 @@ public final class Zombies {
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server -> new ArrayList<>(ZombieGame.GAMES).forEach(ZombieGame::stop));
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(out -> out.accept(ROTWALKER_EGG));
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.FUNCTIONAL_BLOCKS).register(out -> out.accept(ZM_WINDOW_ITEM));
+		// The one command J needs: /kino (the same as /lrzombies kino).
+		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> dispatcher.register(com.sparky.lanternring.zombies.kino.Kino.command()));
 		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> dispatcher.register(Commands.literal("lrzombies")
 				.executes(c -> status(c.getSource()))
 				.then(Commands.literal("start").executes(c -> start(c.getSource(), 1))

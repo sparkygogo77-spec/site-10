@@ -224,8 +224,35 @@ public final class TexModel {
 
 	/** Draws the model posed for {@code play} in the space {@code stack} is in; its glow picture is drawn over it, full bright. */
 	public void submit(PoseStack stack, SubmitNodeCollector collector, Play play, int light, int overlay, int tint) {
+		submit(stack, collector, play, light, overlay, tint, true);
+	}
+
+	/** The same, its lamps out when {@code lit} is false (a machine without power). */
+	public void submit(PoseStack stack, SubmitNodeCollector collector, Play play, int light, int overlay, int tint, boolean lit) {
 		collector.submitCustomGeometry(stack, RenderTypes.entityCutout(texture), (p, vc) -> draw(p, vc, play, light, overlay, tint));
-		if (glow != null) collector.submitCustomGeometry(stack, RenderTypes.eyes(glow), (p, vc) -> draw(p, vc, play, 0xF000F0, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF));
+		if (glow != null && lit) collector.submitCustomGeometry(stack, RenderTypes.eyes(glow), (p, vc) -> draw(p, vc, play, 0xF000F0, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF));
+	}
+
+	private float[] bounds;
+
+	/** The model's box at rest: least x, y, z, most x, y, z, its flash and flying case left out. */
+	public float[] bounds() {
+		if (bounds != null) return bounds;
+		pose(null);
+		float[] b = {9e9f, 9e9f, 9e9f, -9e9f, -9e9f, -9e9f};
+		Vector3f v = new Vector3f();
+		for (int node = 0; node < n; node++) {
+			int m = meshOf[node];
+			if (m < 0 || names[node].contains("flash") || names[node].contains("casing") || Math.abs(world[node].determinant3x3()) < 1e-9f) continue;
+			for (int i = 0; i < pos[m].length; i += 3) {
+				world[node].transformPosition(v.set(pos[m][i], pos[m][i + 1], pos[m][i + 2]));
+				for (int k = 0; k < 3; k++) {
+					b[k] = Math.min(b[k], v.get(k));
+					b[k + 3] = Math.max(b[k + 3], v.get(k));
+				}
+			}
+		}
+		return bounds = b;
 	}
 
 	private void draw(PoseStack.Pose pose, VertexConsumer vc, Play play, int light, int overlay, int tint) {

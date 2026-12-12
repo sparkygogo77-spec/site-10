@@ -18,9 +18,30 @@ public class LiveScriptGameTest {
 	private static final class GameTestStage implements ScriptRunner.Stage {
 		private final GameTestHelper h;
 		private ServerPlayer body;
+		private static int made;
+		/** This scene's own corner of the world. */
+		private final Vec3 at;
 
 		GameTestStage(GameTestHelper h) {
 			this.h = h;
+			at = new Vec3(-6400, h.absoluteVec(Vec3.ZERO).y, 4000 + 96 * made++);
+			chunks((x, z) -> {
+				h.getLevel().setChunkForced(x, z, true);
+				h.getLevel().getChunk(x, z);
+				return true;
+			});
+		}
+
+		private boolean chunks(java.util.function.BiPredicate<Integer, Integer> each) {
+			int cx = (int) at.x >> 4, cz = (int) at.z >> 4;
+			boolean all = true;
+			for (int x = cx - 2; x <= cx + 5; x++) for (int z = cz - 2; z <= cz + 2; z++) all &= each.test(x, z);
+			return all;
+		}
+
+		/** Does every chunk of the scene run its mobs yet? */
+		boolean ready() {
+			return chunks((x, z) -> h.getLevel().isPositionEntityTicking(new net.minecraft.core.BlockPos(x * 16 + 8, 64, z * 16 + 8)));
 		}
 
 		@Override
@@ -30,12 +51,12 @@ public class LiveScriptGameTest {
 
 		@Override
 		public Vec3 abs(Vec3 rel) {
-			return h.absoluteVec(rel);
+			return at.add(rel);
 		}
 
 		@Override
 		public Vec3 rel(Vec3 abs) {
-			return h.relativeVec(abs);
+			return abs.subtract(at);
 		}
 
 		@Override
@@ -48,14 +69,20 @@ public class LiveScriptGameTest {
 	/** Plays the file tick by tick on the server's own clock and passes or fails with the runner's words. */
 	static void play(GameTestHelper h, String name) {
 		TestScript script = LiveTests.fromJar(name);
-		ScriptRunner run = new ScriptRunner(script, new GameTestStage(h));
+		GameTestStage stage = new GameTestStage(h);
+		ScriptRunner run = new ScriptRunner(script, stage);
 		if (!run.build()) {
 			h.fail(name + " could not be built: " + run.why());
 			return;
 		}
-		for (int t = 1; t <= script.ticks; t++) {
-			int tick = t;
-			h.runAtTickTime(tick, () -> {
+		// 🧟 ZOMBIEFINISH: scenes are up to 64 blocks long and the test grid only 15 wide: side by side, one test's walls stood in
+		// another's lane, and a far chunk that did not tick yet left its mob frozen. So each scene has ground of its own, and its
+		// clock starts once every chunk of it runs.
+		int[] t = {0};
+		h.onEachTick(() -> {
+			if (run.finished() || t[0] == 0 && !stage.ready()) return;
+			int tick = ++t[0];
+			if (tick <= script.ticks) {
 				run.tick(tick);
 				if (run.finished()) {
 					for (String n : run.notes()) System.out.println("[LiveScriptGameTest] " + name + " " + n);
@@ -63,38 +90,38 @@ public class LiveScriptGameTest {
 					if (run.passed()) h.succeed();
 					else h.fail(name + " " + run.why());
 				}
-			});
-		}
+			}
+		});
 	}
 
-	@GameTest(maxTicks = 60)
+	@GameTest(maxTicks = 220)
 	public void slideStairs(GameTestHelper h) {
 		play(h, "slide_stairs");
 	}
 
 	// Waits for WebGrabGameTest's cow throw to land first: the throw counters (WebGrab.lastThrowSpeed, throwsLanded) are shared.
-	@GameTest(maxTicks = 100, setupTicks = 120)
+	@GameTest(maxTicks = 260, setupTicks = 120)
 	public void webSwingCow(GameTestHelper h) {
 		play(h, "web_swing_cow");
 	}
 
-	@GameTest(maxTicks = 140)
+	@GameTest(maxTicks = 300)
 	public void eggMobWalk(GameTestHelper h) {
 		play(h, "egg_mob_walk");
 	}
 
 	// WEB6: the web-shooter's words (shoot, drop, slam, glob) from the same files J watches with /lrtest.
-	@GameTest(maxTicks = 60)
+	@GameTest(maxTicks = 220)
 	public void webLineStick(GameTestHelper h) {
 		play(h, "web_line_stick");
 	}
 
-	@GameTest(maxTicks = 60)
+	@GameTest(maxTicks = 220)
 	public void webSlamFall(GameTestHelper h) {
 		play(h, "web_slam_fall");
 	}
 
-	@GameTest(maxTicks = 50)
+	@GameTest(maxTicks = 210)
 	public void webGlobZombie(GameTestHelper h) {
 		play(h, "web_glob_zombie");
 	}

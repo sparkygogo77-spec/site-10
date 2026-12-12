@@ -41,6 +41,11 @@ public final class Kino {
 	}
 
 	public static void init() {
+		net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry.serverboundPlay().register(com.sparky.lanternring.net.ZmUsePayload.TYPE, com.sparky.lanternring.net.ZmUsePayload.CODEC);
+		net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(com.sparky.lanternring.net.ZmUsePayload.TYPE, (payload, context) -> {
+			ZombieGame g = ZombieGame.of(context.player());
+			if (g != null && g.kino != null) g.kino.use(context.player());
+		});
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			Going g = going;
 			if (g == null) return;

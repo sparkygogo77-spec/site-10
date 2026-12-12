@@ -406,6 +406,13 @@ public class Rotwalker extends Monster {
 			hx -= dx / d * (toward - may);
 			hz -= dz / d * (toward - may);
 		}
+		// 🧟 ZOMBIEFINISH: their bodies are square, the room above is round: at a corner two could still stand 0.2 into each other.
+		// A step that would bring two squares closer than nearly touching keeps only the part that does not.
+		if (tight(hx, hz)) {
+			if (!tight(hx, 0)) hz = 0;
+			else if (!tight(0, hz)) hx = 0;
+			else hx = hz = 0;
+		}
 		if (onGround() && vy < 0) vy = 0;
 		vy = (vy - 0.08) * 0.98;
 		Vec3 before = position();
@@ -421,6 +428,18 @@ public class Rotwalker extends Monster {
 			while (steps.size() > 20) steps.removeFirst();
 		}
 		hangTicks = !onGround() && Math.abs(moved.y) < 0.005 ? hangTicks + 1 : 0;
+	}
+
+	/** Would this step push its square deeper into another's? */
+	private boolean tight(double hx, double hz) {
+		double near = getBbWidth() - 0.04;
+		for (Rotwalker o : game.zombies()) {
+			if (o == this || o.isRemoved() || !o.isAlive() || Math.abs(getY() - o.getY()) > 1.9) continue;
+			double dx = getX() - o.getX(), dz = getZ() - o.getZ();
+			double was = Math.max(Math.abs(dx), Math.abs(dz)), then = Math.max(Math.abs(dx + hx), Math.abs(dz + hz));
+			if (then < near && then < was - 1e-6) return true;
+		}
+		return false;
 	}
 
 	/** Blocks a second over its last 20 moving ticks. */

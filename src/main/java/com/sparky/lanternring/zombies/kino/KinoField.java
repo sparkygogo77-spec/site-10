@@ -76,7 +76,15 @@ final class KinoField {
 			String zone = plan.zoneAt(x, y, z);
 			if (zone.isEmpty() || zone.equals("out") || zone.equals("side") || zone.equals("booth")) continue;
 			float f;
-			if (stair[k]) f = 0.75f;
+			if (stair[k]) {
+				// A step leads up to something: a chair made of a stair does not, and is walked round.
+				var up = level.getBlockState(p.set(o.getX() + x, o.getY() + y, o.getZ() + z)).getValue(StairBlock.FACING);
+				int bx = x + up.getStepX(), bz = z + up.getStepZ();
+				if (bx < KinoPlan.X0 || bx > KinoPlan.X1 || bz < KinoPlan.Z0 || bz > KinoPlan.Z1) continue;
+				int behind = i(bx, y, bz), over = i(bx, y + 1, bz);
+				if (top[behind] < 0.9f || !stair[over] && top[over] > 0.6f) continue;
+				f = 0.75f;
+			}
 			else if (top[k] <= 0.13f) {
 				if (stair[below] || top[below] < 0.9f || top[below] > 1.01f) continue;
 				f = top[k];

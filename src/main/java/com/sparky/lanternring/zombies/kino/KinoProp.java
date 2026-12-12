@@ -20,6 +20,8 @@ public class KinoProp extends Entity {
 	public static final int BOX = 0, GUN = 1, PERK = 2, UPGRADE = 3, TURRET = 4;
 	/** Box states: not here, shut, guns flying by, one offered, shutting, leaving for another spot. */
 	public static final int AWAY = 0, SHUT = 1, ROLL = 2, OFFER = 3, SHUTTING = 4, LEAVING = 5;
+	/** Turret states: quiet, firing. */
+	public static final int QUIET = 0, FIRING = 1;
 
 	private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(KinoProp.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<String> WHAT = SynchedEntityData.defineId(KinoProp.class, EntityDataSerializers.STRING);
@@ -30,8 +32,9 @@ public class KinoProp extends Entity {
 	/** The plan's name for its spot. */
 	public String spot = "";
 	/** Client: the state last seen and the tick it began. */
-	public int seenState = -1, stateAt;
-	public float turnO;
+	public int seenState = -1, stateAt, fromState = -1;
+	public float turnO, turnP;
+	private boolean turned;
 
 	public KinoProp(EntityType<? extends KinoProp> type, Level level) {
 		super(type, level);
@@ -81,7 +84,12 @@ public class KinoProp extends Entity {
 		entityData.set(LIT, on);
 	}
 
-	/** A turret's aim, degrees from its spot's front. */
+	/** Client: a turret's aim between two ticks. */
+	public float turnAt(float partial) {
+		return turnP + (turnO - turnP) * partial;
+	}
+
+	/** A turret's aim, a yaw in the world. */
 	public float turn() {
 		return entityData.get(TURN);
 	}
@@ -93,8 +101,12 @@ public class KinoProp extends Entity {
 	@Override
 	public void tick() {
 		if (level().isClientSide()) {
-			turnO = turnO + net.minecraft.util.Mth.wrapDegrees(turn() - turnO) * 0.4f;
+			turnO = turned ? turnO : turn();
+			turned = true;
+			turnP = turnO;
+			turnO += net.minecraft.util.Mth.wrapDegrees(turn() - turnO) * 0.4f;
 			if (seenState != state()) {
+				fromState = seenState;
 				seenState = state();
 				stateAt = tickCount;
 			}
@@ -104,6 +116,12 @@ public class KinoProp extends Entity {
 	@Override
 	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
 		return false;
+	}
+
+	/** It is a hand's breadth wide to the world, but drawn as big as a wardrobe: seen from across the theatre. */
+	@Override
+	public boolean shouldRenderAtSqrDistance(double d) {
+		return d < 96 * 96;
 	}
 
 	@Override
@@ -116,6 +134,7 @@ public class KinoProp extends Entity {
 		set(in.getIntOr("kind", 0), in.getStringOr("what", ""), in.getStringOr("spot", ""));
 		state(in.getIntOr("state", 0));
 		lit(in.getBooleanOr("lit", false));
+		turn(in.getFloatOr("turn", 0));
 	}
 
 	@Override
@@ -125,5 +144,6 @@ public class KinoProp extends Entity {
 		out.putString("spot", spot);
 		out.putInt("state", state());
 		out.putBoolean("lit", lit());
+		out.putFloat("turn", turn());
 	}
 }
