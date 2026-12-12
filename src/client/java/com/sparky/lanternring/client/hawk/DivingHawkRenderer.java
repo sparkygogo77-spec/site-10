@@ -28,7 +28,7 @@ public class DivingHawkRenderer extends MobRenderer<DivingHawk, DivingHawkRender
 	}
 
 	private static BbRig.Layers layers() {
-		if (layers == null) layers = BbRig.load("diving_hawk");
+		if (layers == null) layers = BbRig.load("diving_hawk", true);
 		return layers;
 	}
 
