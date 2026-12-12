@@ -31,7 +31,7 @@ public final class LanternKeyInput {
 		if (pressed && held < 0) {
 			// With a 1911 in hand, R reloads it at once (the server sees the pistol and reloads).
 			// Crouch + R summons or dismisses the lantern; a plain R never lets it go (J, 2026-10-13).
-			if (crouch || mc.player.getMainHandItem().getItem() instanceof com.sparky.lanternring.item.Pistol1911Item) {
+			if (crouch || com.sparky.lanternring.zombies.Guns.of(mc.player.getMainHandItem()) != null) {
 				send(crouch, false, false);
 			} else if (LanternSlot.out(mc.player)) {
 				// Held with it summoned: its corps' power.

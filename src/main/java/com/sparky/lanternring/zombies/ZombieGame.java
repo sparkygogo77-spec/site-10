@@ -46,19 +46,56 @@ public final class ZombieGame {
 		public final UUID id;
 		public double points;
 		public final ZombieRules.PlayerState ps;
-		public int mag, reserve, refire, reloadLeft, reloadTotal, shots, repairCd;
-		public boolean slideLocked;
-		public List<String> plan = new ArrayList<>();
-		public final List<String> clipsPlayed = new ArrayList<>();
+		public int repairCd;
 		public double boardPoints;
 		double shownHp = -1;
+		/** The start 1911's magazine, reserve and reload. */
+		public final ZombieGun.GunState start;
+		private final Map<String, ZombieGun.GunState> guns = new LinkedHashMap<>();
+		/** 🧟 KINO: what the machines gave. */
+		public final java.util.EnumSet<Perk> perks = java.util.EnumSet.noneOf(Perk.class);
+		com.sparky.lanternring.net.ZmHudPayload shownHud;
 
 		Gamer(UUID id, ZombieNumbers n) {
 			this.id = id;
 			points = n.points.start;
 			ps = ZombieRules.freshPlayer(n);
-			mag = (int) n.start_gun.magazine;
-			reserve = (int) n.start_gun.reserve;
+			start = new ZombieGun.GunState(Guns.byId(Guns.M1911));
+			guns.put(Guns.M1911, start);
+		}
+
+		public boolean has(Perk p) {
+			return perks.contains(p);
+		}
+
+		/** The state of one of the guns (a full one the first time it is asked for). */
+		public ZombieGun.GunState gun(String id) {
+			return guns.computeIfAbsent(id, k -> new ZombieGun.GunState(Guns.byId(k)));
+		}
+
+		Iterable<ZombieGun.GunState> guns() {
+			return guns.values();
+		}
+
+		/** A gun given away: the next one of its kind is a fresh one. */
+		public void drop(String id) {
+			if (id.equals(Guns.M1911)) start.fill(Guns.byId(id));
+			else guns.remove(id);
+		}
+
+		public boolean holds(ServerPlayer p, String id) {
+			for (ItemStack s : p.getInventory()) {
+				GunSpec g = Guns.of(s);
+				if (g != null && g.id.equals(id)) return true;
+			}
+			return false;
+		}
+
+		/** Magazine and reserve full again. */
+		public void fill(ServerPlayer p, GunSpec s) {
+			ZombieGun.GunState st = gun(s.id);
+			st.fill(s);
+			for (ItemStack k : p.getInventory()) if (Guns.of(k) == s) ZombieGun.sync(k, st);
 		}
 	}
 
@@ -85,6 +122,10 @@ public final class ZombieGame {
 	public double leastGap = Double.POSITIVE_INFINITY;
 	private int lastSpawnTick = -1;
 	public final Map<BlockPos, List<Integer>> tears = new HashMap<>();
+	/** 🧟 KINO: the theatre this game is played in, or null for a game out in the world. */
+	public com.sparky.lanternring.zombies.kino.KinoGame kino;
+	/** Called once when an ended game has been shown its end (the theatre resets itself). */
+	public Runnable after;
 
 	private ZombieGame(ServerLevel level, List<ServerPlayer> who, long seed, boolean driven) {
 		this.level = level;
@@ -126,6 +167,17 @@ public final class ZombieGame {
 
 	public List<Rotwalker> zombies() {
 		return zombies;
+	}
+
+	public List<ServerPlayer> players() {
+		return players;
+	}
+
+	/** 🧟 KINO: one player stops playing. */
+	public void leave(ServerPlayer p) {
+		players.remove(p);
+		gamers.remove(p.getUUID());
+		hideHud(p);
 	}
 
 	public boolean over() {
@@ -188,7 +240,10 @@ public final class ZombieGame {
 			return;
 		}
 		if (over) {
-			if (++overTicks > 100 && !driven) stop();
+			if (++overTicks > 130 && !driven) {
+				if (after != null) after.run();
+				stop();
+			}
 			return;
 		}
 		if (running) for (ZombieRules.Event e : ZombieRules.stepDirector(d, DT, n)) handle(e, null);
@@ -204,6 +259,8 @@ public final class ZombieGame {
 			showHealth(p, m);
 			ZombieGun.tick(this, m, p);
 		}
+		if (kino != null) kino.tick();
+		if (ticks % 4 == 0) for (ServerPlayer p : players) sendHud(p);
 		tickDrops();
 	}
 
@@ -243,6 +300,14 @@ public final class ZombieGame {
 		if (lastSpawnTick >= 0) leastGap = Math.min(leastGap, (ticks - lastSpawnTick) * DT);
 		lastSpawnTick = ticks;
 		Vec3 at;
+		if (kino != null) {
+			var from = kino.spawn();
+			ZombieRules.Roll r = e.zombie();
+			Rotwalker z = make(from.at(), r.tier(), r.speed(), r.clip(), e.hp(), d.round, "");
+			if (z == null) zombieGone(null, 0);
+			else z.bringTo(from);
+			return;
+		}
 		if (!spawners.isEmpty()) {
 			at = spawners.get(nextSpawner++ % spawners.size());
 		} else {
@@ -271,6 +336,7 @@ public final class ZombieGame {
 		z.name = name;
 		z.round = round;
 		z.setRoll(tier, speed, clip);
+		z.look(rand.getAsDouble());
 		z.body = ZombieRules.freshBody(hp, n);
 		z.riseLeft = (int) Math.round(n.zombie.rise_s * 20);
 		z.setPersistenceRequired();
@@ -323,7 +389,7 @@ public final class ZombieGame {
 		double bd = Double.MAX_VALUE;
 		for (ServerPlayer p : players) {
 			Gamer m = gamer(p);
-			if (p.isRemoved() || p.isSpectator() || p.level() != level || m == null || m.ps.down) continue;
+			if (p.isRemoved() || p.isSpectator() || p.level() != level || m == null || m.ps.down || kino != null && kino.away(p)) continue;
 			double dd = p.distanceToSqr(z);
 			if (dd < bd) {
 				bd = dd;
@@ -343,11 +409,35 @@ public final class ZombieGame {
 		Gamer m = gamer(p);
 		if (m == null) return;
 		boolean down = ZombieRules.swipe(m.ps, n);
+		com.sparky.lanternring.zombies.kino.KinoGame.feel(p, "zm_swipe", 1);
 		level.broadcastDamageEvent(p, level.damageSources().mobAttack(z));
 		level.playSound(null, p.blockPosition(), SoundEvents.PLAYER_HURT, SoundSource.PLAYERS, 1f, 0.9f);
 		level.playSound(null, z.blockPosition(), SoundEvents.ZOMBIE_ATTACK_IRON_DOOR, SoundSource.HOSTILE, 0.4f, 1.6f);
 		showHealth(p, m);
 		if (down) down(p);
+	}
+
+	/** 🧟 KINO: something else hurts a player by the rules' numbers (a trap). */
+	public void hurt(ServerPlayer p, double by) {
+		Gamer m = gamer(p);
+		if (m == null || m.ps.down || p.isSpectator() || p.getAbilities().instabuild) return;
+		boolean down = ZombieRules.swipe(m.ps, n, by);
+		level.broadcastDamageEvent(p, level.damageSources().generic());
+		showHealth(p, m);
+		if (down) down(p);
+	}
+
+	/** 🧟 KINO: on your feet again. */
+	public void raise(ServerPlayer p) {
+		Gamer m = gamer(p);
+		if (m == null) return;
+		m.ps.down = false;
+		m.ps.maxHp = n.player.health;
+		m.ps.hp = m.ps.maxHp;
+		m.ps.sinceHit = 0;
+		p.removeEffect(MobEffects.SLOWNESS);
+		p.removeEffect(MobEffects.DARKNESS);
+		showHealth(p, m);
 	}
 
 	private void showHealth(ServerPlayer p, Gamer m) {
@@ -361,6 +451,7 @@ public final class ZombieGame {
 		p.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 20 * 6, 0, false, false));
 		send(p, Component.translatable("message.lanternring.zm_down").withStyle(ChatFormatting.RED, ChatFormatting.BOLD), Component.empty(), 5, 40, 20);
 		level.playSound(null, p.blockPosition(), SoundEvents.PLAYER_DEATH, SoundSource.PLAYERS, 1f, 0.6f);
+		if (kino != null && kino.savedAlone(p)) return;
 		boolean all = true;
 		for (Gamer m : gamers.values()) all &= m.ps.down;
 		if (all) gameOver();
@@ -436,7 +527,22 @@ public final class ZombieGame {
 	}
 
 	void hud(ServerPlayer p, Gamer m) {
-		p.sendOverlayMessage(Component.translatable("message.lanternring.zm_hud", d.round, (int) m.points, m.mag, m.reserve).withStyle(ChatFormatting.GOLD));
+		// 🧟 KINO: the client's own zombies screen shows it; the line over the hotbar is for a client without it.
+		if (hasHud(p)) {
+			sendHud(p);
+			return;
+		}
+		p.sendOverlayMessage(Component.translatable("message.lanternring.zm_hud", d.round, (int) m.points, m.start.mag, m.start.reserve).withStyle(ChatFormatting.GOLD));
+	}
+
+	/** 🧟 KINO: points back (the box that flew off). */
+	public void refund(ServerPlayer p, double add) {
+		Gamer m = gamer(p);
+		if (m != null) points(p, m, add);
+	}
+
+	public boolean mayRepair(ServerPlayer p) {
+		return canRepair(p);
 	}
 
 	boolean canRepair(ServerPlayer p) {
@@ -522,10 +628,9 @@ public final class ZombieGame {
 			case "double_points" -> doubleTicks = lasts;
 			case "one_shot" -> oneShotTicks = lasts;
 			case "full_ammo" -> {
-				for (Gamer m : gamers.values()) {
-					m.mag = (int) n.start_gun.magazine;
-					m.reserve = (int) n.start_gun.reserve;
-					m.slideLocked = false;
+				for (ServerPlayer p : players) {
+					Gamer m = gamer(p);
+					for (ZombieGun.GunState st : new ArrayList<>(m.guns.values())) m.fill(p, Guns.byId(st.id));
 				}
 			}
 			case "boards_back" -> {
@@ -554,10 +659,38 @@ public final class ZombieGame {
 		}
 	}
 
+	private static boolean hasHud(ServerPlayer p) {
+		return p.connection != null && net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(p, com.sparky.lanternring.net.ZmHudPayload.TYPE);
+	}
+
+	private void sendHud(ServerPlayer p) {
+		Gamer m = gamer(p);
+		if (m == null || !hasHud(p)) return;
+		int bits = 0;
+		for (Perk k : m.perks) bits |= 1 << k.ordinal();
+		var q = kino == null ? null : kino.prompt(p);
+		var now = new com.sparky.lanternring.net.ZmHudPayload(Math.max(1, d.round), (int) m.points, bits, (doubleTicks + 19) / 20, (oneShotTicks + 19) / 20,
+				q == null ? "" : q.kind(), q == null ? "" : q.what(), q == null ? 0 : q.cost());
+		if (now.equals(m.shownHud)) return;
+		m.shownHud = now;
+		net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(p, now);
+	}
+
+	private static void hideHud(ServerPlayer p) {
+		if (hasHud(p)) net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(p, com.sparky.lanternring.net.ZmHudPayload.NONE);
+	}
+
+	/** 🧟 KINO: a short gold title from two lines of the language file. */
+	public void title(ServerPlayer p, String big, String small) {
+		send(p, Component.translatable(big).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), Component.translatable(small).withStyle(ChatFormatting.GRAY), 6, 40, 16);
+	}
+
 	/** Ends the game: its zombies and power-ups go. */
 	public void stop() {
 		if (stopped) return;
 		stopped = true;
+		for (ServerPlayer p : players) hideHud(p);
+		if (kino != null) kino.stop();
 		running = false;
 		for (Rotwalker z : zombies) z.discard();
 		zombies.clear();

@@ -55,6 +55,11 @@ public class LanternRing implements ModInitializer {
 		com.sparky.lanternring.mob.MobEggs.init();
 		com.sparky.lanternring.zombies.Zombies.init();
 		ModEffects.init();
+		PayloadTypeRegistry.serverboundPlay().register(com.sparky.lanternring.net.GunInputPayload.TYPE, com.sparky.lanternring.net.GunInputPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(com.sparky.lanternring.net.ZmHudPayload.TYPE, com.sparky.lanternring.net.ZmHudPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(com.sparky.lanternring.net.ZmFeelPayload.TYPE, com.sparky.lanternring.net.ZmFeelPayload.CODEC);
+		net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(com.sparky.lanternring.net.GunInputPayload.TYPE,
+				(payload, context) -> com.sparky.lanternring.zombies.ZombieGun.input(context.player(), payload.what()));
 		PayloadTypeRegistry.serverboundPlay().register(ToggleFlightPayload.TYPE, ToggleFlightPayload.CODEC);
 		ModeWheel.register();
 		PayloadTypeRegistry.clientboundPlay().register(RingFxPayload.TYPE, RingFxPayload.CODEC);

@@ -116,8 +116,8 @@ final class ZombieWords {
 			case "fire" -> {
 				if (!(p.getMainHandItem().getItem() instanceof Pistol1911Item)) return "fire needs the stand-in to hold the 1911";
 				ZombieGame.Gamer m = g.gamer(p);
-				int start = fired.computeIfAbsent(s, k -> m.shots);
-				if (m.shots - start < (int) s.num("n", 1)) ZombieGun.use(p, p.getMainHandItem(), InteractionHand.MAIN_HAND);
+				int start = fired.computeIfAbsent(s, k -> m.start.shots);
+				if (m.start.shots - start < (int) s.num("n", 1)) ZombieGun.use(p, p.getMainHandItem(), InteractionHand.MAIN_HAND);
 			}
 			case "reload" -> {
 				if (t == s.from()) ZombieGun.reload(g, g.gamer(p), p);
@@ -289,9 +289,9 @@ final class ZombieWords {
 			}
 			case "player_down" -> new Seen(gamer().ps.down, gamer().ps.down ? "down" : "up on " + ScriptRunner.round(gamer().ps.hp));
 			case "player_hp" -> new Seen(gamer().ps.hp >= c.num("min", 0) - 1e-9 && gamer().ps.hp <= c.num("max", 1e9) + 1e-9, "health " + ScriptRunner.round(gamer().ps.hp));
-			case "ammo" -> new Seen(gamer().mag == (int) c.num("mag", -1) && gamer().reserve == (int) c.num("reserve", -1), gamer().mag + " / " + gamer().reserve);
-			case "slide_locked" -> new Seen(gamer().slideLocked, gamer().slideLocked ? "locked back" : "forward");
-			case "clip_order" -> new Seen(gamer().clipsPlayed.equals(c.list()), String.join(", ", gamer().clipsPlayed));
+			case "ammo" -> new Seen(gamer().start.mag == (int) c.num("mag", -1) && gamer().start.reserve == (int) c.num("reserve", -1), gamer().start.mag + " / " + gamer().start.reserve);
+			case "slide_locked" -> new Seen(gamer().start.slideLocked, gamer().start.slideLocked ? "locked back" : "forward");
+			case "clip_order" -> new Seen(gamer().start.clipsPlayed.equals(c.list()), String.join(", ", gamer().start.clipsPlayed));
 			case "faced_toward" -> {
 				Vec3 to = c.target() != null ? abs(c.target()) : me().position();
 				if (z == null) yield new Seen(false, "no zombie");

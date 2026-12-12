@@ -77,6 +77,18 @@ public final class ModComponents {
 	public static final DataComponentType<Integer> ROUNDS = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
 			LanternRing.id("rounds"),
 			DataComponentType.<Integer>builder().persistent(ExtraCodecs.NON_NEGATIVE_INT).networkSynchronized(ByteBufCodecs.VAR_INT).build());
+	/** 🧟 KINO: rounds left outside the magazine of a zombies gun. */
+	public static final DataComponentType<Integer> RESERVE = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+			LanternRing.id("reserve"),
+			DataComponentType.<Integer>builder().persistent(ExtraCodecs.NON_NEGATIVE_INT).networkSynchronized(ByteBufCodecs.VAR_INT).build());
+	/** 🧟 KINO: the clip a gun plays and since when (see zombies/GunAnim). */
+	public static final DataComponentType<com.sparky.lanternring.zombies.GunAnim> GUN_ANIM = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+			LanternRing.id("gun_anim"),
+			DataComponentType.<com.sparky.lanternring.zombies.GunAnim>builder().persistent(com.sparky.lanternring.zombies.GunAnim.CODEC).networkSynchronized(com.sparky.lanternring.zombies.GunAnim.STREAM_CODEC).build());
+	/** 🧟 KINO: a gun that has been through the upgrade machine. */
+	public static final DataComponentType<Boolean> UPGRADED = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+			LanternRing.id("upgraded"),
+			DataComponentType.<Boolean>builder().persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL).build());
 	/** When a construct weapon from the Fear Nuke's gas fades (game time; see corps/FearFrenzy). */
 	public static final DataComponentType<Long> FADES_AT = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
 			LanternRing.id("fades_at"),

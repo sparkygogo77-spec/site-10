@@ -43,6 +43,10 @@ public class Rotwalker extends Monster {
 	private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(Rotwalker.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> VARIANT = SynchedEntityData.defineId(Rotwalker.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(Rotwalker.class, EntityDataSerializers.INT);
+	/** 🧟 KINO: which of J's four zombie models it is (0 the Cinder he rated 8, 1 to 3 its mixes). */
+	private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(Rotwalker.class, EntityDataSerializers.INT);
+	/** 🧟 KINO: ticks a killed one lies before it is gone (the death clips are longer than vanilla's fall). */
+	public static final int DEATH_TICKS = 44;
 
 	/* ---- server side, set by its game ---- */
 	ZombieGame game;
@@ -90,6 +94,7 @@ public class Rotwalker extends Monster {
 		builder.define(STATE, RISE);
 		builder.define(VARIANT, 0);
 		builder.define(ACTION, 0);
+		builder.define(LOOK, 0);
 	}
 
 	@Override
@@ -116,6 +121,43 @@ public class Rotwalker extends Monster {
 	/** Counts up on every swipe or torn board, so the client plays the move once each time. */
 	public int action() {
 		return entityData.get(ACTION);
+	}
+
+	public int look() {
+		return entityData.get(LOOK);
+	}
+
+	/** Half of them the Cinder, the rest its mixes. */
+	void look(double r) {
+		entityData.set(LOOK, r < 0.5 ? 0 : r < 0.7 ? 1 : r < 0.85 ? 2 : 3);
+	}
+
+	/** Out of the ground and alive. */
+	public boolean up() {
+		return riseLeft == 0 && isAlive();
+	}
+
+	/** Standing still for a reason: rising, at a window's boards, swiping, waiting. */
+	public boolean busy() {
+		return riseLeft > 0 || idle || state() == TEAR || state() == SWIPE || state() == IDLE;
+	}
+
+	public boolean isInside() {
+		return inside;
+	}
+
+	/** 🧟 KINO: comes (again) by this way in: outside its window, or straight out of the floor or off a roof. */
+	public void bringTo(com.sparky.lanternring.zombies.kino.KinoGame.Spawn s) {
+		window = s.window();
+		outside = s.outside();
+		inside = s.window() == null;
+		goal = null;
+		goalDirect = false;
+		tearTimer = 0;
+		riseLeft = (int) Math.round(game.n.zombie.rise_s * 20);
+		Vec3 at = s.at();
+		if (s.window() != null) at = at.add(outside.z * (random.nextDouble() - 0.5) * 1.4, 0, outside.x * (random.nextDouble() - 0.5) * 1.4);
+		snapTo(at.x, at.y, at.z, getYRot(), 0);
 	}
 
 	public boolean crawling() {
@@ -206,7 +248,8 @@ public class Rotwalker extends Monster {
 		}
 		double reach = game.n.zombie.reach;
 		double d = horizontal(target.position());
-		if (d <= reach) {
+		// 🧟 KINO: on two floors a player right over or under it, or behind a wall, is not within reach.
+		if (d <= reach && (game.kino == null || Math.abs(getY() - target.getY()) < 1.9 && hasLineOfSight(target))) {
 			if (arrived < 0) arrived = game.ticks;
 			goal = null;
 			faceToward(target.position());
@@ -220,6 +263,14 @@ public class Rotwalker extends Monster {
 			return;
 		}
 		setState(WALK);
+		if (game.kino != null) {
+			// The theatre's own way map: the next few clear steps toward the nearest player.
+			if (startedMoving < 0) startedMoving = game.ticks;
+			if (d < 2.2 && Math.abs(getY() - target.getY()) < 1 && hasLineOfSight(target)) goal = target.position();
+			else if (goal == null || (tickCount + getId()) % 3 == 0) goal = game.kino.step(position());
+			goalDirect = true;
+			return;
+		}
 		walkTo(level, target.position(), d > 6 ? 10 : 4);
 	}
 
@@ -318,7 +369,7 @@ public class Rotwalker extends Monster {
 				double s = Math.min(step, len);
 				hx = dx / len * s;
 				hz = dz / len * s;
-				if (!goalDirect || state() == CLIMB) faceToward(new Vec3(want.x, getY(), want.z));
+				if (!goalDirect || state() == CLIMB || game.kino != null) faceToward(new Vec3(want.x, getY(), want.z));
 			}
 		}
 		// Room from the others: never inside another zombie.
@@ -345,13 +396,24 @@ public class Rotwalker extends Monster {
 		}
 		hx += px;
 		hz += pz;
+		// 🧟 KINO: no step ever goes deeper into another one: the part of it toward them is taken out.
+		for (int pass = 0; pass < 2; pass++) for (Rotwalker o : game.zombies()) {
+			if (o == this || o.isRemoved() || Math.abs(getY() - o.getY()) > 1.5) continue;
+			double dx = o.getX() - getX(), dz = o.getZ() - getZ(), d = Math.sqrt(dx * dx + dz * dz);
+			if (d < 1e-4 || d > room + 0.4) continue;
+			double toward = (hx * dx + hz * dz) / d, may = Math.max(0, (d - room) * 0.5);
+			if (toward <= may) continue;
+			hx -= dx / d * (toward - may);
+			hz -= dz / d * (toward - may);
+		}
 		if (onGround() && vy < 0) vy = 0;
 		vy = (vy - 0.08) * 0.98;
 		Vec3 before = position();
 		move(MoverType.SELF, new Vec3(hx, vy, hz));
 		Vec3 moved = position().subtract(before);
 		boolean blocked = want != null && horizontalCollision && onGround();
-		setDeltaMovement(0, onGround() ? 0 : getDeltaMovement().y, 0);
+		// 🧟 KINO: the fall carries on from this tick's own speed (it kept the jump's, so a jumping zombie rose for ever).
+		setDeltaMovement(0, onGround() || verticalCollision ? 0 : vy, 0);
 		if (blocked && state() != CLIMB) setDeltaMovement(0, 0.42, 0);
 		double h = Math.sqrt(moved.x * moved.x + moved.z * moved.z);
 		if (want != null && h > 1e-3) {
@@ -393,7 +455,15 @@ public class Rotwalker extends Monster {
 		return false;
 	}
 
-	/** The rules say it died: the vanilla death (falls over, puffs away) plays from here. */
+	/** 🧟 KINO: lies there for its death clip, then goes in a puff. */
+	@Override
+	protected void tickDeath() {
+		if (++deathTime < DEATH_TICKS || !(level() instanceof ServerLevel s) || isRemoved()) return;
+		s.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.2, getZ(), 12, 0.4, 0.1, 0.4, 0.02);
+		remove(net.minecraft.world.entity.Entity.RemovalReason.KILLED);
+	}
+
+	/** The rules say it died: its death clip plays from here. */
 	void killByGame(ServerLevel level) {
 		setState(IDLE);
 		goal = null;

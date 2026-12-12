@@ -149,21 +149,22 @@ fs.writeFileSync(path.join(A, "textures/entity/bb/rotwalker.png"), png(W, H, tex
   fs.writeFileSync(path.join(A, "textures/block/zm_window_board.png"), png(16, 16, board));
   fs.writeFileSync(path.join(A, "textures/block/zm_window_frame.png"), png(16, 16, frame));
   const faces = (t, uv) => Object.fromEntries(["north", "south", "east", "west", "up", "down"].map((f) => [f, { texture: t, uv: uv ?? [0, 0, 16, 16] }]));
-  // A frame round a 1.5-block hole (posts and a sill), then up to six boards nailed across it at slight angles.
+  // KINO: a frame round a hole two blocks high (posts, a sill, a lintel), then up to six boards nailed across it.
   const frameEls = [
-    { from: [0, 0, 6], to: [2, 24, 10], faces: faces("#frame") }, { from: [14, 0, 6], to: [16, 24, 10], faces: faces("#frame") },
-    { from: [2, 0, 6], to: [14, 2, 10], faces: faces("#frame") }, { from: [2, 22, 6], to: [14, 24, 10], faces: faces("#frame") },
+    { from: [-1, 0, 5], to: [1, 32, 11], faces: faces("#frame") }, { from: [15, 0, 5], to: [17, 32, 11], faces: faces("#frame") },
+    { from: [1, 0, 6], to: [15, 1, 10], faces: faces("#frame") }, { from: [1, 30, 5], to: [15, 32, 11], faces: faces("#frame") },
   ];
   // Each board its own length and height, nailed on unevenly (no two alike).
-  const ends = [[-0.5, 15], [1, 16.5], [-1, 14.5], [0.5, 16], [-0.5, 15.5], [1.5, 16.5]];
-  const boardEl = (i) => ({ from: [ends[i][0], 2.6 + i * 3.4, 5], to: [ends[i][1], 5.0 + i * 3.4 + (i % 2) * 0.4, 6], faces: faces("#board", [0, 4, 16, 6.4]) });
+  const ends = [[-2, 17], [-1, 18.5], [-3, 16.5], [-1.5, 18], [-2.5, 17.5], [-0.5, 18.5]];
+  const boardEl = (i) => ({ from: [ends[i][0], 3 + i * 4.5, 4], to: [ends[i][1], 6.1 + i * 4.5 + (i % 2) * 0.5, 5], faces: faces("#board", [0, 4, 16, 7]),
+    rotation: { origin: [8, 4.5 + i * 4.5, 4.5], axis: "z", angle: [4, -6, 8, -3, 5, -9][i] } });
   for (let n = 0; n <= 6; n++) {
     const el = [...frameEls];
-    for (let i = 0; i < n; i++) { const b = boardEl(i); el.push(b); const back = structuredClone(b); back.from[2] = 10; back.to[2] = 11; el.push(back); }
+    for (let i = 0; i < n; i++) { const b = boardEl(i); el.push(b); const back = structuredClone(b); back.from[2] = 11; back.to[2] = 12; back.rotation.angle = -b.rotation.angle / 2; back.rotation.origin[2] = 11.5; el.push(back); }
     fs.writeFileSync(path.join(A, `models/block/zm_window_${n}.json`), JSON.stringify({ parent: "minecraft:block/block", ambientocclusion: false,
       textures: { particle: "lanternring:block/zm_window_board", board: "lanternring:block/zm_window_board", frame: "lanternring:block/zm_window_frame" }, elements: el }, null, 1) + "\n");
   }
-  fs.writeFileSync(path.join(A, "blockstates/zm_window.json"), JSON.stringify({ variants: Object.fromEntries(Array.from({ length: 7 }, (_, n) => [`boards=${n}`, { model: `lanternring:block/zm_window_${n}` }])) }, null, 1) + "\n");
+  fs.writeFileSync(path.join(A, "blockstates/zm_window.json"), JSON.stringify({ variants: Object.fromEntries(Array.from({ length: 7 }, (_, n) => [[`axis=x,boards=${n}`, { model: `lanternring:block/zm_window_${n}` }], [`axis=z,boards=${n}`, { model: `lanternring:block/zm_window_${n}`, y: 90 }]]).flat()) }, null, 1) + "\n");
   fs.writeFileSync(path.join(A, "items/zm_window.json"), JSON.stringify({ model: { type: "minecraft:model", model: "lanternring:block/zm_window_6" } }, null, 2) + "\n");
 }
 console.log("zombies assets written under", A);

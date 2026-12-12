@@ -1,25 +1,53 @@
 {
  "variants": {
-  "boards=0": {
+  "axis=x,boards=0": {
    "model": "lanternring:block/zm_window_0"
   },
-  "boards=1": {
+  "axis=z,boards=0": {
+   "model": "lanternring:block/zm_window_0",
+   "y": 90
+  },
+  "axis=x,boards=1": {
    "model": "lanternring:block/zm_window_1"
   },
-  "boards=2": {
+  "axis=z,boards=1": {
+   "model": "lanternring:block/zm_window_1",
+   "y": 90
+  },
+  "axis=x,boards=2": {
    "model": "lanternring:block/zm_window_2"
   },
-  "boards=3": {
+  "axis=z,boards=2": {
+   "model": "lanternring:block/zm_window_2",
+   "y": 90
+  },
+  "axis=x,boards=3": {
    "model": "lanternring:block/zm_window_3"
   },
-  "boards=4": {
+  "axis=z,boards=3": {
+   "model": "lanternring:block/zm_window_3",
+   "y": 90
+  },
+  "axis=x,boards=4": {
    "model": "lanternring:block/zm_window_4"
   },
-  "boards=5": {
+  "axis=z,boards=4": {
+   "model": "lanternring:block/zm_window_4",
+   "y": 90
+  },
+  "axis=x,boards=5": {
    "model": "lanternring:block/zm_window_5"
   },
-  "boards=6": {
+  "axis=z,boards=5": {
+   "model": "lanternring:block/zm_window_5",
+   "y": 90
+  },
+  "axis=x,boards=6": {
    "model": "lanternring:block/zm_window_6"
+  },
+  "axis=z,boards=6": {
+   "model": "lanternring:block/zm_window_6",
+   "y": 90
   }
  }
 }

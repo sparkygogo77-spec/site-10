@@ -32,17 +32,31 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public class ZmWindowBlock extends Block {
 	public static final IntegerProperty BOARDS = IntegerProperty.create("boards", 0, 6);
+	/** Which way the wall it sits in runs. */
+	public static final net.minecraft.world.level.block.state.properties.EnumProperty<net.minecraft.core.Direction.Axis> AXIS = net.minecraft.world.level.block.state.properties.BlockStateProperties.HORIZONTAL_AXIS;
 	private static final VoxelShape CLOSED = Block.box(0, 0, 0, 16, 24, 16);
 	private static final VoxelShape FRAME = Block.box(0, 0, 0, 16, 16, 16);
 
 	public ZmWindowBlock(Properties properties) {
 		super(properties);
-		registerDefaultState(stateDefinition.any().setValue(BOARDS, 6));
+		registerDefaultState(stateDefinition.any().setValue(BOARDS, 6).setValue(AXIS, net.minecraft.core.Direction.Axis.X));
 	}
 
 	@Override
 	protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-		builder.add(BOARDS);
+		builder.add(BOARDS, AXIS);
+	}
+
+	/** Placed across the way the player looks. */
+	@Override
+	public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext context) {
+		return defaultBlockState().setValue(AXIS, context.getHorizontalDirection().getClockWise().getAxis());
+	}
+
+	@Override
+	protected BlockState rotate(BlockState state, net.minecraft.world.level.block.Rotation rotation) {
+		return rotation == net.minecraft.world.level.block.Rotation.NONE || rotation == net.minecraft.world.level.block.Rotation.CLOCKWISE_180 ? state
+				: state.setValue(AXIS, state.getValue(AXIS) == net.minecraft.core.Direction.Axis.X ? net.minecraft.core.Direction.Axis.Z : net.minecraft.core.Direction.Axis.X);
 	}
 
 	public static boolean is(BlockState s) {

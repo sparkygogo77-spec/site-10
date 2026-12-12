@@ -50,6 +50,7 @@ public final class LanternSlot {
 	static void register() {
 		ServerPlayNetworking.registerGlobalReceiver(LanternKeyPayload.TYPE, (payload, context) -> {
 			// R with a 1911 in hand reloads it instead.
+			if (!payload.power() && com.sparky.lanternring.zombies.ZombieGun.reloadHeld(context.player())) return;
 			if (!payload.power() && context.player().getMainHandItem().getItem() instanceof com.sparky.lanternring.item.Pistol1911Item) {
 				com.sparky.lanternring.item.Pistol1911Item.reload(context.player(), context.player().getMainHandItem());
 			} else if (payload.release()) GreenFortress.stop(context.player());

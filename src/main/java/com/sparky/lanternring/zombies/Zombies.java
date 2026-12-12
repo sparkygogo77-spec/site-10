@@ -43,6 +43,10 @@ public final class Zombies {
 	public static final EntityType<Rotwalker> ROTWALKER = entity("rotwalker",
 			EntityType.Builder.<Rotwalker>of(Rotwalker::new, MobCategory.MONSTER).sized(0.6f, 1.95f).eyeHeight(1.74f).noLootTable().clientTrackingRange(10));
 
+	/** 🧟 KINO: the box, wall guns, machines and turrets of the theatre. */
+	public static final EntityType<com.sparky.lanternring.zombies.kino.KinoProp> KINO_PROP = entity("kino_prop",
+			EntityType.Builder.<com.sparky.lanternring.zombies.kino.KinoProp>of(com.sparky.lanternring.zombies.kino.KinoProp::new, MobCategory.MISC).sized(0.1f, 0.1f).noLootTable().fireImmune().clientTrackingRange(8).updateInterval(2));
+
 	public static final Block ZM_WINDOW = block("zm_window", ZmWindowBlock::new, BlockBehaviour.Properties.of()
 			.mapColor(MapColor.WOOD).strength(2.0f, 3.0f).sound(SoundType.WOOD).noOcclusion());
 	public static final Item ZM_WINDOW_ITEM = item("zm_window", p -> new BlockItem(ZM_WINDOW, p.useBlockDescriptionPrefix()), new Item.Properties());
@@ -67,6 +71,10 @@ public final class Zombies {
 	}
 
 	public static void init() {
+		Guns.init();
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(out -> Guns.items().forEach(out::accept));
+		ServerTickEvents.START_SERVER_TICK.register(ZombieGun::tickServer);
+		com.sparky.lanternring.zombies.kino.Kino.init();
 		FabricDefaultAttributeRegistry.register(ROTWALKER, Rotwalker.createAttributes());
 		ServerTickEvents.END_SERVER_TICK.register(server -> { for (ServerLevel l : server.getAllLevels()) ZombieGame.tickAll(l); });
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server -> new ArrayList<>(ZombieGame.GAMES).forEach(ZombieGame::stop));
@@ -77,6 +85,13 @@ public final class Zombies {
 				.then(Commands.literal("start").executes(c -> start(c.getSource(), 1))
 						.then(Commands.argument("round", IntegerArgumentType.integer(1, 255)).executes(c -> start(c.getSource(), IntegerArgumentType.getInteger(c, "round")))))
 				.then(Commands.literal("stop").executes(c -> stop(c.getSource())))
+				.then(Commands.literal("reload").executes(c -> {
+					ZombieNumbers.forget();
+					Guns.load();
+					c.getSource().sendSuccess(() -> Component.translatable("message.lanternring.zm_reloaded"), false);
+					return 1;
+				}))
+				.then(com.sparky.lanternring.zombies.kino.Kino.command())
 				.then(Commands.literal("status").executes(c -> status(c.getSource())))
 				.then(Commands.literal("round").then(Commands.argument("n", IntegerArgumentType.integer(1, 255))
 						.executes(c -> jump(c.getSource(), IntegerArgumentType.getInteger(c, "n")))))));

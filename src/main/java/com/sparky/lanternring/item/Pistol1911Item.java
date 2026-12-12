@@ -25,10 +25,10 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The 1911 (J, 2026-10-13: "I'd even like a nice 1911 added as a new item"). Right-click fires a
- * hitscan .45 round with a muzzle flash; the magazine holds {@link #MAGAZINE}. Sneak + right-click
- * or R reloads (RingTuning.PISTOL_RELOAD), and an empty magazine reloads on the next pull.
- * The model is J's, from Blender; until it lands a flat stand-in texture is used.
+ * The 1911 (J, 2026-10-13: "I'd even like a nice 1911 added as a new item"). Left-click fires a
+ * hitscan .45 round with a muzzle flash, right-click held aims, as in the Builder; the magazine holds {@link #MAGAZINE}.
+ * R reloads (RingTuning.PISTOL_RELOAD), and an empty magazine reloads on the next pull.
+ * The model is J's, from Blender (gun1911b B, rated 8): client GunModelRenderer and GunFirstPerson.
  */
 public class Pistol1911Item extends Item {
 	/** 🧟 ZOMBIEMOD: 8, as 🔫 GUN1911's card has it (zombies.json start_gun.magazine). */
@@ -49,23 +49,39 @@ public class Pistol1911Item extends Item {
 
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
-		ItemStack stack = player.getItemInHand(hand);
-		// 🧟 ZOMBIEMOD: inside a zombies game the card's gun (magazine and reserve, refire, reload clips) takes the pull.
-		if (player instanceof ServerPlayer sp && com.sparky.lanternring.zombies.ZombieGun.use(sp, stack, hand)) return InteractionResult.CONSUME;
-		if (player.getCooldowns().isOnCooldown(stack)) return InteractionResult.FAIL;
-		if (!(level instanceof ServerLevel server)) return InteractionResult.CONSUME;
-		if (player.isShiftKeyDown() || rounds(stack) == 0) {
-			reload(player, stack);
-		} else {
-			fire(server, player, stack, hand);
-		}
+		// 🧟 KINO: as in the Builder, left click fires (client GunInput) and right click held aims down the sights.
+		player.startUsingItem(hand);
 		return InteractionResult.CONSUME;
+	}
+
+	@Override
+	public int getUseDuration(ItemStack stack, LivingEntity user) {
+		return 72000;
+	}
+
+	@Override
+	public net.minecraft.world.item.ItemUseAnimation getUseAnimation(ItemStack stack) {
+		return net.minecraft.world.item.ItemUseAnimation.NONE;
+	}
+
+	@Override
+	public boolean canDestroyBlock(ItemStack stack, net.minecraft.world.level.block.state.BlockState state, Level level, net.minecraft.core.BlockPos pos, LivingEntity user) {
+		return false;
+	}
+
+	/** The trigger outside a zombies game (ZombieGun.input): one shot, or a reload when it is empty. */
+	public static void pull(ServerPlayer player, ItemStack stack, InteractionHand hand) {
+		if (player.getCooldowns().isOnCooldown(stack)) return;
+		if (rounds(stack) == 0) reload(player, stack);
+		else fire(player.level(), player, stack, hand);
 	}
 
 	/** Starts a reload: the magazine is full once the cooldown runs out. */
 	public static void reload(Player player, ItemStack stack) {
 		if (!(player.level() instanceof ServerLevel level) || player.getCooldowns().isOnCooldown(stack)) return;
 		if (rounds(stack) >= MAGAZINE) return;
+		com.sparky.lanternring.zombies.ZombieGun.anim(stack, level, rounds(stack) == 0 ? com.sparky.lanternring.zombies.GunAnim.RELOAD_EMPTY
+				: com.sparky.lanternring.zombies.GunAnim.RELOAD, Math.max(1, RingTuning.PISTOL_RELOAD.ticks()));
 		stack.set(ModComponents.ROUNDS, MAGAZINE);
 		player.getCooldowns().addCooldown(stack, Math.max(1, RingTuning.PISTOL_RELOAD.ticks()));
 		level.playSound(null, player.blockPosition(), SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.PLAYERS, 0.6f, 1.8f);
@@ -75,6 +91,8 @@ public class Pistol1911Item extends Item {
 
 	private static void fire(ServerLevel level, Player player, ItemStack stack, InteractionHand hand) {
 		stack.set(ModComponents.ROUNDS, rounds(stack) - 1);
+		com.sparky.lanternring.zombies.ZombieGun.anim(stack, level, rounds(stack) == 0 ? com.sparky.lanternring.zombies.GunAnim.FIRE_LAST
+				: com.sparky.lanternring.zombies.GunAnim.FIRE, 9);
 		player.getCooldowns().addCooldown(stack, REFIRE);
 		RingPowers.Target aim = RingPowers.trace(level, player, RANGE);
 		effects(level, player, hand, aim);
