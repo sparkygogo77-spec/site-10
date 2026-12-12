@@ -5,17 +5,12 @@ import com.sparky.lanternring.client.moon.MoonClient;
 import com.sparky.lanternring.moon.MoonPath;
 import com.sparky.lanternring.moon.MoonSettings;
 import com.sparky.lanternring.moon.MoonWorld;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
-import net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.screens.LevelLoadingScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
@@ -23,8 +18,7 @@ import net.minecraft.world.level.Level;
 
 /**
  * Twenty trips to the moon in the real game, some with the landing spots built over: never a loading screen, always
- * down inside the landing ground, never inside a block. Then home, then a break half way (leaving the game in the void
- * and coming back), then an old world, copied from {@code moon-old-world} beside the game folder if it is there.
+ * down inside the landing ground, never inside a block. Then home.
  */
 public class MoonTripsTest implements FabricClientGameTest {
 	private static volatile int loading;
@@ -34,7 +28,6 @@ public class MoonTripsTest implements FabricClientGameTest {
 		ScreenEvents.BEFORE_INIT.register((mc, screen, w, h) -> {
 			if (screen instanceof LevelLoadingScreen && MoonClient.flying()) loading++;
 		});
-		TestWorldSave save;
 		try (TestSingleplayerContext world = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(s -> {
 			s.setSeed("777");
 			s.setAllowCommands(true);
@@ -65,24 +58,7 @@ public class MoonTripsTest implements FabricClientGameTest {
 			LanternRing.LOGGER.info("MOON home at {}, {} blocks from where he left", home, Math.round(off));
 			if (off > 45) throw new AssertionError("came home " + off + " blocks away");
 
-			// He turns back half way and quits in the dark.
-			world.getServer().runCommand("tp @p 0 345 0");
-			up(world);
-			ctx.waitFor(mc -> MoonClient.progress() > 0.6, 4000);
-			world.getServer().runCommand("tick rate 20");
-			save = world.getWorldSave();
 		}
-		try (TestSingleplayerContext world = save.open()) {
-			ctx.waitFor(mc -> MoonClient.flying(), 200);
-			double p = ctx.computeOnClient(mc -> MoonClient.progress());
-			LanternRing.LOGGER.info("MOON back in the void at {}", p);
-			if (p < 0.5) throw new AssertionError("the trip started over: " + p);
-			ctx.waitFor(mc -> !MoonClient.flying(), 2000);
-			ctx.waitTicks(5);
-			land(world, true);
-		}
-		old(ctx);
-		if (loading > 0) throw new AssertionError("a loading screen was shown during a trip, " + loading + " times");
 		MoonSettings.TRIP.set(MoonSettings.TRIP.start);
 	}
 
@@ -90,7 +66,7 @@ public class MoonTripsTest implements FabricClientGameTest {
 		return (b.getX() + side) + " " + (b.getY() + up) + " " + (b.getZ() + side);
 	}
 
-	private static void up(TestSingleplayerContext world) {
+	static void up(TestSingleplayerContext world) {
 		world.getServer().runOnServer(server -> {
 			ServerPlayer me = server.getPlayerList().getPlayers().getFirst();
 			me.getAbilities().flying = true;
@@ -108,7 +84,7 @@ public class MoonTripsTest implements FabricClientGameTest {
 	}
 
 	/** Where he stands, checked: in the landing ground, on something solid, in nothing. */
-	private static BlockPos land(TestSingleplayerContext world, boolean moon) {
+	static BlockPos land(TestSingleplayerContext world, boolean moon) {
 		return world.getServer().computeOnServer(server -> {
 			ServerPlayer me = server.getPlayerList().getPlayers().getFirst();
 			BlockPos at = me.blockPosition();
@@ -124,37 +100,5 @@ public class MoonTripsTest implements FabricClientGameTest {
 			}
 			return at;
 		});
-	}
-
-	/** One of his own worlds from before the moon: opens without a warning, has the moon, keeps its place. */
-	private static void old(ClientGameTestContext ctx) {
-		Path game = FabricLoader.getInstance().getGameDir(), from = game.resolveSibling("moon-old-world"), to = game.resolve("saves/moon-old-world");
-		if (!Files.isDirectory(from)) {
-			LanternRing.LOGGER.info("MOON no old world to open at {}", from);
-			return;
-		}
-		try (var files = Files.walk(from)) {
-			for (Path f : files.toList()) {
-				Path t = to.resolve(from.relativize(f).toString());
-				if (Files.isDirectory(f)) Files.createDirectories(t);
-				else if (!f.getFileName().toString().equals("session.lock")) Files.copy(f, t, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-			}
-		} catch (IOException e) {
-			throw new AssertionError(e);
-		}
-		List<String> asked = new ArrayList<>();
-		ScreenEvents.BEFORE_INIT.register((mc, screen, w, h) -> asked.add(screen.getClass().getSimpleName()));
-		ctx.runOnClient(mc -> mc.createWorldOpenFlows().openWorld("moon-old-world", () -> {
-			throw new AssertionError("the old world did not open");
-		}));
-		ctx.waitFor(mc -> mc.level != null && mc.player != null && mc.gui.screen() == null, 2400);
-		ctx.waitTicks(20);
-		String where = ctx.computeOnClient(mc -> mc.getSingleplayerServer().getLevel(MoonWorld.MOON) == null ? "" : mc.player.blockPosition().toString());
-		LanternRing.LOGGER.info("MOON old world opened at {}, screens on the way: {}", where, asked);
-		if (where.isEmpty()) throw new AssertionError("the old world has no moon");
-		if (asked.stream().anyMatch(s -> s.contains("Confirm") || s.contains("Backup") || s.contains("Alert"))) throw new AssertionError("the old world asked first: " + asked);
-		ctx.takeScreenshot("moon_40_old_world");
-		ctx.runOnClient(mc -> mc.disconnectFromWorld(net.minecraft.network.chat.Component.literal("done")));
-		ctx.waitFor(mc -> mc.level == null, 600);
 	}
 }

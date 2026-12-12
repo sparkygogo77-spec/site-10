@@ -136,6 +136,7 @@ public class MoonFlightTest implements FabricClientGameTest {
 			view(ctx, world, "28_big_crater", crater[0], 45, crater[1] - crater[2], 0, 25);
 
 			// Home.
+			world.getServer().runCommand("gamemode creative Player0");
 			world.getServer().runCommand("execute in lanternring:moon run tp Player0 20 250 20 0 0");
 			ctx.waitTicks(40);
 			world.getServer().runOnServer(server -> {
@@ -207,12 +208,8 @@ public class MoonFlightTest implements FabricClientGameTest {
 
 	private static void view(ClientGameTestContext ctx, TestSingleplayerContext world, String name, int x, int up, int z, float yaw, float pitch) {
 		int y = (int) Math.round(com.sparky.lanternring.moon.MoonTerrain.at(x, z).height) + up;
+		world.getServer().runCommand("gamemode spectator Player0");
 		world.getServer().runCommand("execute in lanternring:moon run tp Player0 " + x + " " + y + " " + z + " " + yaw + " " + pitch);
-		world.getServer().runOnServer(server -> {
-			ServerPlayer me = server.getPlayerList().getPlayers().getFirst();
-			me.getAbilities().flying = true;
-			me.onUpdateAbilities();
-		});
 		ctx.waitTicks(60);
 		world.getConnection().waitForChunksRender(false, 2400);
 		ctx.waitTicks(30);

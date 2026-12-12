@@ -34,7 +34,7 @@ public final class MoonClient {
 	/** How far he can push himself off the line before the drift back wins (blocks). */
 	private static final double PUSH = 0.055, DRIFT = 0.0024, DRAG = 0.94;
 
-	private static MoonNet.TripPayload trip;
+	private static volatile MoonNet.TripPayload trip;
 	private static double p, lastP;
 	private static Vec3 off = Vec3.ZERO, push = Vec3.ZERO;
 	private static final Vector3f lastSlide = new Vector3f(), slideNow = new Vector3f();
@@ -63,15 +63,19 @@ public final class MoonClient {
 			payload.apply();
 			if (payload.open()) Minecraft.getInstance().setScreenAndShow(new MoonScreen());
 		});
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> mc.execute(() -> {
+		// At once, not in the next free moment: a trip still remembered would hide the next world's own loading screen.
+		ClientPlayConnectionEvents.INIT.register((handler, mc) -> trip = null);
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> {
 			trip = null;
+			mc.execute(() -> {
 			SpaceSky.VIEW.off();
 			hush = 0;
 			if (SpaceSky.earthMap != null) {
 				SpaceSky.earthMap.forget();
 				SpaceSky.moonMap.forget();
 			}
-		}));
+			});
+		});
 		ClientTickEvents.END_CLIENT_TICK.register(MoonClient::tick);
 		HudElementRegistry.addFirst(LanternRing.id("sun_glare"), (graphics, delta) -> {
 			float g = glare();
