@@ -25,6 +25,16 @@ final class SpaceView {
 
 	/** Where the earth hangs in the moon's sky: to the north, fairly high, clear of the sun's path. */
 	static final Vector3f EARTH_HANGS = new Vector3f(0.12f, 0.62f, -0.78f).normalize();
+	/** Where it hangs from where he stands now: lower the further south he goes, under the horizon on the far side. */
+	private final Vector3f hangs = new Vector3f(EARTH_HANGS);
+
+	/** The earth as seen from {@code z}: sets at MoonPlaces.FAR_SIDE, stands overhead as far to the north. */
+	static Vector3f earthFrom(double z) {
+		double up = Math.asin(EARTH_HANGS.y) * (1 - z / com.sparky.lanternring.moon.life.MoonPlaces.FAR_SIDE);
+		up = Math.max(-1.45, Math.min(1.5, up));
+		double flat = Math.cos(up) / Math.hypot(EARTH_HANGS.x, EARTH_HANGS.z);
+		return new Vector3f((float) (EARTH_HANGS.x * flat), (float) Math.sin(up), (float) (EARTH_HANGS.z * flat)).normalize();
+	}
 	private static final Vector3f DOWN = new Vector3f(0, -1, 0);
 
 	boolean on;
@@ -60,7 +70,7 @@ final class SpaceView {
 		Vector3f forward = out ? new Vector3f((float) -Math.sin(rad), 0, (float) Math.cos(rad))
 				: new Vector3f(EARTH_HANGS.x, 0, EARTH_HANGS.z).normalize();
 		Vector3f back = new Vector3f(forward).negate();
-		Vector3f first = out ? new Vector3f(forward).mul(0.5f).add(0, 0.87f, 0).normalize() : new Vector3f(EARTH_HANGS);
+		Vector3f first = out ? new Vector3f(forward).mul(0.5f).add(0, 0.87f, 0).normalize() : new Vector3f(hangs);
 		Vector3f level = new Vector3f(forward).mul(0.995f).add(0, 0.1f, 0).normalize();
 
 		// The globe ahead: high up, then dead ahead through the void, then under his feet.
@@ -102,10 +112,11 @@ final class SpaceView {
 	}
 
 	/** Standing on the moon: the ground goes on to the edge, the earth hangs still, the stars keep their last turn. */
-	void standing(double height, Vector3f hereSun) {
+	void standing(double height, double z, Vector3f hereSun) {
+		hangs.set(earthFrom(z));
 		on = true;
 		left.moon = false;
-		left.dir.set(EARTH_HANGS);
+		left.dir.set(hangs);
 		left.altitude = (float) MoonPath.FAR;
 		left.haze = 0;
 		left.alpha = 1;

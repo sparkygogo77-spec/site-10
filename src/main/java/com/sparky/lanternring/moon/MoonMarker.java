@@ -18,6 +18,11 @@ final class MoonMarker {
 	}
 
 	static void raise(ServerLevel moon, MoonSave save, BlockPos mid) {
+		beacon(moon, save, mid);
+		save.beacon.ifPresent(at -> com.sparky.lanternring.moon.life.MoonBase.raise(moon, at));
+	}
+
+	private static void beacon(ServerLevel moon, MoonSave save, BlockPos mid) {
 		if (save.beacon.isPresent() && Math.hypot(save.beacon.get().getX() - mid.getX(), save.beacon.get().getZ() - mid.getZ()) < 8) return;
 		BlockPos at = MoonTrips.ground(moon, mid.getX(), mid.getZ());
 		// The iron is sunk into the ground; only the lamp stands out of it.

@@ -1,6 +1,12 @@
 {
 	"_readme": "🌬 FEEL (Feel.java): what every change in the game does to your view. events: one line per event the mod posts (FeelTable.KINDS). fov = added to the view's width (0.05 = 5% wider; negative narrows), pitch = a nod in degrees (negative looks up), roll = a tilt in degrees, shake = shake in degrees, freq = how fast it shakes, streak = a burst of wind streaks 0-1, in / hold / out = ticks (20 a second) to ease in, hold and ease out. Every number is times the event's strength (0-1) and the Ring Lab > Feel sliders. The blocks below the events are steady states. Press F3+T in game to read this file again. A new mechanic: add one line here and post its name.",
 	"events": {
+		"moon_boost":     {"fov": 0.09, "pitch": -1.6, "roll": 0,   "shake": 0.5, "freq": 2.4, "streak": 0.5,  "in": 2, "hold": 2, "out": 14},
+		"moon_launch":    {"fov": 0.13, "pitch": -2.2, "roll": 0,   "shake": 0.7, "freq": 2.2, "streak": 0.7,  "in": 2, "hold": 4, "out": 20},
+		"moon_tread":     {"fov": 0,    "pitch": 0.5,  "roll": 0.2, "shake": 0.8, "freq": 1.6, "streak": 0,    "in": 1, "hold": 0, "out": 9},
+		"moon_slam":      {"fov": -0.03, "pitch": 2.4, "roll": 1.2, "shake": 2.4, "freq": 2.4, "streak": 0,    "in": 1, "hold": 2, "out": 14},
+		"moon_rumble":    {"fov": 0,    "pitch": 0.2,  "roll": 0.2, "shake": 0.6, "freq": 2.8, "streak": 0,    "in": 4, "hold": 4, "out": 10},
+		"moon_roar":      {"fov": -0.05, "pitch": -0.8, "roll": 0,  "shake": 1.4, "freq": 3.2, "streak": 0,    "in": 3, "hold": 8, "out": 14},
 		"sprint_start":   {"fov": 0.03, "pitch": 0.8,  "roll": 0,   "shake": 0,   "streak": 0.15, "in": 2, "hold": 0, "out": 8},
 		"sprint_stop":    {"fov": -0.015, "pitch": -0.6, "roll": 0, "shake": 0,   "streak": 0,    "in": 2, "hold": 0, "out": 6},
 		"slide_start":    {"fov": 0.02, "pitch": 1.2,  "roll": 0,   "shake": 0.25, "freq": 2.4, "streak": 0.25, "in": 2, "hold": 1, "out": 8},

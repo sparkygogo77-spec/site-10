@@ -24,6 +24,7 @@ final class MoonCommand {
 					MoonTrips.send(c.getSource().getPlayerOrException(), MoonNet.SettingsPayload.now(true));
 					return 1;
 				}))
+				.then(com.sparky.lanternring.moon.life.MoonLife.command())
 				.then(Commands.literal("fly").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS)).executes(c -> {
 					ServerPlayer p = c.getSource().getPlayerOrException();
 					if (MoonTrips.travelling(p) || p.isSpectator() || p.level().dimension() != Level.OVERWORLD && !MoonWorld.is(p.level())) {

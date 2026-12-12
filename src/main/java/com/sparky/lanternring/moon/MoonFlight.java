@@ -8,6 +8,7 @@ public final class MoonFlight {
 	public static void register() {
 		MoonSettings.load();
 		MoonBlocks.init();
+		com.sparky.lanternring.moon.life.MoonLife.init();
 		MoonWorld.init();
 		MoonNet.init();
 		MoonTrips.register();

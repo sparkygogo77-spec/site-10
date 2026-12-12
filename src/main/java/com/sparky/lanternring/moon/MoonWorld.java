@@ -153,6 +153,7 @@ public final class MoonWorld {
 				}
 			}
 			ores(chunk, at, x0, z0);
+			com.sparky.lanternring.moon.life.MoonPlaces.build(chunk, x0, z0);
 			return CompletableFuture.completedFuture(chunk);
 		}
 
@@ -162,6 +163,8 @@ public final class MoonWorld {
 			for (int i = 0; i < 12; i++) vein(chunk, at, x0, z0, salt++, -50, 92, 7, MoonBlocks.IRON_ORE.defaultBlockState());
 			for (int i = 0; i < 9; i++) vein(chunk, at, x0, z0, salt++, -58, 44, 5, MoonBlocks.HELIUM_ORE.defaultBlockState());
 			for (int i = 0; i < 4; i++) vein(chunk, at, x0, z0, salt++, 8, 46, 14, MoonBlocks.ICE.defaultBlockState());
+			for (int i = 0; i < 5; i++) vein(chunk, at, x0, z0, salt++, -56, 70, 4, com.sparky.lanternring.moon.life.MoonGear.MOONSTONE_ORE.defaultBlockState());
+			if (MoonTerrain.rnd(x0, z0, 960) < 0.3) vein(chunk, at, x0, z0, salt++, -60, -10, 3, com.sparky.lanternring.moon.life.MoonGear.STAR_ORE.defaultBlockState());
 		}
 
 		private static void vein(ChunkAccess chunk, BlockPos.MutableBlockPos at, int x0, int z0, int salt, int low, int high, int size, BlockState ore) {
@@ -182,6 +185,10 @@ public final class MoonWorld {
 
 		@Override
 		public void spawnOriginalMobs(WorldGenRegion region) {
+			var chunk = region.getCenter();
+			var random = new net.minecraft.world.level.levelgen.WorldgenRandom(new net.minecraft.world.level.levelgen.LegacyRandomSource(region.getSeed()));
+			random.setDecorationSeed(region.getSeed(), chunk.getMinBlockX(), chunk.getMinBlockZ());
+			net.minecraft.world.level.NaturalSpawner.spawnMobsForChunkGeneration(region, chunk.getWorldPosition().atY(region.getMaxY()), chunk, random);
 		}
 
 		@Override

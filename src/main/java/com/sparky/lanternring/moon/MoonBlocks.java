@@ -3,6 +3,7 @@ package com.sparky.lanternring.moon;
 import com.sparky.lanternring.LanternRing;
 import com.sparky.lanternring.RingFlight;
 import com.sparky.lanternring.item.PowerRingItem;
+import com.sparky.lanternring.moon.life.MoonGear;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
@@ -60,6 +61,12 @@ public final class MoonBlocks {
 	public static final Item HELIUM = item("helium_crystal", Helium::new, new Item.Properties());
 
 	private MoonBlocks() {
+	}
+
+	/** The moon's own ground, as it was before anybody came. */
+	public static boolean natural(BlockState s) {
+		return s.is(DUST) || s.is(ROCK) || s.is(SEA_ROCK) || s.is(IRON_ORE) || s.is(HELIUM_ORE) || s.is(ICE) || s.is(TRACK) || s.is(MoonGear.MOONSTONE_ORE)
+				|| s.is(MoonGear.STAR_ORE);
 	}
 
 	static void init() {

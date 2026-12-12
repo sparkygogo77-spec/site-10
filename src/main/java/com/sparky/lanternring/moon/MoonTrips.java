@@ -170,7 +170,7 @@ public final class MoonTrips {
 			vz = midZ + 0.5 + Math.sin(i * 2.4) * (3 + i * 0.5);
 		}
 		double ground = Math.max(60, p.getY() - ground(p.level(), p.getBlockX(), p.getBlockZ()).getY());
-		Trip t = new Trip(out, lead != null ? lead.ticks : MoonSettings.tripTicks(), 0, p.getX(), p.getY(), p.getZ(), ground, p.getYRot(), spot, vx, vz);
+		Trip t = new Trip(out, lead != null ? lead.ticks : com.sparky.lanternring.moon.life.MoonGear.tripTicks(p, MoonSettings.tripTicks()), 0, p.getX(), p.getY(), p.getZ(), ground, p.getYRot(), spot, vx, vz);
 		t.leader = leader;
 		save.trips.put(p.getUUID(), t);
 		save.setDirty();
@@ -280,6 +280,7 @@ public final class MoonTrips {
 		for (Trip o : save.trips.values()) if (o != t && o.out) going.add(o.spot.atY(0));
 		for (int i = 0; i < n; i++) {
 			int[] s = MoonPath.spot(own + i, chunks);
+			if (com.sparky.lanternring.moon.life.MoonBase.covers(s[0], s[1])) continue;
 			int x = (int) MoonSettings.GROUND_X.get() + s[0], z = (int) MoonSettings.GROUND_Z.get() + s[1];
 			if (moon.getChunkSource().getChunkNow(x >> 4, z >> 4) == null || going.contains(new BlockPos(x, 0, z))) continue;
 			BlockPos feet = top(moon, x, z);
@@ -296,7 +297,7 @@ public final class MoonTrips {
 	 * Feet height on the highest thing in a column that stops him. Not the game's "motion blocking" height: that only knows
 	 * blocks on its own tag, so a tower of anybody's modded blocks would not count.
 	 */
-	static BlockPos ground(Level level, int x, int z) {
+	public static BlockPos ground(Level level, int x, int z) {
 		BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1, z);
 		while (at.getY() > level.getMinY()) {
 			BlockState s = level.getBlockState(at);
@@ -379,6 +380,7 @@ public final class MoonTrips {
 		}
 		if (t.out) {
 			MoonMarker.track(level, t.spot);
+			com.sparky.lanternring.moon.life.MoonBase.landed(p, t.spot);
 			WhatsNew.done(p, "moon.landed");
 		}
 		LanternRing.LOGGER.info("{} landed {} at {}", p.getPlainTextName(), t.out ? "on the moon" : "home", t.spot);

@@ -30,7 +30,7 @@ public final class MoonTerrain {
 
 	// ---- noise ----
 
-	static int hash(int x, int z, int salt) {
+	public static int hash(int x, int z, int salt) {
 		int h = x * 0x27D4EB2D ^ z * 0x165667B1 ^ (salt + SEED) * 0x9E3779B1;
 		h = (h ^ h >>> 15) * 0x85EBCA6B;
 		h = (h ^ h >>> 13) * 0xC2B2AE35;
@@ -131,6 +131,20 @@ public final class MoonTerrain {
 		}
 	}
 
+	/** Every crater of one size class whose middle lies in a square: {x, z, radius, age 0 fresh .. 1 worn}. */
+	public static java.util.List<double[]> cratersIn(int s, int x0, int z0, int wide) {
+		double[] k = CRATERS[s];
+		java.util.List<double[]> out = new java.util.ArrayList<>();
+		for (int i = (int) Math.floor(x0 / k[0]); i <= (int) Math.floor((x0 + wide) / k[0]); i++) {
+			for (int j = (int) Math.floor(z0 / k[0]); j <= (int) Math.floor((z0 + wide) / k[0]); j++) {
+				double px = (i + rnd(i, j, 200 + s)) * k[0], pz = (j + rnd(i, j, 300 + s)) * k[0], t = rnd(i, j, 400 + s);
+				if (px < x0 || pz < z0 || px >= x0 + wide || pz >= z0 + wide || rnd(i, j, 100 + s) > k[3] * (1 - 0.6 * at(px, pz).mare)) continue;
+				out.add(new double[] {px, pz, k[1] + (k[2] - k[1]) * t * t, rnd(i, j, 500 + s)});
+			}
+		}
+		return out;
+	}
+
 	// ---- the column ----
 
 	public static Column at(double x, double z) {
@@ -189,6 +203,21 @@ public final class MoonTerrain {
 		c.tubeY = 34 + 9 * noise(x / 240, z / 240, 114);
 		c.tubeSize = Math.sqrt(size * size - off * off);
 		c.skylight = off < size * 0.72 && noise(x / 58, z / 58, 115) > 0.6;
+	}
+
+	/**
+	 * The lava tube nearest this place, or null where none runs: {how far to its middle line, the way there x and z, the height
+	 * of its middle, half its width}. For things that live in them.
+	 */
+	public static double[] tubeNear(double x, double z) {
+		if (Math.hypot(x, z) < PAD_IN + 40) return null;
+		double n = tubeLine(x, z), e = 2, gx = (tubeLine(x + e, z) - n) / e, gz = (tubeLine(x, z + e) - n) / e;
+		double slope = Math.max(0.0012, Math.hypot(gx, gz)), off = Math.abs(n) / slope;
+		if (off > 40) return null;
+		double size = (6.5 + 3 * noise(x / 60, z / 60, 111) + 1.2 * noise(x / 9, z / 9, 112)) * MoonPath.smooth(-0.15, 0.0, noise(x / 800, z / 800, 113));
+		if (size < 2) return null;
+		double s = n > 0 ? -1 : 1;
+		return new double[] {off, s * gx / slope, s * gz / slope, 34 + 9 * noise(x / 240, z / 240, 114), size};
 	}
 
 	private static double tubeLine(double x, double z) {

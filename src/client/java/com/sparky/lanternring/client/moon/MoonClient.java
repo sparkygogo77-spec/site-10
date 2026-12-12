@@ -310,7 +310,7 @@ public final class MoonClient {
 			SpaceSky.onMoonZ = trip.out() ? toZ : leftZ;
 			SpaceSky.streamSpeed = Mth.lerp(partial, lastStream, streamNow);
 		} else if (moon) {
-			v.standing(eye.y - MoonWorldGround(), hereSun);
+			v.standing(eye.y - MoonWorldGround(), eye.z, hereSun);
 			SpaceSky.onMoonX = eye.x;
 			SpaceSky.onMoonZ = eye.z;
 			SpaceSky.streamSpeed = 0;

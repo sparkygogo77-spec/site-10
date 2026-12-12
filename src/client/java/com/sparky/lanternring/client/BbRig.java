@@ -35,6 +35,11 @@ public final class BbRig {
 	}
 
 	public static Layers load(String name) {
+		return load(name, false);
+	}
+
+	/** {@code whole}: the solid layer holds the glowing cubes as well, and the glow is drawn over them. */
+	public static Layers load(String name, boolean whole) {
 		String path = "/assets/" + LanternRing.MOD_ID + "/bbmodel/" + name + ".bbmodel";
 		JsonObject json;
 		try (InputStream in = BbRig.class.getResourceAsStream(path)) {
@@ -52,10 +57,10 @@ public final class BbRig {
 			if (!"cube".equals(str(el, "type", "cube")) || (el.has("visibility") && !el.get("visibility").getAsBoolean())) continue;
 			cubes.put(el.get("uuid").getAsString(), el);
 		}
-		return new Layers(build(json, cubes, false, texW, texH), build(json, cubes, true, texW, texH));
+		return new Layers(build(json, whole ? null : false, cubes, texW, texH), build(json, true, cubes, texW, texH));
 	}
 
-	private static LayerDefinition build(JsonObject json, Map<String, JsonObject> cubes, boolean glow, int texW, int texH) {
+	private static LayerDefinition build(JsonObject json, Boolean glow, Map<String, JsonObject> cubes, int texW, int texH) {
 		MeshDefinition mesh = new MeshDefinition();
 		// Blockbench has the feet on y=0 and +Y up; entity models have them on y=24 and +Y down.
 		PartDefinition root = mesh.getRoot().addOrReplaceChild("rig", CubeListBuilder.create(), PartPose.offset(0, 24, 0));
@@ -78,7 +83,7 @@ public final class BbRig {
 		return LayerDefinition.create(mesh, texW, texH);
 	}
 
-	private static void group(PartDefinition parent, JsonObject g, float[] parentOrigin, Map<String, JsonObject> cubes, boolean glow, int[] counter) {
+	private static void group(PartDefinition parent, JsonObject g, float[] parentOrigin, Map<String, JsonObject> cubes, Boolean glow, int[] counter) {
 		float[] origin = g.has("origin") ? vec(g, "origin") : new float[3];
 		float[] rot = g.has("rotation") ? vec(g, "rotation") : new float[3];
 		List<JsonObject> plain = new ArrayList<>();
@@ -101,8 +106,8 @@ public final class BbRig {
 		}
 	}
 
-	private static boolean wanted(JsonObject el, boolean glow) {
-		return str(el, "name", "").startsWith("glow") == glow;
+	private static boolean wanted(JsonObject el, Boolean glow) {
+		return glow == null || str(el, "name", "").startsWith("glow") == glow;
 	}
 
 	private static boolean isTurned(JsonObject el) {
