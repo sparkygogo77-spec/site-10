@@ -189,19 +189,19 @@ public class KinoPropRenderer extends EntityRenderer<KinoProp, KinoPropRenderer.
 		float y;
 		if (roll) {
 			float k = Math.min(1, s.t / (KinoGame.ROLL_TICKS * 0.8f));
-			y = 0.5f + 0.95f * (1 - (1 - k) * (1 - k));
+			y = 0.5f + 1.15f * (1 - (1 - k) * (1 - k));
 		} else {
 			float k = Math.max(0, s.t - 60) / (KinoGame.OFFER_TICKS - 60f);
-			y = 1.45f - 0.85f * Math.min(1, k * k) + 0.035f * Mth.sin(s.age * 0.12f);
+			y = 1.65f - 1.05f * Math.min(1, k * k) + 0.035f * Mth.sin(s.age * 0.12f);
 		}
 		pose.pushPose();
-		pose.translate(0, y, 0.12f);
+		pose.translate(0, y, 0.24f);
 		pose.rotateDegrees(Axis.YP, roll ? 10 * Mth.sin(s.t * 0.12f) : 16 * Mth.sin(s.age * 0.05f));
 		pose.scale(pop, pop, pop);
 		if (what.equals("doll")) doll(s, pose, out);
 		else {
 			GunSpec g = Guns.byId(what);
-			if (g != null) gun(TexModel.get(g.model), pose, out, FULL, 0.85f, 1.55f);
+			if (g != null) gun(TexModel.get(g.model), pose, out, FULL, 1f, 1.6f);
 		}
 		pose.popPose();
 	}
@@ -228,10 +228,10 @@ public class KinoPropRenderer extends EntityRenderer<KinoProp, KinoPropRenderer.
 	private static void beam(PoseStack pose, SubmitNodeCollector out, float k) {
 		out.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(BEAM), (p, vc) -> {
 			float h = 0.2f + 2.1f * k;
-			for (float z : new float[] {-0.06f, 0.12f, 0.3f}) {
+			for (float z : new float[] {-0.1f, 0.02f, 0.1f}) {
 				sheet(p, vc, -0.74f, z, 0.74f, z, 0.95f, h, k);
 			}
-			for (float x : new float[] {-0.5f, 0, 0.5f}) sheet(p, vc, x, -0.12f, x, 0.37f, 0.3f, h * 0.9f, k);
+			for (float x : new float[] {-0.5f, 0, 0.5f}) sheet(p, vc, x, -0.12f, x, 0.1f, 0.3f, h * 0.9f, k);
 		});
 	}
 

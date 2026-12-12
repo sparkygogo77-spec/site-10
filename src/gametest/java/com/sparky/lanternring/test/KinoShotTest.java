@@ -106,7 +106,7 @@ public class KinoShotTest implements FabricClientGameTest {
 					for (Rotwalker z : k.g.zombies()) if (z.state() == Rotwalker.TEAR) {
 						look[0] = z.position();
 						Vec3 in2 = z.getLookAngle().multiply(1, 0, 1).normalize();
-						look[1] = z.position().add(in2.scale(3.4));
+						look[1] = z.position().add(in2.scale(2.8));
 					}
 				});
 			}

@@ -158,7 +158,7 @@ public final class ZombieHud {
 			Pop p = POPS.get(i);
 			float age = t - p.born, k = Mth.clamp(age / 26, 0, 1), out = 1 - (1 - k) * (1 - k);
 			int y = h - 12 - (int) (out * 12);
-			g.text(font, (p.add > 0 ? "+" : "") + p.add, right - Math.round(font.width(pts) * 1.5f) - 14 - (int) (out * 30), y, fade(p.add > 0 ? GOLD : RED, 1 - k * k), true);
+			g.text(font, (p.add > 0 ? "+" : "") + p.add, right - Math.max(62, Math.round(font.width(pts) * 1.5f) + 24) - (int) (out * 30), y, fade(p.add > 0 ? GOLD : RED, 1 - k * k), true);
 		}
 		ItemStack held = mc.player.getMainHandItem();
 		GunSpec s = Guns.of(held);
@@ -190,7 +190,7 @@ public final class ZombieHud {
 
 	private static void middle(GuiGraphicsExtractor g, Minecraft mc, int w, int h, float t) {
 		Font font = mc.font;
-		int y = h - 78;
+		int y = h - 92;
 		if (!now.prompt().isEmpty()) {
 			float in = Mth.clamp((t - promptAt) / 4, 0.1f, 1);
 			Component key = mc.options.keySwapOffhand.getTranslatedKeyMessage();

@@ -925,7 +925,7 @@ public final class KinoPlan {
 		// A little light outside each window, so they are seen coming.
 		for (Window w : windows) {
 			BlockPos p = w.at().relative(w.out(), 2).above(w.id().startsWith("theater") ? 2 : 2);
-			if (a[i(p.getX(), p.getY(), p.getZ())] == AIR) put(p.getX(), p.getY(), p.getZ(), "light[level=9]");
+			if (a[i(p.getX(), p.getY(), p.getZ())] == AIR) put(p.getX(), p.getY(), p.getZ(), "light[level=13]");
 		}
 		// Out of the floor and off the roofs.
 		risers.add(new Riser(new BlockPos(-44, 6, -33), "alley", true));
