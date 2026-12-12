@@ -549,7 +549,7 @@ def beam():
         for x in range(16):
             k = (y + 1) / 32; e = 1 - abs(x - 7.5) / 8
             v = k ** 1.6 * min(1, e * 1.6) * (0.8 + 0.2 * rng.random())
-            a[y, x] = [*(np.array([0.16, 0.66, 0.62]) * 255 * v), 255]
+            a[y, x] = [70 + 150 * v, 225 + 30 * v, 215 + 30 * v, 190 * v]
     Image.fromarray(a.clip(0, 255).astype(np.uint8)).save(f"{ROOT}/textures/ktm/kino_beam.png")
 
 

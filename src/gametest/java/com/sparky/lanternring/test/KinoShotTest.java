@@ -98,7 +98,7 @@ public class KinoShotTest implements FabricClientGameTest {
 					for (Rotwalker z : k.g.zombies()) if (z.state() == Rotwalker.TEAR) {
 						look[0] = z.position();
 						Vec3 in2 = z.getLookAngle().multiply(1, 0, 1).normalize();
-						look[1] = z.position().add(in2.scale(4.2));
+						look[1] = z.position().add(in2.scale(3.4));
 					}
 				});
 			}
@@ -202,8 +202,9 @@ public class KinoShotTest implements FabricClientGameTest {
 			shot("46_theatre_from_stage", 2, -0.5, -57, 0, -10);
 			shot("47_booth", 0, 5.2, -30, 0, 4);
 			shot("48_teleport_rooms", -5, -15.8, 0, 180, 6);
-			shot("50_from_above", 62, 52, 34, 135, 38);
-			shot("51_from_above_west", -70, 46, 10, -125, 38);
+			w.getServer().runCommand("time set 6000");
+			shot("50_from_above", 46, 44, 18, 135, 42);
+			shot("51_from_above_west", -52, 42, 0, -125, 42);
 		}
 	}
 }

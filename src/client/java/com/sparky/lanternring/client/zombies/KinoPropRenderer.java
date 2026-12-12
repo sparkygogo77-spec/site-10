@@ -94,7 +94,7 @@ public class KinoPropRenderer extends EntityRenderer<KinoProp, KinoPropRenderer.
 	}
 
 	private static void machine(String id, State s, PoseStack pose, SubmitNodeCollector out) {
-		TexModel.get(id).submit(pose, out, s.lit ? TexModel.Play.of("on", s.age / 20f, true) : null, s.lightCoords, OverlayTexture.NO_OVERLAY, WHITE, s.lit);
+		TexModel.get(id).submit(pose, out, s.lit ? TexModel.Play.of("on", s.age / 20f, true) : null, glowing(s.lightCoords, s.lit ? 12 : 4), OverlayTexture.NO_OVERLAY, WHITE, s.lit);
 	}
 
 	private static void turret(State s, PoseStack pose, SubmitNodeCollector out) {
@@ -106,17 +106,22 @@ public class KinoPropRenderer extends EntityRenderer<KinoProp, KinoPropRenderer.
 
 	private static void wallGun(State s, PoseStack pose, SubmitNodeCollector out) {
 		pose.translate(0, 0.5f, -0.495f);
-		TexModel.get("kino_rack").submit(pose, out, null, s.lightCoords, OverlayTexture.NO_OVERLAY, WHITE, true);
+		TexModel.get("kino_rack").submit(pose, out, null, glowing(s.lightCoords, 9), OverlayTexture.NO_OVERLAY, WHITE, true);
 		GunSpec g = Guns.byId(s.what);
 		if (g == null) return;
 		pose.translate(0, 0, 0.17f);
-		gun(TexModel.get(g.model), pose, out, s.lightCoords, 1.3f);
+		gun(TexModel.get(g.model), pose, out, glowing(s.lightCoords, 9), 0.8f, 1.35f);
 	}
 
-	/** One of J's guns side on, its middle on the spot, no longer than {@code most} blocks. */
-	private static void gun(TexModel m, PoseStack pose, SubmitNodeCollector out, int light, float most) {
+	/** The light at a spot, its block part no less than {@code least}: a thing with lamps on it lights itself. */
+	private static int glowing(int light, int least) {
+		return Math.max(light & 0xFFFF, least << 4) | light & 0xFFFF0000;
+	}
+
+	/** One of J's guns side on, its middle on the spot, {@code least} to {@code most} blocks long (a pistol is shown bigger). */
+	private static void gun(TexModel m, PoseStack pose, SubmitNodeCollector out, int light, float least, float most) {
 		float[] b = m.bounds();
-		float k = Math.min(1, most / Math.max(0.01f, b[3] - b[0]));
+		float len = Math.max(0.01f, b[3] - b[0]), k = Math.clamp(1, least / len, Math.max(least / len, most / len));
 		pose.pushPose();
 		pose.scale(k, k, k);
 		pose.translate(-(b[0] + b[3]) / 2, -(b[1] + b[4]) / 2, -(b[2] + b[5]) / 2);
@@ -159,7 +164,7 @@ public class KinoPropRenderer extends EntityRenderer<KinoProp, KinoPropRenderer.
 		pose.pushPose();
 		pose.translate(0, up, 0);
 		pose.rotateDegrees(Axis.YP, spin);
-		TexModel.get("kino_box").submit(pose, out, play, s.lightCoords, OverlayTexture.NO_OVERLAY, WHITE);
+		TexModel.get("kino_box").submit(pose, out, play, glowing(s.lightCoords, open > 0 ? 13 : 10), OverlayTexture.NO_OVERLAY, WHITE);
 		if (open > 0) beam(pose, out, open * (0.9f + 0.1f * Mth.sin(s.age * 0.4f)));
 		pose.popPose();
 		if (s.state == KinoProp.ROLL || s.state == KinoProp.OFFER) floating(s, pose, out);
@@ -196,7 +201,7 @@ public class KinoPropRenderer extends EntityRenderer<KinoProp, KinoPropRenderer.
 		if (what.equals("doll")) doll(s, pose, out);
 		else {
 			GunSpec g = Guns.byId(what);
-			if (g != null) gun(TexModel.get(g.model), pose, out, FULL, 1.5f);
+			if (g != null) gun(TexModel.get(g.model), pose, out, FULL, 0.85f, 1.55f);
 		}
 		pose.popPose();
 	}
@@ -221,7 +226,7 @@ public class KinoPropRenderer extends EntityRenderer<KinoProp, KinoPropRenderer.
 
 	/** The light out of the open box: crossed sheets, brightest at the foot. */
 	private static void beam(PoseStack pose, SubmitNodeCollector out, float k) {
-		out.submitCustomGeometry(pose, RenderTypes.eyes(BEAM), (p, vc) -> {
+		out.submitCustomGeometry(pose, RenderTypes.entityTranslucentEmissive(BEAM), (p, vc) -> {
 			float h = 0.2f + 2.1f * k;
 			for (float z : new float[] {-0.06f, 0.12f, 0.3f}) {
 				sheet(p, vc, -0.74f, z, 0.74f, z, 0.95f, h, k);
@@ -231,7 +236,7 @@ public class KinoPropRenderer extends EntityRenderer<KinoProp, KinoPropRenderer.
 	}
 
 	private static void sheet(PoseStack.Pose p, VertexConsumer vc, float x0, float z0, float x1, float z1, float spread, float h, float k) {
-		int c = 0xFF000000 | (int) (150 * k) * 0x010101;
+		int c = (int) (120 * k) << 24 | 0xFFFFFF;
 		float mx = (x0 + x1) / 2, mz = (z0 + z1) / 2, f = 1 + spread * 0.25f;
 		float tx0 = mx + (x0 - mx) * f, tx1 = mx + (x1 - mx) * f, tz0 = mz + (z0 - mz) * f, tz1 = mz + (z1 - mz) * f, y0 = 0.19f;
 		float[][] q = {{x0, y0, z0, 0, 1}, {x1, y0, z1, 1, 1}, {tx1, y0 + h, tz1, 1, 0}, {tx0, y0 + h, tz0, 0, 0}};

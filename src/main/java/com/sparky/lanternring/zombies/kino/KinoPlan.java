@@ -104,9 +104,9 @@ public final class KinoPlan {
 				R r = RS[room[i(x, y, z)]];
 				if (r == R.NONE || r == R.OUT || r == R.SIDE || RS[room[i(x, y - 1, z)]] == r) continue;
 				int lit = switch (r) {
-					case ALLEY -> 6;
-					case FOYER, THEATER, STAGE -> 10;
-					default -> 8;
+					case ALLEY -> 7;
+					case FOYER, THEATER, STAGE -> 11;
+					default -> 10;
 				};
 				for (int up : new int[] {3, 10}) if (RS[room[i(x, y + up, z)]] == r && a[i(x, y + up, z)] == AIR) put(x, y + up, z, "light[level=" + lit + "]");
 			}

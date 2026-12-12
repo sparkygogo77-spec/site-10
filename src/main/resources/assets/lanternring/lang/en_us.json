@@ -1112,6 +1112,7 @@
 	"perk.lanternring.twin_shot.does": "Fires faster, hits harder",
 	"perk.lanternring.third_arm": "Third Arm",
 	"perk.lanternring.third_arm.does": "Carry three guns",
+	"hud.lanternring.kino.got": "%s: %s",
 	"hud.lanternring.kino.door": "Clear the way",
 	"hud.lanternring.kino.door_power": "Opens with the power",
 	"hud.lanternring.kino.no_power": "Needs the power on",

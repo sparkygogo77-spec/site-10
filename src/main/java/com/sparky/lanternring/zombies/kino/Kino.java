@@ -111,6 +111,7 @@ public final class Kino {
 		for (ServerPlayer p : who) {
 			if (!site.visitors.containsKey(p.getStringUUID())) site.visitors.put(p.getStringUUID(), new KinoSite.Visitor(p.getStringUUID(), p.getX(), p.getY(), p.getZ(), p.getYRot(), p.getXRot(), p.gameMode().getName()));
 			p.setGameMode(GameType.ADVENTURE);
+			p.sendOverlayMessage(Component.empty());
 		}
 		site.setDirty();
 		play(level, o, who, round);

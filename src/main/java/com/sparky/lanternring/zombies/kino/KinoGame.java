@@ -753,7 +753,7 @@ public final class KinoGame {
 		sound(p.position(), SoundEvents.BREWING_STAND_BREW, 1f, 1.2f);
 		level.sendParticles(ParticleTypes.WITCH, p.getX(), p.getY() + 1.2, p.getZ(), 30, 0.4, 0.5, 0.4, 0.1);
 		feel(p, "zm_perk", 1);
-		g.title(p, "perk.lanternring." + k.id, "perk.lanternring." + k.id + ".does");
+		p.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("hud.lanternring.kino.got", net.minecraft.network.chat.Component.translatable("perk.lanternring." + k.id), net.minecraft.network.chat.Component.translatable("perk.lanternring." + k.id + ".does")));
 	}
 
 	private void upgrade(ServerPlayer p, ZombieGame.Gamer m, GunSpec gun) {

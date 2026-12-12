@@ -22,8 +22,12 @@ public class LiveScriptGameTest {
 		/** This scene's own corner of the world. */
 		private final Vec3 at;
 
-		GameTestStage(GameTestHelper h) {
+		GameTestStage(GameTestHelper h, boolean apart) {
 			this.h = h;
+			if (!apart) {
+				at = null;
+				return;
+			}
 			at = new Vec3(-6400, h.absoluteVec(Vec3.ZERO).y, 4000 + 96 * made++);
 			chunks((x, z) -> {
 				h.getLevel().setChunkForced(x, z, true);
@@ -51,12 +55,12 @@ public class LiveScriptGameTest {
 
 		@Override
 		public Vec3 abs(Vec3 rel) {
-			return at.add(rel);
+			return at == null ? h.absoluteVec(rel) : at.add(rel);
 		}
 
 		@Override
 		public Vec3 rel(Vec3 abs) {
-			return abs.subtract(at);
+			return at == null ? h.relativeVec(abs) : abs.subtract(at);
 		}
 
 		@Override
@@ -69,59 +73,68 @@ public class LiveScriptGameTest {
 	/** Plays the file tick by tick on the server's own clock and passes or fails with the runner's words. */
 	static void play(GameTestHelper h, String name) {
 		TestScript script = LiveTests.fromJar(name);
-		GameTestStage stage = new GameTestStage(h);
+		GameTestStage stage = new GameTestStage(h, name.startsWith("zm_"));
 		ScriptRunner run = new ScriptRunner(script, stage);
 		if (!run.build()) {
 			h.fail(name + " could not be built: " + run.why());
 			return;
 		}
 		// 🧟 ZOMBIEFINISH: scenes are up to 64 blocks long and the test grid only 15 wide: side by side, one test's walls stood in
-		// another's lane, and a far chunk that did not tick yet left its mob frozen. So each scene has ground of its own, and its
+		// another's lane, and a far chunk that did not tick yet left its mob frozen. So each zombies scene has ground of its own, and its
 		// clock starts once every chunk of it runs.
+		// The others stay where they were, tick for tick (the web and lasso tests share counters and are timed round each other).
+		if (stage.at == null) {
+			for (int t = 1; t <= script.ticks; t++) {
+				int tick = t;
+				h.runAtTickTime(tick, () -> tick(h, name, script, run, tick));
+			}
+			return;
+		}
 		int[] t = {0};
 		h.onEachTick(() -> {
 			if (run.finished() || t[0] == 0 && !stage.ready()) return;
 			int tick = ++t[0];
-			if (tick <= script.ticks) {
-				run.tick(tick);
-				if (run.finished()) {
-					for (String n : run.notes()) System.out.println("[LiveScriptGameTest] " + name + " " + n);
-					LiveTests.write(script, run.passed(), run.why(), run.lastTick(), run.notes(), "gametest");
-					if (run.passed()) h.succeed();
-					else h.fail(name + " " + run.why());
-				}
-			}
+			if (tick <= script.ticks) tick(h, name, script, run, tick);
 		});
 	}
 
-	@GameTest(maxTicks = 220)
+	private static void tick(GameTestHelper h, String name, TestScript script, ScriptRunner run, int tick) {
+		run.tick(tick);
+		if (!run.finished()) return;
+		for (String n : run.notes()) System.out.println("[LiveScriptGameTest] " + name + " " + n);
+		LiveTests.write(script, run.passed(), run.why(), run.lastTick(), run.notes(), "gametest");
+		if (run.passed()) h.succeed();
+		else h.fail(name + " " + run.why());
+	}
+
+	@GameTest(maxTicks = 60)
 	public void slideStairs(GameTestHelper h) {
 		play(h, "slide_stairs");
 	}
 
 	// Waits for WebGrabGameTest's cow throw to land first: the throw counters (WebGrab.lastThrowSpeed, throwsLanded) are shared.
-	@GameTest(maxTicks = 260, setupTicks = 120)
+	@GameTest(maxTicks = 100, setupTicks = 120)
 	public void webSwingCow(GameTestHelper h) {
 		play(h, "web_swing_cow");
 	}
 
-	@GameTest(maxTicks = 300)
+	@GameTest(maxTicks = 140)
 	public void eggMobWalk(GameTestHelper h) {
 		play(h, "egg_mob_walk");
 	}
 
 	// WEB6: the web-shooter's words (shoot, drop, slam, glob) from the same files J watches with /lrtest.
-	@GameTest(maxTicks = 220)
+	@GameTest(maxTicks = 60)
 	public void webLineStick(GameTestHelper h) {
 		play(h, "web_line_stick");
 	}
 
-	@GameTest(maxTicks = 220)
+	@GameTest(maxTicks = 60)
 	public void webSlamFall(GameTestHelper h) {
 		play(h, "web_slam_fall");
 	}
 
-	@GameTest(maxTicks = 210)
+	@GameTest(maxTicks = 50)
 	public void webGlobZombie(GameTestHelper h) {
 		play(h, "web_glob_zombie");
 	}
