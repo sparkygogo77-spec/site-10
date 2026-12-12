@@ -72,6 +72,9 @@ public final class SawFx {
 		if (s == null) {
 			SAWS.put(fx.variant(), s = new Saw());
 			s.prev = s.cur = fx.from();
+			Saw saw = s;
+			int id = fx.variant();
+			SawSound.start(Minecraft.getInstance(), () -> saw.speed / SPIN * saw.shown, () -> SAWS.get(id) == saw ? saw.cur : null);
 		}
 		s.prev = s.cur;
 		s.cur = fx.from();

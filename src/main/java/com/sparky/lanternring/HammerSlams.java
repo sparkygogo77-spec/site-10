@@ -109,7 +109,10 @@ public final class HammerSlams {
 		}
 		AIMS.put(player.getUUID(), mark);
 		if (level.getGameTime() % 2 == 0) {
+			// Where the head comes down (smash hits a little past your feet), not where you stand: the ring showed the wrong spot.
 			Vec3 at = Vec3.atBottomCenterOf(mark);
+			Vec3 way = new Vec3(at.x - player.getX(), 0, at.z - player.getZ());
+			at = at.add((way.lengthSqr() < 1e-4 ? Vec3.directionFromRotation(0, player.getYRot()) : way.normalize()).scale(1.6));
 			Corps before = Corps.enter(Corps.of(ring));
 			try {
 				RingFx.send(level, Kind.DELUGE_MARK, at, at.add(SMASH_REACH, 0, 0), 0f, 0, player);

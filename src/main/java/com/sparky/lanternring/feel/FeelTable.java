@@ -46,7 +46,7 @@ public final class FeelTable {
 			"beam_charged", "beam_blast", "shockwave", "shockwave_small", "anvil_build", "anvil_land", "deluge_form",
 			"deluge_burst", "deluge_recall", "portal_open", "portal_pass", "golem_call", "blackhole_open", "blackhole_pull",
 			"blackhole_end", "build_set", "ally_form", "ally_hit", "hammer_leap", "hammer_smash", "saw_form",
-			"saw_cut", "ultimate_rise");
+			"saw_cut", "tools_take", "tools_back", "ultimate_rise");
 
 	private final JsonObject root;
 	private final Map<String, Response> events = new HashMap<>();

@@ -44,6 +44,7 @@ public final class PowerFeel {
 	/** The power the local player is holding up, and where they were last tick. */
 	private static RingMode held;
 	private static Vec3 lastPos;
+	private static int lastTools = -1;
 
 	private PowerFeel() {
 	}
@@ -145,6 +146,7 @@ public final class PowerFeel {
 			LAST.clear();
 			held = null;
 			lastPos = null;
+			lastTools = -1;
 			return;
 		}
 		RingMode now = p.isUsingItem() && p.getUseItem().getItem() instanceof PowerRingItem ? PowerRingItem.getMode(p.getUseItem()) : null;
@@ -156,6 +158,14 @@ public final class PowerFeel {
 			if (now == RingMode.BEAM) Feel.post("beam_charge", 1f);
 			held = now;
 		}
+		// Tools mode put its tools in your bag, or took them back.
+		int tools = 0;
+		for (int i = 0; i < 9; i++) if (p.getInventory().getItem(i).getItem() instanceof com.sparky.lanternring.item.ConstructToolItem) tools++;
+		if (lastTools >= 0 && Math.abs(tools - lastTools) > 1) {
+			Feel.post(tools > lastTools ? "tools_take" : "tools_back", 1f);
+			com.sparky.lanternring.client.RingEmit.flash(p, 1.2f);
+		}
+		lastTools = tools;
 		for (Iterator<Hole> it = HOLES.iterator(); it.hasNext(); ) {
 			Hole h = it.next();
 			if (clock >= h.until) {

@@ -71,6 +71,8 @@
 		"hammer_smash": {"fov": 0.02, "pitch": 4, "roll": 0, "shake": 2.3, "freq": 2.4, "streak": 0.2, "in": 1, "hold": 2, "out": 14},
 		"saw_form": {"fov": -0.015, "pitch": 0, "roll": 0, "shake": 0.3, "freq": 3.4, "streak": 0, "in": 3, "hold": 3, "out": 8},
 		"saw_cut": {"fov": 0.006, "pitch": 0.2, "roll": 0, "shake": 0.55, "freq": 3.4, "streak": 0.06, "in": 2, "hold": 2, "out": 6},
+		"tools_take": {"fov": 0.015, "pitch": 0.7, "roll": 0, "shake": 0.2, "freq": 2.6, "streak": 0, "in": 1, "hold": 1, "out": 7},
+		"tools_back": {"fov": -0.01, "pitch": -0.5, "roll": 0, "shake": 0, "streak": 0, "in": 2, "hold": 0, "out": 7},
 		"ultimate_rise": {"fov": 0.06, "pitch": -1.6, "roll": 0, "shake": 0.8, "freq": 1.2, "streak": 0.2, "in": 6, "hold": 20, "out": 24}
 	},
 	"limits": {"fov_min": 0.8, "fov_max": 1.25, "tilt_max": 12, "shake_max": 4},
