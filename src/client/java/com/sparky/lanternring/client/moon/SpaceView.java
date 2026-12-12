@@ -79,6 +79,8 @@ final class SpaceView {
 		if (!left.moon && p < MoonPath.HAZE_IN) hl = Math.max(hl, 0.25);
 		left.haze = (float) (leftMap ? hl : Math.max(hl, 1 - MoonPath.smooth(0.2, 0.3, p)));
 		ahead.haze = (float) (aheadMap ? ha : Math.max(ha, MoonPath.smooth(0.7, 0.78, p)));
+		if (left.moon) left.haze = (float) MoonPath.glareOnly(left.haze);
+		if (ahead.moon && aheadMap) ahead.haze = (float) MoonPath.glareOnly(ahead.haze);
 		left.alpha = left.moon ? 1 : (float) MoonPath.smooth(0, 0.02, p);
 		space = (float) MoonPath.space(p, out, !out);
 		ahead.alpha = ahead.moon ? space * space : (float) (1 - MoonPath.smooth(0.94, 0.99, p));
@@ -92,6 +94,9 @@ final class SpaceView {
 
 		// The sun turns with the sky and settles where the other world has it.
 		Vector3f s = roll.transform(new Vector3f(leftSun));
+		// In the void it stands off to one side, so the moon ahead and the earth behind are both lit, half in shadow.
+		Vector3f beside = new Vector3f(forward).cross(0, 1, 0).mul(0.9f).add(0, 0.34f, 0).add(new Vector3f(back).mul(0.4f)).normalize();
+		s = turn(s, beside, MoonPath.smooth(0.12, 0.4, p), new Vector3f(0, 1, 0));
 		if (crossed) s = turn(s, hereSun, MoonPath.smooth(0.64, 0.865, p), forward);
 		sun.set(s);
 	}

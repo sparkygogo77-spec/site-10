@@ -32,13 +32,15 @@ void main() {
         p = normalize(p);
     }
     vec4 mid = ModelViewMat * vec4(p * 100.0, 1.0);
+    // Beside or behind him: nothing to see, and the streak maths has no answer there.
+    fade *= smoothstep(-2.0, -14.0, mid.z);
     float size = TextureMat[2].x * length(mid.xyz) * (0.45 + 0.55 * Color.a);
     vec2 c = UV0 * 2.0 - 1.0;
     vec3 stream = mat3(ModelViewMat) * TextureMat[1].xyz;
     // The streak as it looks from here: across the view, not toward it.
     vec2 across = stream.xy - mid.xy / min(mid.z, -0.001) * stream.z;
-    float l = length(across);
-    vec2 along = l > 1e-4 ? across / l : vec2(1.0, 0.0);
+    float l = min(length(across), 1.5);
+    vec2 along = l > 1e-4 ? normalize(across) : vec2(1.0, 0.0);
     vec2 wide = vec2(-along.y, along.x);
     float tail = size + TextureMat[1].w * l * length(mid.xyz);
     mid.xy += along * c.x * tail + wide * c.y * size;

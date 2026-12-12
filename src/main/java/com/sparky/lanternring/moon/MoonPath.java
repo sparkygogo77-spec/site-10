@@ -99,6 +99,11 @@ public final class MoonPath {
 		return p < DESCENT ? smooth(0.825, 0.862, p) : 1 - smooth(DESCENT, 0.925, p);
 	}
 
+	/** The moon has no air: its own glare hides only so much. */
+	public static double glareOnly(double haze) {
+		return haze * 0.72;
+	}
+
 	/** The real land is drawn only where the haze hides the change. */
 	public static boolean landHidden(double p) {
 		return p > 0.074 && p < 0.872;

@@ -123,8 +123,10 @@ public final class MoonWorld {
 			}
 			if (y > top) return null;
 			double grain = MoonTerrain.rnd(x, z, 901);
-			boolean sea = c.mare + (grain - 0.5) * 0.35 > 0.5;
-			int dust = sea ? (grain < 0.22 ? 1 : 0) : c.tone > 0.28 ? 1 : 3 + (int) (grain * 2);
+			// Dust lies in drifts, not in specks: the edges break up by a block or two only.
+			double drift = MoonTerrain.noise(x / 13.0, z / 13.0, 902) + 0.5 * MoonTerrain.noise(x / 5.0, z / 5.0, 903);
+			boolean sea = c.mare + drift * 0.3 > 0.5;
+			int dust = sea ? (drift > 0.62 ? 1 : 0) : c.tone > 0.28 ? 1 : 3 + (int) (grain * 2);
 			if (top - y < dust) return MoonBlocks.DUST.defaultBlockState();
 			if (sea ? top - y < 14 : c.tubeSize > 0 && Math.abs(y - c.tubeY) < c.tubeSize + 3) return MoonBlocks.SEA_ROCK.defaultBlockState();
 			return MoonBlocks.ROCK.defaultBlockState();

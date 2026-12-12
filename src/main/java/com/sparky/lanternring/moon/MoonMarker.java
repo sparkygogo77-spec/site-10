@@ -8,7 +8,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
  * The middle of the landing ground, so friends find each other: a beacon with a green beam, four flags round it and
@@ -20,7 +19,7 @@ final class MoonMarker {
 
 	static void raise(ServerLevel moon, MoonSave save, BlockPos mid) {
 		if (save.beacon.isPresent() && Math.hypot(save.beacon.get().getX() - mid.getX(), save.beacon.get().getZ() - mid.getZ()) < 8) return;
-		BlockPos at = moon.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, mid);
+		BlockPos at = MoonTrips.ground(moon, mid.getX(), mid.getZ());
 		// The iron is sunk into the ground; only the lamp stands out of it.
 		for (int x = -1; x <= 1; x++) {
 			for (int z = -1; z <= 1; z++) {
@@ -52,7 +51,7 @@ final class MoonMarker {
 	/** On top of the ground there, if it is loaded, clear and (for tracks) dust. */
 	private static void put(ServerLevel moon, int x, int z, Block block) {
 		if (moon.getChunkSource().getChunkNow(x >> 4, z >> 4) == null) return;
-		BlockPos at = new BlockPos(x, moon.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z), z);
+		BlockPos at = MoonTrips.ground(moon, x, z);
 		if (!moon.getBlockState(at).isAir() || block == MoonBlocks.TRACK && !moon.getBlockState(at.below()).is(MoonBlocks.DUST)) return;
 		if (block.defaultBlockState().canSurvive(moon, at)) moon.setBlock(at, block.defaultBlockState(), Block.UPDATE_ALL);
 	}

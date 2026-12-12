@@ -145,9 +145,9 @@ public final class SpaceSky {
 				Quaternionf back = new Quaternionf(v.stars).conjugate();
 				Vector3f way = back.transform(new Vector3f(stream));
 				Matrix4f turned = new Matrix4f(view).rotate(v.stars);
-				star(pass, far, FAR_STARS, turned, 0, 0.0024f, 0, way, 1f * v.starlight);
-				star(pass, mid, MID_STARS, turned, 0.12f * depth, 0.0030f, 0, way, 0.85f * v.starlight * Math.min(1, depth * 2));
-				star(pass, near, NEAR_STARS, turned, 0.55f * depth, 0.0038f, 0.0015f * streamSpeed * depth, way, 0.9f * v.starlight * Math.min(1, depth * 2));
+				star(pass, far, FAR_STARS, turned, 0, 0.0034f, 0, way, 1.5f * v.starlight);
+				star(pass, mid, MID_STARS, turned, 0.12f * depth, 0.0042f, 0, way, 1.2f * v.starlight * Math.min(1, depth * 2));
+				star(pass, near, NEAR_STARS, turned, 0.55f * depth, 0.0050f, 0.0015f * streamSpeed * depth, way, 1.1f * v.starlight * Math.min(1, depth * 2));
 			}
 			// The farther globe first.
 			boolean leftFirst = v.left.altitude * v.left.radius() > v.ahead.altitude * v.ahead.radius();

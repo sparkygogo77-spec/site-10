@@ -38,7 +38,7 @@ void main() {
         float cloud = noise(d * 5.0) * 0.5 + noise(d * 11.0) * 0.3 + noise(d * 26.0) * 0.2;
         float lane = smoothstep(0.42, 0.62, noise(d * 7.0 + 4.0) * 0.6 + noise(d * 17.0) * 0.4);
         vec3 tint = mix(vec3(0.34, 0.38, 0.56), vec3(0.55, 0.45, 0.42), noise(d * 3.0 + 9.0));
-        col += tint * band * cloud * cloud * (0.35 + 0.65 * lane) * 0.42 * TextureMat[1].w;
+        col += tint * band * cloud * cloud * (0.35 + 0.65 * lane) * 0.95 * TextureMat[1].w;
     }
 
     float sun = TextureMat[0].w;

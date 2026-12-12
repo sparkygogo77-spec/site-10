@@ -185,6 +185,7 @@ def tag(path, values):
 
 tag('mineable/pickaxe', ['moon_rock', 'moon_sea_rock', 'moon_bricks', 'meteor_iron_ore', 'helium_crystal_ore', 'moon_ice'])
 tag('mineable/shovel', ['moon_dust', 'moon_track'])
+tag('blocks_motion_in_heightmap', list(cubes))   # or the game's own height map looks straight through the moon
 tag('needs_stone_tool', ['meteor_iron_ore'])
 tag('needs_iron_tool', ['helium_crystal_ore'])
 

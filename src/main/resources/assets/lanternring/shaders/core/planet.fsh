@@ -71,9 +71,11 @@ void main() {
     vec2 at = (way * arc + ModelOffset.xy) * radius;
 
     float far = max(abs(at.x), abs(at.y));
+    // From far off a pixel covers many cells: read a wider map instead of picking one at random.
+    float cover1 = max(length(dFdx(at)), length(dFdy(at)));
     float reach = 400.0;
     int k = 0;
-    while (k < 8 && far > reach * 0.96) {
+    while (k < 8 && (far > reach * 0.96 || cover1 > reach * 2.0 / CELLS * 1.6)) {
         reach *= 2.2;
         k++;
     }

@@ -158,6 +158,8 @@ public final class MoonTrips {
 			midX = spot.getX();
 			midZ = spot.getZ();
 		}
+		// Beside the landing ground's middle, so the beacon's beam does not run through him all the way down.
+		if (out) midX += 30;
 		double vx = midX + 0.5, vz = midZ + 0.5;
 		if (lead != null && out) {
 			vx += Math.max(-20, Math.min(20, p.getX() - lead.x));
@@ -167,7 +169,7 @@ public final class MoonTrips {
 			vx = midX + 0.5 + Math.cos(i * 2.4) * (3 + i * 0.5);
 			vz = midZ + 0.5 + Math.sin(i * 2.4) * (3 + i * 0.5);
 		}
-		double ground = Math.max(60, p.getY() - p.level().getHeight(Heightmap.Types.MOTION_BLOCKING, p.getBlockX(), p.getBlockZ()));
+		double ground = Math.max(60, p.getY() - ground(p.level(), p.getBlockX(), p.getBlockZ()).getY());
 		Trip t = new Trip(out, lead != null ? lead.ticks : MoonSettings.tripTicks(), 0, p.getX(), p.getY(), p.getZ(), ground, p.getYRot(), spot, vx, vz);
 		t.leader = leader;
 		save.trips.put(p.getUUID(), t);
@@ -287,12 +289,26 @@ public final class MoonTrips {
 			if (!crowded) return feet;
 		}
 		// Every spot is built over: the top of whatever stands on his own.
-		return moon.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, t.spot);
+		return ground(moon, t.spot.getX(), t.spot.getZ());
 	}
 
-	/** Feet height on the highest solid block of a column, or null if he should not stand there. */
+	/**
+	 * Feet height on the highest thing in a column that stops him. Not the game's "motion blocking" height: that only knows
+	 * blocks on its own tag, so a tower of anybody's modded blocks would not count.
+	 */
+	static BlockPos ground(Level level, int x, int z) {
+		BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1, z);
+		while (at.getY() > level.getMinY()) {
+			BlockState s = level.getBlockState(at);
+			if (!s.getFluidState().isEmpty() || !s.getCollisionShape(level, at).isEmpty()) break;
+			at.move(Direction.DOWN);
+		}
+		return at.above().immutable();
+	}
+
+	/** The same, or null if he should not stand there. */
 	private static BlockPos top(ServerLevel level, int x, int z) {
-		BlockPos feet = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z), z);
+		BlockPos feet = ground(level, x, z);
 		BlockState under = level.getBlockState(feet.below());
 		if (!under.getFluidState().isEmpty() || !under.isFaceSturdy(level, feet.below(), Direction.UP)) return null;
 		if (!level.getBlockState(feet).getCollisionShape(level, feet).isEmpty() || !level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()) return null;
@@ -310,10 +326,10 @@ public final class MoonTrips {
 				if (feet != null) return feet;
 			}
 		}
-		if (canFly(p)) return world.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, left).above(8);
+		if (canFly(p)) return ground(world, left.getX(), left.getZ()).above(8);
 		BlockPos spawn = world.getRespawnData().pos();
 		world.getChunk(spawn);
-		return world.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, spawn);
+		return ground(world, spawn.getX(), spawn.getZ());
 	}
 
 	private static boolean canFly(ServerPlayer p) {

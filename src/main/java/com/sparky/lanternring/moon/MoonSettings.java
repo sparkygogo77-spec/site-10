@@ -67,7 +67,7 @@ public final class MoonSettings {
 	public static final Value GROUND = new Value("ground", "Landing ground", "chunks", 7, 3, 16, 1, true);
 	public static final Value GROUND_X = new Value("ground_x", "Landing ground X", "", 0, -1000000, 1000000, 1, true);
 	public static final Value GROUND_Z = new Value("ground_z", "Landing ground Z", "", 0, -1000000, 1000000, 1, true);
-	public static final Value START = new Value("start", "Starts above build height", "blocks", 10, 2, 200, 1, true);
+	public static final Value START = new Value("start", "Starts above the top", "blocks", 10, 2, 200, 1, true);
 
 	public static final Value SHRINK = new Value("shrink", "Earth falls away fast", "%", 1, 0, 1, 0.05, false);
 	public static final Value ZOOM = new Value("zoom", "Space stretches", "%", 1, 0, 2, 0.05, false);

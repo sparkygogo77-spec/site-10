@@ -124,19 +124,19 @@ public class MoonFlightTest implements FabricClientGameTest {
 			ctx.takeScreenshot("moon_22_landed_together");
 			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
 			view(ctx, world, "23_landing_ground", 0, 22, 46, 180, 24);
-			world.getServer().runCommand("tp @a[name=Kai] 6 80 6");
+			world.getServer().runCommand("execute in lanternring:moon run tp Kai 6 74 6");
 			view(ctx, world, "24_highlands", -330, 40, -420, 60, 18);
 			view(ctx, world, "25_dark_sea", 320, 22, 330, 135, 12);
 			int[] tube = place(world, true), crater = place(world, false);
-			view(ctx, world, "26_skylight", tube[0], 26, tube[1] - 24, 0, 48);
-			world.getServer().runCommand("tp @p " + tube[0] + " " + (tube[2] - 3) + " " + tube[1] + " 30 -8");
+			view(ctx, world, "26_skylight", tube[0], 42, tube[1] - 26, 0, 58);
+			world.getServer().runCommand("execute in lanternring:moon run tp Player0 " + tube[0] + " " + (tube[2] - 3) + " " + tube[1] + " 30 -8");
 			ctx.waitTicks(60);
 			world.getConnection().waitForChunksRender(false, 2400);
 			ctx.takeScreenshot("moon_27_lava_tube");
 			view(ctx, world, "28_big_crater", crater[0], 45, crater[1] - crater[2], 0, 25);
 
 			// Home.
-			world.getServer().runCommand("tp @p 20 250 20 0 0");
+			world.getServer().runCommand("execute in lanternring:moon run tp Player0 20 250 20 0 0");
 			ctx.waitTicks(40);
 			world.getServer().runOnServer(server -> {
 				ServerPlayer me = server.getPlayerList().getPlayers().getFirst();
@@ -167,6 +167,10 @@ public class MoonFlightTest implements FabricClientGameTest {
 				LanternRing.LOGGER.info("MOON home at {}, {} blocks from where he left", me.blockPosition(), Math.round(d));
 				if (d > 40) throw new AssertionError("home is " + d + " blocks from where he left");
 			});
+			world.getServer().runOnServer(server -> {
+				ServerPlayer kai = server.getPlayerList().getPlayer(friend);
+				if (kai != null) server.getPlayerList().remove(kai);   // a world with somebody else in it waits for him to leave
+			});
 			ctx.runOnClient(mc -> mc.gui.hud.toggle());
 			ctx.setScreen(com.sparky.lanternring.client.moon.MoonScreen::new);
 			ctx.waitTicks(5);
@@ -194,14 +198,16 @@ public class MoonFlightTest implements FabricClientGameTest {
 			long t = System.nanoTime();
 			if (friend != null) world.getServer().runOnServer(server -> carry(server, friend));
 			ctx.waitTick();
-			worst = Math.max(worst, System.nanoTime() - t);
+			long took = (System.nanoTime() - t) / 1000000;
+			if (took > 120) LanternRing.LOGGER.info("MOON slow tick: {} ms at {}", took, ctx.computeOnClient(mc -> MoonClient.progress()));
+			worst = Math.max(worst, took * 1000000);
 		}
 		throw new AssertionError("the trip did not get there: " + ctx.computeOnClient(mc -> MoonClient.progress()));
 	}
 
 	private static void view(ClientGameTestContext ctx, TestSingleplayerContext world, String name, int x, int up, int z, float yaw, float pitch) {
 		int y = (int) Math.round(com.sparky.lanternring.moon.MoonTerrain.at(x, z).height) + up;
-		world.getServer().runCommand("tp @p " + x + " " + y + " " + z + " " + yaw + " " + pitch);
+		world.getServer().runCommand("execute in lanternring:moon run tp Player0 " + x + " " + y + " " + z + " " + yaw + " " + pitch);
 		world.getServer().runOnServer(server -> {
 			ServerPlayer me = server.getPlayerList().getPlayers().getFirst();
 			me.getAbilities().flying = true;
