@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.sparky.lanternring.LanternRing;
 import com.sparky.lanternring.Lasso;
+import com.sparky.lanternring.LassoRope;
+import com.sparky.lanternring.client.feel.Feel;
 import com.sparky.lanternring.ModParticles;
 import com.sparky.lanternring.RingMode;
 import com.sparky.lanternring.item.PowerRingItem;
@@ -62,6 +64,9 @@ public final class LassoFx {
 		int lastSeen;
 		LassoSound hum;
 		LassoSound wind;
+		/** 🪢 The string as a real rope, and how far from the bearer's eyes the server holds the catch (its length). */
+		final LassoRope rope = new LassoRope();
+		float hold;
 	}
 
 	/** Live bubbles, by the id of the mob inside. */
@@ -80,6 +85,8 @@ public final class LassoFx {
 		float ticks;
 		/** How far the dissolving front was last tick past the shell's middle (measured from the ring). */
 		double lastFront = Double.NaN;
+		/** 🪢 The held rope, carried on: it flies on with a thrown bubble, then winds back into the ring. */
+		LassoRope rope;
 	}
 
 	private static final List<Dismissing> DISMISSING = new ArrayList<>();
@@ -100,6 +107,10 @@ public final class LassoFx {
 			Bubble gone = BUBBLES.remove(payload.target());
 			if (gone == null) return;
 			Entity holder = payload.holder() >= 0 ? mc.level.getEntity(payload.holder()) : null;
+			// The rope's leave: thrown (it flies on, runs out and whips home) or set down (it winds home).
+			boolean thrown = gone.rope.started() && gone.rope.letGo();
+			if (holder == mc.player && gone.rope.started()) Feel.post(thrown ? "lasso_throw" : "lasso_release",
+					thrown ? (float) Mth.clamp(gone.rope.speed() / 1.5, 0.35, 1) : 1f);
 			if (holder == null || !dismiss(mc, payload.target(), gone, holder)) pop(mc, payload.target(), gone);
 			return;
 		}
@@ -108,7 +119,24 @@ public final class LassoFx {
 		b.corps = payload.corps();
 		b.radius = payload.radius();
 		b.holding = payload.holding();
+		b.hold = payload.hold();
 		b.lastSeen = clock;
+	}
+
+	/**
+	 * 🪢 One game tick of a bubble's rope, from where the ring is this tick (the third-person ring for every bearer,
+	 * so every client steps the same rope) to the bubble's near side; the bearer feels it fly out and snap taut.
+	 */
+	private static void tickRope(Minecraft mc, Entity target, Bubble b) {
+		Entity holder = mc.level.getEntity(b.holder);
+		Vec3 center = target.getBoundingBox().getCenter();
+		Vec3 ring = holder instanceof Player p ? ropeStart(mc, p, 1f, false)
+				: holder instanceof CorpsVillager v ? CorpsVillager.ringPos(v, 1f, center) : null;
+		if (ring == null) return;
+		LassoRope.Event ev = b.rope.hold(ring, LassoRope.surface(ring, center, b.radius), LassoRope.lengthFor(b.hold, b.radius));
+		if (holder != mc.player) return;
+		if (ev == LassoRope.Event.CAST) Feel.post("lasso_cast", 1f);
+		else if (ev == LassoRope.Event.TAUT) Feel.post("lasso_taut", (float) Mth.clamp(b.rope.speed() / LassoRope.LOAD_FULL, 0.3, 1));
 	}
 
 	public static void tick(Minecraft mc) {
@@ -131,6 +159,7 @@ public final class LassoFx {
 			// A few motes drift off the surface so the shell feels alive.
 			Bubble b = e.getValue();
 			snap(target);
+			tickRope(mc, target, b);
 			// The rest of a group bubble rides along with the mob at its heart.
 			Vec3 heart = target.getBoundingBox().getCenter();
 			for (Entity other : mc.level.getEntities(target, target.getBoundingBox().inflate(b.radius + 1))) {
@@ -231,6 +260,7 @@ public final class LassoFx {
 		d.holding = b.holding;
 		d.start = clock;
 		d.ticks = ticks;
+		d.rope = b.rope.started() ? b.rope : null;
 		DISMISSING.add(d);
 		return true;
 	}
@@ -249,6 +279,10 @@ public final class LassoFx {
 			Entity target = mc.level.getEntity(d.target);
 			if (target != null) d.center = target.getBoundingBox().getCenter();
 			Vec3 ring = DismissFx.ringOf(holder, 1f, d.center);
+			if (d.rope != null) {
+				Vec3 at = holder instanceof Player p ? ropeStart(mc, p, 1f, false) : ring;
+				d.rope.retract(at, LassoRope.surface(at, d.center, d.radius), t);
+			}
 			double mid = d.center.distanceTo(ring);
 			double front = front(d, ring, t);
 			double last = Double.isNaN(d.lastFront) ? mid + d.radius : mid + d.lastFront;
@@ -308,9 +342,14 @@ public final class LassoFx {
 	 * end of that arm.
 	 */
 	private static Vec3 ropeStart(Minecraft mc, Player holder, float partial) {
+		return ropeStart(mc, holder, partial, true);
+	}
+
+	/** The same; with {@code firstPerson} false always the third-person ring (the rope's tick end, alike on every client). */
+	private static Vec3 ropeStart(Minecraft mc, Player holder, float partial, boolean firstPerson) {
 		HumanoidArm arm = FlightPoses.isRing(holder.getMainHandItem()) || !FlightPoses.isRing(holder.getOffhandItem())
 				? holder.getMainArm() : holder.getMainArm().getOpposite();
-		if (holder == mc.player && mc.options.getCameraType().isFirstPerson()) {
+		if (firstPerson && holder == mc.player && mc.options.getCameraType().isFirstPerson()) {
 			return LabFx.ringPos(mc, holder, arm);
 		}
 		float side = arm == HumanoidArm.RIGHT ? 1 : -1;
@@ -349,9 +388,12 @@ public final class LassoFx {
 			Entity holder = mc.level.getEntity(b.holder);
 			Vec3 ring = holder instanceof Player p ? ropeStart(mc, p, partial)
 					: holder instanceof CorpsVillager v ? CorpsVillager.ringPos(v, partial, center) : null;
-			if (ring != null) {
+			if (ring != null && b.rope.started()) {
+				// 🪢 The rope as it hangs this tick, its ends moved to where the ring and the bubble are drawn now.
+				Vec3[] path = b.rope.path(ring, b.rope.drawnTip(ring, LassoRope.surface(ring, center, b.radius), partial, 0), partial);
+				float flare = b.rope.flare(partial);
 				context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.entityTranslucentEmissive(CorpsTint.texture(STRING, corps)),
-						(pose, buffer) -> string(pose, tinted(buffer, corps), ring, center, b.radius, camera, time));
+						(pose, buffer) -> string(pose, tinted(buffer, corps), path, camera, time, flare));
 			}
 		}
 		for (Dismissing d : DISMISSING) {
@@ -370,15 +412,25 @@ public final class LassoFx {
 						(pose, buffer) -> sphere(pose, tinted(buffer, corps), d.center, d.radius, spin, camera, d.holding, time, ring, front));
 			}
 			// The rope runs to the shell's near side, and pulls back into the ring once the shell is nearly gone.
+			if (d.rope != null) {
+				Vec3 tip = d.rope.drawnTip(ring, LassoRope.surface(ring, d.center, d.radius), partial, t);
+				if (tip.distanceTo(ring) < 0.1) continue;
+				Vec3[] path = d.rope.path(ring, tip, partial);
+				float flare = d.rope.flare(partial);
+				context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.entityTranslucentEmissive(CorpsTint.texture(STRING, corps)),
+						(pose, buffer) -> string(pose, tinted(buffer, corps), path, camera, time, flare));
+				continue;
+			}
 			Vec3 dir = d.center.subtract(ring);
 			double span = dir.length() - d.radius;
 			if (span <= 0.1) continue;
 			float pull = Mth.clamp((t - ROPE_START) / (1 - ROPE_START), 0f, 1f);
 			double left = span * (1 - pull * pull * (3 - 2 * pull));
 			if (left < 0.1) continue;
-			Vec3 end = ring.add(dir.normalize().scale(left + d.radius));
+			Vec3 end = ring.add(dir.normalize().scale(left));
+			Vec3[] straight = {ring, end};
 			context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.entityTranslucentEmissive(CorpsTint.texture(STRING, corps)),
-					(pose, buffer) -> string(pose, tinted(buffer, corps), ring, end, d.radius, camera, time));
+					(pose, buffer) -> string(pose, tinted(buffer, corps), straight, camera, time, 0f));
 		}
 	}
 
@@ -456,23 +508,21 @@ public final class LassoFx {
 	}
 
 	/**
-	 * A smooth tube of light from the ring to the bubble's surface, sagging a little, with a soft
-	 * glowing sheath around it and pulses of light running out towards the bubble.
+	 * A smooth tube of light along the rope (🪢 its points from LassoRope, ring first), with a soft
+	 * glowing sheath around it and pulses of light running out towards the bubble; it flares
+	 * brighter and a little thicker just after it snaps taut.
 	 */
-	private static void string(PoseStack.Pose pose, VertexConsumer buffer, Vec3 from, Vec3 center, double radius,
-			Vec3 camera, double time) {
-		Vec3 d = center.subtract(from);
-		double len = d.length();
-		if (len <= radius + 0.05) return;
-		Vec3 to = center.subtract(d.scale(radius / len));
-		double span = len - radius;
-		double sag = Math.min(0.6, span * 0.04);
-		tube(pose, buffer, from, to, span, sag, STRING_RADIUS, camera, time, false);
-		tube(pose, buffer, from, to, span, sag, STRING_RADIUS * STRING_GLOW, camera, time, true);
+	private static void string(PoseStack.Pose pose, VertexConsumer buffer, Vec3[] path, Vec3 camera, double time, float flare) {
+		double span = 0;
+		for (int i = 1; i < path.length; i++) span += path[i].distanceTo(path[i - 1]);
+		if (span < 0.05) return;
+		double r = STRING_RADIUS * (1 + 0.3 * flare);
+		tube(pose, buffer, path, span, r, camera, time, false, flare);
+		tube(pose, buffer, path, span, r * STRING_GLOW, camera, time, true, flare);
 	}
 
-	private static void tube(PoseStack.Pose pose, VertexConsumer buffer, Vec3 from, Vec3 to, double span, double sag,
-			double radius, Vec3 camera, double time, boolean glow) {
+	private static void tube(PoseStack.Pose pose, VertexConsumer buffer, Vec3[] path, double span,
+			double radius, Vec3 camera, double time, boolean glow, float flare) {
 		int segments = Math.max(4, (int) Math.ceil(span / STRING_TILE * 2));
 		// The rope starts right at the ring, a hand's length from the eye, so it is thin there and
 		// grows to full width over its first block; otherwise it would fill the view.
@@ -482,8 +532,9 @@ public final class LassoFx {
 		float prevBright = 0;
 		for (int i = 0; i <= segments; i++) {
 			double f = i / (double) segments;
-			Vec3 at = point(from, to, sag, f);
-			Vec3 tangent = point(from, to, sag, Math.min(1, f + 0.01)).subtract(point(from, to, sag, Math.max(0, f - 0.01))).normalize();
+			Vec3 at = point(path, f);
+			Vec3 tangent = point(path, Math.min(1, f + 0.01)).subtract(point(path, Math.max(0, f - 0.01)));
+			tangent = tangent.lengthSqr() < 1e-12 ? path[path.length - 1].subtract(path[0]).normalize() : tangent.normalize();
 			Vec3 side = tangent.cross(new Vec3(0, 1, 0));
 			side = side.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : side.normalize();
 			Vec3 up = side.cross(tangent).normalize();
@@ -497,7 +548,7 @@ public final class LassoFx {
 			}
 			// Pulses travel out along the rope, a few blocks apart.
 			double wave = Math.sin(f * span * 1.2 - time * 0.9);
-			float bright = (float) (0.78 + 0.22 * Math.max(0, wave));
+			float bright = (float) Math.min(1.0, 0.78 + 0.22 * Math.max(0, wave) + 0.4 * flare);
 			if (prev != null) {
 				// Each segment shows half a band of the texture.
 				float v0 = (i - 1) % 2 * 0.5f, v1 = v0 + 0.5f;
@@ -533,8 +584,17 @@ public final class LassoFx {
 		vertex(pose, buffer, p, camera, u, v, 0.55f * shade + 0.1f * (float) facing, shade, 0.7f * shade, 1f, n);
 	}
 
-	private static Vec3 point(Vec3 from, Vec3 to, double sag, double f) {
-		return from.lerp(to, f).subtract(0, sag * 4 * f * (1 - f), 0);
+	/** The rope {@code f} of the way along its points, smoothed between them (Catmull-Rom). */
+	private static Vec3 point(Vec3[] p, double f) {
+		int n = p.length - 1;
+		if (n <= 0) return p[0];
+		double u = Mth.clamp(f, 0, 1) * n;
+		int i = Math.min(n - 1, (int) Math.floor(u));
+		double t = u - i;
+		Vec3 p0 = p[Math.max(0, i - 1)], p1 = p[i], p2 = p[i + 1], p3 = p[Math.min(n, i + 2)];
+		double t2 = t * t, t3 = t2 * t;
+		return p1.scale(2).add(p2.subtract(p0).scale(t)).add(p0.scale(2).subtract(p1.scale(5)).add(p2.scale(4)).subtract(p3).scale(t2))
+				.add(p3.subtract(p0).add(p1.scale(3)).subtract(p2.scale(3)).scale(t3)).scale(0.5);
 	}
 
 	private static void vertex(PoseStack.Pose pose, VertexConsumer buffer, Vec3 p, Vec3 camera, float u, float v,
