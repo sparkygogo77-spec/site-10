@@ -77,6 +77,8 @@ public class LanternRing implements ModInitializer {
 		PayloadTypeRegistry.clientboundPlay().register(BuildAreaPayload.TYPE, BuildAreaPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(BuildStatePayload.TYPE, BuildStatePayload.CODEC);
 		RingFlight.register();
+		// 🩸 BULLETWOUND: rounds in the air, wounds, J's hitboxes and rates of fire.
+		com.sparky.lanternring.wound.Ballistics.register();
 		RingSlot.register();
 		SuperJumps.register();
 		OmegaBeams.register();

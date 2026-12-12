@@ -69,62 +69,9 @@ public class Pistol1911Item extends Item {
 		return false;
 	}
 
-	/** The trigger outside a zombies game (ZombieGun.input): one shot, or a reload when it is empty. */
-	public static void pull(ServerPlayer player, ItemStack stack, InteractionHand hand) {
-		if (player.getCooldowns().isOnCooldown(stack)) return;
-		if (rounds(stack) == 0) reload(player, stack);
-		else fire(player.level(), player, stack, hand);
-	}
-
-	/** Starts a reload: the magazine is full once the cooldown runs out. */
+	/** R: reloads, in a zombies game or out of one (ZombieGun). */
 	public static void reload(Player player, ItemStack stack) {
-		if (!(player.level() instanceof ServerLevel level) || player.getCooldowns().isOnCooldown(stack)) return;
-		if (rounds(stack) >= MAGAZINE) return;
-		com.sparky.lanternring.zombies.ZombieGun.anim(stack, level, rounds(stack) == 0 ? com.sparky.lanternring.zombies.GunAnim.RELOAD_EMPTY
-				: com.sparky.lanternring.zombies.GunAnim.RELOAD, Math.max(1, RingTuning.PISTOL_RELOAD.ticks()));
-		stack.set(ModComponents.ROUNDS, MAGAZINE);
-		player.getCooldowns().addCooldown(stack, Math.max(1, RingTuning.PISTOL_RELOAD.ticks()));
-		level.playSound(null, player.blockPosition(), SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.PLAYERS, 0.6f, 1.8f);
-		level.playSound(null, player.blockPosition(), SoundEvents.CROSSBOW_LOADING_END.value(), SoundSource.PLAYERS, 0.7f, 1.6f);
-		if (player instanceof ServerPlayer sp) sp.sendOverlayMessage(Component.translatable("message.lanternring.pistol_reload").withStyle(ChatFormatting.GRAY));
-	}
-
-	private static void fire(ServerLevel level, Player player, ItemStack stack, InteractionHand hand) {
-		stack.set(ModComponents.ROUNDS, rounds(stack) - 1);
-		com.sparky.lanternring.zombies.ZombieGun.anim(stack, level, rounds(stack) == 0 ? com.sparky.lanternring.zombies.GunAnim.FIRE_LAST
-				: com.sparky.lanternring.zombies.GunAnim.FIRE, 9);
-		player.getCooldowns().addCooldown(stack, REFIRE);
-		RingPowers.Target aim = RingPowers.trace(level, player, RANGE);
-		effects(level, player, hand, aim);
-		if (aim.entity() instanceof LivingEntity target) {
-			target.hurtServer(level, level.damageSources().playerAttack(player), DAMAGE);
-			level.sendParticles(ParticleTypes.CRIT, aim.pos().x, aim.pos().y, aim.pos().z, 6, 0.1, 0.1, 0.1, 0.2);
-		} else if (aim.hitBlock()) {
-			level.sendParticles(ParticleTypes.SMOKE, aim.pos().x, aim.pos().y, aim.pos().z, 4, 0.05, 0.05, 0.05, 0.02);
-		}
-		if (player instanceof ServerPlayer sp) {
-			sp.sendOverlayMessage(Component.translatable("message.lanternring.pistol_rounds", rounds(stack), MAGAZINE).withStyle(ChatFormatting.GRAY));
-		}
-	}
-
-	/** The shot as it is seen and heard: muzzle flash and smoke, the round's trail, the bang (the zombies mode's shot too). */
-	public static void effects(ServerLevel level, Player player, InteractionHand hand, RingPowers.Target aim) {
-		Vec3 look = player.getLookAngle();
-		Vec3 side = look.cross(new Vec3(0, 1, 0));
-		side = side.lengthSqr() < 1e-4 ? Vec3.ZERO : side.normalize();
-		float f = (player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT) == (hand == InteractionHand.MAIN_HAND) ? 1f : -1f;
-		Vec3 muzzle = player.getEyePosition().add(look.scale(1.5)).add(side.scale(0.35 * f)).add(0, -0.25, 0);
-		// The muzzle flash and the round's trail.
-		level.sendParticles(ParticleTypes.SMALL_FLAME, muzzle.x, muzzle.y, muzzle.z, 2, 0.02, 0.02, 0.02, 0.01);
-		level.sendParticles(ParticleTypes.SMOKE, muzzle.x, muzzle.y, muzzle.z, 2, 0.02, 0.02, 0.02, 0.01);
-		Vec3 path = aim.pos().subtract(muzzle);
-		int steps = Math.min(48, (int) (path.length() * 1.5));
-		for (int i = 2; i < steps; i++) {
-			Vec3 p = muzzle.add(path.scale(i / (double) steps));
-			level.sendParticles(TRACE, p.x, p.y, p.z, 1, 0, 0, 0, 0);
-		}
-		level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.45f, 2.0f);
-		level.playSound(null, player.blockPosition(), SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 1.0f, 0.8f);
+		if (player instanceof ServerPlayer p) com.sparky.lanternring.zombies.ZombieGun.reloadHeld(p);
 	}
 
 	@Override

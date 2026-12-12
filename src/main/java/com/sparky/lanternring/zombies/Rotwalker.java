@@ -74,6 +74,58 @@ public class Rotwalker extends Monster {
 	/** Client: the last action counter seen and the tick it changed (RotwalkerRenderer plays the move from there). */
 	public int seenAction, actionAt = -1;
 
+	/* 🩸 BULLETWOUND: the move it is drawn (and hit) in, and what its wounds do to it right now. */
+	private final RotwalkerMoves moves = new RotwalkerMoves();
+	private int staggerTicks, slowTicks;
+	private int fell = -99;
+
+	public RotwalkerMoves moves() {
+		return moves;
+	}
+
+	public com.sparky.lanternring.wound.Rig rig() {
+		return com.sparky.lanternring.wound.Rig.get(RotwalkerMoves.model(this));
+	}
+
+	/** The tick it went down to a crawl (its fall plays from there). */
+	public int fellAt() {
+		return fell;
+	}
+
+	@Override
+	public void tick() {
+		int was = fell == -99 && !crawling() ? 0 : 1;
+		super.tick();
+		if (was == 0 && crawling()) fell = tickCount;
+		moves.tick(this);
+	}
+
+	/** A hit that stops it: it stands and sways, pushed a little along the shot. */
+	public void stagger(int ticks, Vec3 dir) {
+		if (riseLeft > 0) return;
+		staggerTicks = Math.max(staggerTicks, ticks);
+		if (level() instanceof ServerLevel) move(MoverType.SELF, new Vec3(dir.x * 0.18, 0, dir.z * 0.18));
+	}
+
+	public void slow(int ticks) {
+		slowTicks = Math.max(slowTicks, ticks);
+	}
+
+	/** Its knee is gone or both its sides: down it goes, and drags itself from here on. */
+	public void fall() {
+		if (game == null || crawling()) return;
+		if (body != null) body.crawling = true;
+		loseLegs();
+	}
+
+	/** Blocks a second it makes right now, under its wounds. */
+	public double speedNow() {
+		if (staggerTicks > 0) return 0;
+		com.sparky.lanternring.wound.Wounds w = com.sparky.lanternring.wound.Wounds.of(this);
+		double s = crawling() ? w.dentL > 0 && w.dentR > 0 ? 0.7 : 1 : w.speed();
+		return speed * s * (slowTicks > 0 ? 0.6 : 1);
+	}
+
 	public Rotwalker(EntityType<? extends Rotwalker> type, Level level) {
 		super(type, level);
 		xpReward = 0;
@@ -214,6 +266,8 @@ public class Rotwalker extends Monster {
 		}
 		if (actionTicks > 0) actionTicks--;
 		if (swipeCd > 0) swipeCd--;
+		if (staggerTicks > 0) staggerTicks--;
+		if (slowTicks > 0) slowTicks--;
 		if (riseLeft > 0) {
 			riseLeft--;
 			setState(RISE);
@@ -253,12 +307,13 @@ public class Rotwalker extends Monster {
 			if (arrived < 0) arrived = game.ticks;
 			goal = null;
 			faceToward(target.position());
-			if (swipeCd <= 0 && game.canSwipe(target)) {
+			if (swipeCd <= 0 && staggerTicks == 0 && game.canSwipe(target)) {
 				swipeCd = (int) Math.round(game.n.zombie.swipe_every * 20);
 				setState(SWIPE);
 				act();
 				actionTicks = 8;
-				game.swipe(this, target);
+				// 🩸 With no arm that reaches and no jaw it paws at you and does nothing.
+				if (com.sparky.lanternring.wound.WoundRules.canStrike(this)) game.swipe(this, target);
 			} else if (actionTicks == 0) setState(WALK);
 			return;
 		}
@@ -362,7 +417,7 @@ public class Rotwalker extends Monster {
 		double vy = getDeltaMovement().y;
 		double hx = 0, hz = 0;
 		Vec3 want = riseLeft > 0 ? null : wanted();
-		double step = speed / 20.0;
+		double step = speedNow() / 20.0;
 		if (want != null) {
 			double dx = want.x - getX(), dz = want.z - getZ(), len = Math.sqrt(dx * dx + dz * dz);
 			if (len > 1e-4) {
