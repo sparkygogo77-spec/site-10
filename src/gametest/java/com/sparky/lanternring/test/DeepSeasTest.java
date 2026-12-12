@@ -50,6 +50,7 @@ public class DeepSeasTest implements FabricClientGameTest {
 			ctx.runOnClient(mc -> {
 				mc.options.setCameraType(CameraType.FIRST_PERSON);
 				mc.options.renderDistance().set(12);
+				mc.options.broadcastOptions();
 				mc.gui.hud.toggle();
 			});
 			for (Spot spot : spots) {
@@ -64,7 +65,7 @@ public class DeepSeasTest implements FabricClientGameTest {
 					ctx.waitTicks(5);
 				}
 				world.getConnection().waitForChunksRender(false, 2400);
-				ctx.waitTicks(s.y < 60 ? 160 : 30);   // eyes get used to the water
+				ctx.waitTicks(s.y < 60 ? 160 : 120);   // eyes get used to the water
 				ctx.takeScreenshot("deepseas_" + s.name);
 				if (s.name.equals("abyssal_plain_2")) {   // whale falls are rare: lay one in front of the camera
 					int tx = s.x + (int) Math.round(-Math.sin(Math.toRadians(s.yaw)) * 14), tz = s.z + (int) Math.round(Math.cos(Math.toRadians(s.yaw)) * 14);
