@@ -24,18 +24,28 @@ import java.util.Set;
  *   "standin": { "at": [0.5, 6.05, 3.5], "yaw": -90, "pitch": 0, "hold": "lanternring:web_shooter" },
  *   "mobs":   [ { "name": "cow", "id": "minecraft:cow", "at": [1.5, 1, 4.5], "egg": false } ],
  *   "steps":  [ { "from": 1, "to": 40, "do": "slide", "speed": 0.286 } ],
+ *   (WEB6 web words: { "at": 5, "do": "shoot", "hand": 0, "target": [6, 3, 3.5] } shoots a line along the look or at
+ *   a spot, "drop" lets it go, { "from": 2, "to": 20, "do": "slam", "speed": 1.2 } shoots straight down and is dragged
+ *   down until it lands, { "at": 3, "do": "glob", "mob": "zombie", "height": 0.55 } fires a glob at a mob (that share
+ *   of its height) or along the look; checks line_stuck / line_free (value = hand), slammed, crater_at_least,
+ *   globbed, mob_webbed.)
  *   "checks": [ { "at": "end", "what": "x_at_least", "value": 6.9, "why": "reached the bottom" } ],
  *   "camera": { "at": [-4, 8, -5], "look": [4, 2, 3] } }
  * </pre>
  */
 public final class TestScript {
 	/** What a step can do each tick it is active (see {@code ScriptRunner}). */
-	public static final Set<String> DOES = Set.of("wait", "slide", "walk", "jump", "turn", "grab", "let_go", "mob_walk");
+	public static final Set<String> DOES = Set.of("wait", "slide", "walk", "jump", "turn", "grab", "let_go", "mob_walk",
+			// WEB6: the web-shooter's own moves, done as the shooter's client would (it aims, the server decides).
+			"shoot", "drop", "slam", "glob");
 	/** What a check can look at. */
 	public static final Set<String> WHATS = Set.of("x_at_least", "max_air_ticks", "never_blocked", "on_ground", "held",
-			"reeled_within", "thrown", "throw_speed_at_least", "mob_alive", "mob_moved_at_least");
+			"reeled_within", "thrown", "throw_speed_at_least", "mob_alive", "mob_moved_at_least",
+			"line_stuck", "line_free", "slammed", "crater_at_least", "globbed", "mob_webbed");
 	/** Checks that name a mob. */
-	private static final Set<String> MOB_CHECKS = Set.of("held", "reeled_within", "thrown", "mob_alive", "mob_moved_at_least");
+	private static final Set<String> MOB_CHECKS = Set.of("held", "reeled_within", "thrown", "mob_alive", "mob_moved_at_least", "mob_webbed");
+	/** WEB6: steps that may name a mob (a glob at it), which must then be in "mobs". */
+	private static final Set<String> MAYBE_MOB_STEPS = Set.of("glob");
 	/** Steps that name a mob. */
 	private static final Set<String> MOB_STEPS = Set.of("grab", "mob_walk");
 	/** A check's tick when it is checked at the end. */
@@ -128,7 +138,10 @@ public final class TestScript {
 			int to = st.has("to") ? st.get("to").getAsInt() : from;
 			if (from < 1 || to < from || to > s.ticks) throw new IllegalArgumentException(name + ": step " + does + " runs " + from + ".." + to + ", outside 1.." + s.ticks);
 			String mob = str(st, "mob", "");
-			if (MOB_STEPS.contains(does) && !byName.containsKey(mob)) throw new IllegalArgumentException(name + ": step " + does + " names mob \"" + mob + "\", which is not in \"mobs\"");
+			if ((MOB_STEPS.contains(does) || MAYBE_MOB_STEPS.contains(does) && !mob.isEmpty()) && !byName.containsKey(mob))
+				throw new IllegalArgumentException(name + ": step " + does + " names mob \"" + mob + "\", which is not in \"mobs\"");
+			if (st.has("hand") && st.get("hand").getAsDouble() != 0 && st.get("hand").getAsDouble() != 1)
+				throw new IllegalArgumentException(name + ": step " + does + " \"hand\" must be 0 (main) or 1 (off hand)");
 			Map<String, Double> num = new LinkedHashMap<>();
 			double[] to3 = null;
 			for (Map.Entry<String, JsonElement> f : st.entrySet()) {

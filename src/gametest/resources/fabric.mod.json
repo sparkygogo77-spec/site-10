@@ -14,7 +14,8 @@
 			"com.sparky.lanternring.test.AnimMap3ServerTest",
 			"com.sparky.lanternring.test.WebFiveServerTest",
 			"com.sparky.lanternring.test.NewThingsTest",
-			"com.sparky.lanternring.test.ArenaServerTest"
+			"com.sparky.lanternring.test.ArenaServerTest",
+			"com.sparky.lanternring.test.WebSixServerTest"
 		],
 		"fabric-client-gametest": [
 			"com.sparky.lanternring.test.ChargeArmTest",
