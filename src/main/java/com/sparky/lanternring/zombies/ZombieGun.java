@@ -1,6 +1,8 @@
 package com.sparky.lanternring.zombies;
 
 import com.sparky.lanternring.ModComponents;
+import com.sparky.lanternring.wound.Ballistics;
+import com.sparky.lanternring.wound.HitSettings;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -35,8 +37,8 @@ import net.minecraft.world.phys.Vec3;
  * as the gun pierces, and every zombie inside its sound range hears it. The slide locks back on the last round; a reload
  * plays its clips in order, each with its own sound, and fills from the reserve when it ends; changing guns drops it.
  *
- * <p>Outside a game the same guns fire in any world: the reserve never runs out and mobs take a fifth of the damage number
- * (the 1911's 40 is its old 8). The 1911 outside a game keeps its own code ({@code Pistol1911Item}).
+ * <p>Outside a game the same guns fire in any world and the reserve never runs out. The round itself, what it hits and what
+ * that does is 🩸 BULLETWOUND's: {@link Ballistics}.
  */
 public final class ZombieGun {
 	/** What the client's keys say: {@link com.sparky.lanternring.net.GunInputPayload}. */
@@ -47,7 +49,9 @@ public final class ZombieGun {
 	/** Magazine, reserve and reload of one gun of one player. */
 	public static final class GunState {
 		public final String id;
-		public int mag, reserve, refire, reloadLeft, reloadTotal, shots;
+		public int mag, reserve, reloadLeft, reloadTotal, shots;
+		/** Ticks until it can fire again, fractions kept, so 900 a minute is 900 a minute. */
+		public double refire;
 		public boolean slideLocked, upgraded;
 		public List<String> plan = new ArrayList<>();
 		public final List<String> clipsPlayed = new ArrayList<>();
@@ -68,6 +72,8 @@ public final class ZombieGun {
 
 	private static final class Finger {
 		boolean down, fresh;
+		/** Rounds of a burst still to come; they fire even when the finger is off again. */
+		int burst;
 	}
 
 	private static final Map<UUID, Finger> FINGERS = new HashMap<>();
@@ -91,7 +97,8 @@ public final class ZombieGun {
 		ItemStack stack = p.getMainHandItem();
 		GunSpec s = Guns.of(stack);
 		if (what == UP || s == null) {
-			FINGERS.remove(p.getUUID());
+			Finger f = FINGERS.get(p.getUUID());
+			if (f != null) f.down = false;
 			return;
 		}
 		if (p.isSpectator()) return;
@@ -104,7 +111,7 @@ public final class ZombieGun {
 		if (what == RELOAD) reloadHeld(p);
 		else if (what == INSPECT) {
 			GunState st = g == null ? free(p, s, stack) : g.gamer(p).gun(s.id);
-			if (st.reloadLeft == 0 && st.refire == 0) anim(stack, p.level(), GunAnim.INSPECT, 64);
+			if (st.reloadLeft == 0 && st.refire <= 0) anim(stack, p.level(), GunAnim.INSPECT, 64);
 		}
 	}
 
@@ -114,7 +121,6 @@ public final class ZombieGun {
 		GunSpec s = Guns.of(stack);
 		if (s == null) return false;
 		ZombieGame g = ZombieGame.of(p);
-		if (g == null && s.id.equals(Guns.M1911)) return false;
 		startReload(g, g == null ? free(p, s, stack) : g.gamer(p).gun(s.id), s, p, stack);
 		return true;
 	}
@@ -132,9 +138,23 @@ public final class ZombieGun {
 				FINGERS.remove(p.getUUID());
 				continue;
 			}
-			if (f.down && (f.fresh || s.auto)) {
-				if (pull(p, stack, InteractionHand.MAIN_HAND, f.fresh)) f.fresh = false;
+			// 🩸 One shot a pull, a burst a pull, or as long as it is held: as J set this gun (HitSettings.rate).
+			int mode = HitSettings.SERVER.rate(s).mode;
+			if (f.fresh && mode == HitSettings.BURST && f.burst == 0) f.burst = s.burst;
+			boolean burst = mode == HitSettings.BURST && f.burst > 0;
+			if (f.fresh || burst || f.down && mode == HitSettings.AUTO) {
+				for (int i = 0; i < 2; i++) {
+					GunState st = g == null ? null : g.gamer(p).gun(s.id);
+					int before = st == null ? stack.getOrDefault(ModComponents.ROUNDS, 0) : st.mag;
+					if (!pull(p, stack, InteractionHand.MAIN_HAND, f.fresh)) break;
+					f.fresh = false;
+					int after = st == null ? stack.getOrDefault(ModComponents.ROUNDS, 0) : st.mag;
+					if (f.burst > 0) f.burst = after <= 0 || after == before ? 0 : f.burst - 1;
+					// Over 1200 a minute never happens, but at 900 every third tick owes two.
+					if (mode == HitSettings.SINGLE || mode == HitSettings.BURST && f.burst == 0 || after == before) break;
+				}
 			}
+			if (!f.down && !f.fresh && f.burst == 0) FINGERS.remove(p.getUUID());
 		}
 		if (server.getTickCount() % 1200 == 0) FREE.keySet().removeIf(id -> server.getPlayerList().getPlayer(id) == null);
 	}
@@ -151,10 +171,6 @@ public final class ZombieGun {
 		GunSpec s = Guns.of(stack);
 		if (s == null) return true;
 		ZombieGame g = ZombieGame.of(p);
-		if (g == null && s.id.equals(Guns.M1911)) {
-			com.sparky.lanternring.item.Pistol1911Item.pull(p, stack, hand);
-			return true;
-		}
 		ZombieGame.Gamer m = g == null ? null : g.gamer(p);
 		if (g != null && (g.over() || m.ps.down)) return true;
 		GunState st = g == null ? free(p, s, stack) : m.gun(s.id);
@@ -176,110 +192,20 @@ public final class ZombieGun {
 		ServerLevel level = p.level();
 		st.mag--;
 		st.shots++;
-		st.refire = Math.max(1, (int) Math.round(s.refireTicks() * (m != null && m.has(Perk.TWIN_SHOT) ? 0.75 : 1)));
+		st.refire = Math.max(st.refire, -1) + HitSettings.SERVER.refireTicks(s) * (m != null && m.has(Perk.TWIN_SHOT) ? 0.75 : 1);
 		if (st.mag == 0) {
 			st.slideLocked = true;
 			level.playSound(null, p.blockPosition(), SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.PLAYERS, 0.5f, 2.0f);
 		}
-		anim(stack, level, st.mag == 0 ? GunAnim.FIRE_LAST : GunAnim.FIRE, Math.min(s.refireTicks() + 4, 40));
+		anim(stack, level, st.mag == 0 ? GunAnim.FIRE_LAST : GunAnim.FIRE, Math.min(s.refireTicks() + 8, 40));
 		sync(stack, st);
-		Vec3 eye = p.getEyePosition(), look = p.getLookAngle();
-		Vec3 end = wall(level, p, eye, eye.add(look.scale(RANGE)));
-		double reach = eye.distanceTo(end);
-		// Everything along the line, nearest first, as far as the round goes through.
-		record Hit(Entity e, Vec3 at, double d) {
-		}
-		List<Hit> hits = new ArrayList<>();
-		for (Entity e : level.getEntities(p, new AABB(eye, end).inflate(1), x -> x instanceof LivingEntity l && l.isAlive() && !x.isSpectator())) {
-			if (g != null && e instanceof ServerPlayer) continue;
-			var at = e.getBoundingBox().inflate(0.08).clip(eye, end);
-			if (at.isPresent()) hits.add(new Hit(e, at.get(), eye.distanceTo(at.get())));
-		}
-		hits.sort(Comparator.comparingDouble(Hit::d));
 		double x = (st.upgraded ? Guns.upgrade().damage_x : 1) * (m != null && m.has(Perk.TWIN_SHOT) ? 1.5 : 1);
-		int left = Math.max(1, s.pierce);
-		for (Hit h : hits) {
-			if (left-- <= 0) break;
-			if (g != null && h.e instanceof Rotwalker z && z.game() == g) hit(g, p, z, h.at, s, x);
-			else if (!(h.e instanceof Rotwalker)) {
-				((LivingEntity) h.e).hurtServer(level, level.damageSources().playerAttack(p), (float) (ZombieRules.damageAt(h.d, s, false) * x / 5));
-				level.sendParticles(ParticleTypes.CRIT, h.at.x, h.at.y, h.at.z, 6, 0.1, 0.1, 0.1, 0.2);
-			}
-			if (left <= 0) end = h.at;
-		}
-		effects(level, p, s, st, eye, look, end, reach);
+		// 🩸 The round leaves the barrel and flies; its flash, smoke, case, sound and kick are the client's (client wound/ShotFx).
+		Ballistics.fire(p, s, st.upgraded, x);
 		if (g != null) {
 			g.noise(p.position(), s.sound_range_blocks);
 			g.hud(p, m);
 		}
-	}
-
-	/** Where the round stops: the first solid block, but it goes between window boards and bars. */
-	private static Vec3 wall(ServerLevel level, ServerPlayer p, Vec3 from, Vec3 to) {
-		Vec3 dir = to.subtract(from).normalize(), at = from;
-		for (int i = 0; i < 12; i++) {
-			BlockHitResult h = level.clip(new ClipContext(at, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
-			if (h.getType() != HitResult.Type.BLOCK) return to;
-			BlockState b = level.getBlockState(h.getBlockPos());
-			if (!ZmWindowBlock.is(b) && !(b.getBlock() instanceof IronBarsBlock)) return h.getLocation();
-			at = h.getLocation().add(dir.scale(0.55));
-			if (at.distanceToSqr(from) >= to.distanceToSqr(from)) return to;
-		}
-		return at;
-	}
-
-	/** The shot seen and heard: smoke at the muzzle (the flash is the model's own), the round's trail, the wall it hits. */
-	private static void effects(ServerLevel level, ServerPlayer p, GunSpec s, GunState st, Vec3 eye, Vec3 look, Vec3 end, double reach) {
-		Vec3 side = look.cross(new Vec3(0, 1, 0));
-		side = side.lengthSqr() < 1e-4 ? Vec3.ZERO : side.normalize();
-		Vec3 muzzle = eye.add(look.scale(1.1)).add(side.scale(p.isUsingItem() ? 0.02 : 0.28)).add(0, p.isUsingItem() ? -0.08 : -0.2, 0);
-		level.sendParticles(ParticleTypes.SMOKE, muzzle.x, muzzle.y, muzzle.z, s.sound.startsWith("silenced") ? 1 : 3, 0.02, 0.02, 0.02, 0.01);
-		if (!s.sound.startsWith("silenced")) level.sendParticles(ParticleTypes.SMALL_FLAME, muzzle.x, muzzle.y, muzzle.z, 1, 0.01, 0.01, 0.01, 0.01);
-		Vec3 path = end.subtract(muzzle);
-		int steps = Math.min(22, 2 + (int) (path.length() * 0.8));
-		for (int i = 2; i < steps; i++) {
-			Vec3 q = muzzle.add(path.scale(i / (double) steps));
-			level.sendParticles(st.upgraded ? TRACE_UP : TRACE, q.x, q.y, q.z, 1, 0, 0, 0, 0);
-		}
-		if (eye.distanceTo(end) >= reach - 0.2 && reach < RANGE - 1) {
-			BlockState b = level.getBlockState(net.minecraft.core.BlockPos.containing(end.add(look.scale(0.06))));
-			if (!b.isAir()) level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, b), end.x, end.y, end.z, 8, 0.05, 0.05, 0.05, 0.1);
-			level.sendParticles(ParticleTypes.SMOKE, end.x, end.y, end.z, 2, 0.03, 0.03, 0.03, 0.02);
-		}
-		float v = (float) s.sound_volume;
-		switch (s.sound) {
-			case "silenced" -> {
-				shot(level, p, SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.5f, 1.9f);
-				shot(level, p, SoundEvents.IRON_TRAPDOOR_CLOSE, 0.35f, 2.0f);
-			}
-			case "silenced_heavy" -> {
-				shot(level, p, SoundEvents.FIREWORK_ROCKET_LAUNCH, 0.9f, 0.8f);
-				shot(level, p, SoundEvents.TRIDENT_RIPTIDE_1.value(), 0.35f, 2.0f);
-				shot(level, p, SoundEvents.GENERIC_EXPLODE.value(), 0.18f, 1.4f);
-			}
-			case "rifle" -> {
-				shot(level, p, SoundEvents.GENERIC_EXPLODE.value(), 0.4f * v, 1.9f);
-				shot(level, p, SoundEvents.FIREWORK_ROCKET_BLAST, 1.1f * v, 1.0f);
-			}
-			case "boom" -> {
-				shot(level, p, SoundEvents.GENERIC_EXPLODE.value(), 0.7f * v, 1.5f);
-				shot(level, p, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, 1.2f * v, 0.8f);
-			}
-			case "sniper" -> {
-				shot(level, p, SoundEvents.GENERIC_EXPLODE.value(), 1.0f * v, 1.2f);
-				shot(level, p, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.8f * v, 1.5f);
-				shot(level, p, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST_FAR, 1.4f * v, 0.6f);
-			}
-			default -> {
-				shot(level, p, SoundEvents.GENERIC_EXPLODE.value(), 0.45f * v, 2.0f);
-				shot(level, p, SoundEvents.FIREWORK_ROCKET_BLAST, 1.0f * v, 0.8f);
-			}
-		}
-		if (st.upgraded) shot(level, p, SoundEvents.AMETHYST_BLOCK_RESONATE, 0.6f, 1.8f);
-	}
-
-	private static void shot(ServerLevel level, ServerPlayer p, SoundEvent e, float volume, float pitch) {
-		level.playSound(null, p.blockPosition(), e, SoundSource.PLAYERS, volume, pitch * (0.97f + level.getRandom().nextFloat() * 0.06f));
 	}
 
 	/** A 1911 round landing on a zombie at {@code at} (the tests' word): its part, its damage at that distance, the rules. */
@@ -309,7 +235,7 @@ public final class ZombieGun {
 		if (st.reloadLeft > 0 || st.mag >= size || st.reserve <= 0) return;
 		ZombieGame.Gamer m = g == null ? null : g.gamer(p);
 		st.plan = ZombieRules.reloadClips(st.slideLocked, ZombieNumbers.get());
-		double seconds = (st.slideLocked ? s.reload_empty_s : s.reload_s) * (m != null && m.has(Perk.QUICK_HANDS) ? 0.5 : 1);
+		double seconds = (g == null && s.id.equals(Guns.M1911) ? com.sparky.lanternring.RingTuning.PISTOL_RELOAD.ticks() / 20.0 : st.slideLocked ? s.reload_empty_s : s.reload_s) * (m != null && m.has(Perk.QUICK_HANDS) ? 0.5 : 1);
 		st.reloadTotal = Math.max(1, (int) Math.round(seconds * 20));
 		st.reloadLeft = st.reloadTotal;
 		st.clipsPlayed.clear();
@@ -334,7 +260,7 @@ public final class ZombieGun {
 
 	private static void step(ZombieGame g, GunState st, GunSpec s, ServerPlayer p, ItemStack stack) {
 		if (st == null) return;
-		if (st.refire > 0) st.refire--;
+		if (st.refire > -1) st.refire--;
 		if (st.reloadLeft <= 0) return;
 		st.reloadLeft--;
 		int done = st.reloadTotal - st.reloadLeft, next = st.clipsPlayed.size();

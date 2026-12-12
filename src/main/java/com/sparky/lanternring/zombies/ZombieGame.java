@@ -473,10 +473,8 @@ public final class ZombieGame {
 		z.lastDamage = dmg;
 		Gamer m = by == null ? null : gamer(by);
 		if (m != null) points(by, m, s.points());
-		// The hit is felt: the zombie flinches red, blood-dark chips fly, the shooter hears the hit.
+		// The hit is felt: the zombie flinches (the wound's own dust and pieces are the client's, zombies do not bleed), the shooter hears it.
 		level.broadcastDamageEvent(z, level.damageSources().generic());
-		Vec3 c = z.position().add(0, z.getBbHeight() * (part.equals("head") ? 0.9 : part.startsWith("leg") ? 0.2 : 0.55), 0);
-		level.sendParticles(ParticleTypes.DAMAGE_INDICATOR, c.x, c.y, c.z, Math.max(1, (int) Math.round(dmg / 10)), 0.15, 0.1, 0.15, 0.1);
 		if (by != null) level.playSound(null, by.blockPosition(), part.equals("head") ? SoundEvents.ARROW_HIT_PLAYER : SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.PLAYERS, 0.5f, 1.3f);
 		if (heard && by != null) noise(by.position(), n.start_gun.sound_range_blocks);
 		if (s.legsLost()) z.loseLegs();

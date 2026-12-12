@@ -52,6 +52,7 @@ public class LanternRing implements ModInitializer {
 		com.sparky.lanternring.corps.CorpsMobs.init();
 		com.sparky.lanternring.corps.FlierHighway.init();
 		com.sparky.lanternring.corps.BlueDefence.init();
+		com.sparky.lanternring.carriage.Carriages.init();
 		com.sparky.lanternring.mob.MobEggs.init();
 		com.sparky.lanternring.zombies.Zombies.init();
 		ModEffects.init();
@@ -76,6 +77,8 @@ public class LanternRing implements ModInitializer {
 		PayloadTypeRegistry.clientboundPlay().register(BuildAreaPayload.TYPE, BuildAreaPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(BuildStatePayload.TYPE, BuildStatePayload.CODEC);
 		RingFlight.register();
+		// 🩸 BULLETWOUND: rounds in the air, wounds, J's hitboxes and rates of fire.
+		com.sparky.lanternring.wound.Ballistics.register();
 		RingSlot.register();
 		SuperJumps.register();
 		OmegaBeams.register();

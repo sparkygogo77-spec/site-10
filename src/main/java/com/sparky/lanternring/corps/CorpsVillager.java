@@ -5,6 +5,8 @@ import java.util.UUID;
 import com.sparky.lanternring.Corps;
 import com.sparky.lanternring.ModParticles;
 import com.sparky.lanternring.RingTuning;
+import com.sparky.lanternring.carriage.HopeCarriage;
+import com.sparky.lanternring.carriage.MoveTrack;
 import com.sparky.lanternring.designs.Blueprint;
 import java.util.ArrayList;
 import java.util.List;
@@ -73,6 +75,9 @@ public class CorpsVillager extends Villager {
 	private static final EntityDataAccessor<Integer> SHOTS = SynchedEntityData.defineId(CorpsVillager.class, EntityDataSerializers.INT);
 	/** Its job in a Blue Lantern rescue squad (BlueSquad.Role ordinal; NONE for an ordinary villager). */
 	private static final EntityDataAccessor<Integer> SQUAD_ROLE = SynchedEntityData.defineId(CorpsVillager.class, EntityDataSerializers.INT);
+	/** What it's busy with (VillagerMoves.Act), and whether it drives a carriage for a living. */
+	private static final EntityDataAccessor<Integer> ACT = SynchedEntityData.defineId(CorpsVillager.class, EntityDataSerializers.INT);
+	private static final EntityDataAccessor<Boolean> COACHMAN = SynchedEntityData.defineId(CorpsVillager.class, EntityDataSerializers.BOOLEAN);
 	/** Where the ring sits on the right hand: shoulder height and offsets, and the arm's length (the player's, at this model's 0.9375 scale). */
 	/** Ticks between looks over a finished sky city for broken pieces. */
 	private static final int CITY_RECHECK = 1200;
@@ -133,6 +138,7 @@ public class CorpsVillager extends Villager {
 
 	void countBeaten() {
 		squadBeaten++;
+		cheer();
 	}
 
 	/** A squad warrior in the air on its hammer leap. */
@@ -165,6 +171,8 @@ public class CorpsVillager extends Villager {
 		builder.define(AIM_AT, -1);
 		builder.define(SHOTS, 0);
 		builder.define(SQUAD_ROLE, 0);
+		builder.define(ACT, 0);
+		builder.define(COACHMAN, false);
 	}
 
 	public Corps corps() {
@@ -188,6 +196,177 @@ public class CorpsVillager extends Villager {
 
 	public boolean building() {
 		return entityData.get(BUILDING);
+	}
+
+	// ---- jobs, moves and the carriage (BLUEVILLAGE) --------------------------------------------------
+
+	/** Client: the clip it plays (see VillagerMoves and BlueVillagerModel). */
+	public final MoveTrack moves = new MoveTrack("idle");
+	private int fidgetIn = 100;
+	private float lastPace;
+	/** Server: ticks left waving or cheering, when it may next wave, and at whom. */
+	private int showFor, showAgain;
+
+	public VillagerMoves.Act act() {
+		return VillagerMoves.Act.of(entityData.get(ACT));
+	}
+
+	/** It drives a {@link HopeCarriage} from village to village and trades from the box. */
+	public boolean isCoachman() {
+		return entityData.get(COACHMAN);
+	}
+
+	public void becomeCoachman(BlockPos from) {
+		entityData.set(COACHMAN, true);
+		settle(from);
+		setCustomName(Component.translatable("entity.lanternring.coachman").withStyle(corps().chat));
+	}
+
+	/** Free to climb on a carriage: grown, awake, on its feet, with no building, guarding or trading to do. */
+	public boolean freeToTravel() {
+		return corps() == Corps.BLUE && isAlive() && !isCoachman() && !leads() && !flying() && !inSquad() && !crewBusy() && !isTrading() && !isBaby()
+				&& !isSleeping() && getVehicle() == null && !combat.fighting();
+	}
+
+	/** Sets off walking there (its own errands wait). */
+	public void walkTo(Vec3 at) {
+		getBrain().setMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.WALK_TARGET,
+				new net.minecraft.world.entity.ai.memory.WalkTarget(at, 0.65f, 1));
+	}
+
+	/** Turns and waves. */
+	public void greet(net.minecraft.world.entity.Entity at) {
+		if (showAgain > tickCount || isSleeping() || isTrading()) return;
+		lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, at.getEyePosition());
+		entityData.set(ACT, VillagerMoves.Act.WAVE.ordinal());
+		showFor = 40;
+		showAgain = tickCount + 600;
+	}
+
+	/** Puts what its job sells on top of its usual trades, once each (see BlueJobTrades). */
+	public void addJobTrades() {
+		BlueJobTrades.add(this, getOffers());
+	}
+
+	/** The coachman's stall is full again at every stop. */
+	public void restockStall() {
+		for (var o : getOffers()) o.resetUses();
+	}
+
+	/** Server: works out what it's busy with, for the clients to show. */
+	private void updateAct(ServerLevel level) {
+		if (showFor > 0) {
+			showFor--;
+			return;
+		}
+		if (tickCount % 5 != 0) return;
+		VillagerMoves.Act next = VillagerMoves.Act.NONE;
+		var brain = getBrain();
+		if (isTrading()) next = VillagerMoves.Act.TRADE;
+		else if (isSleeping() || flying()) next = VillagerMoves.Act.NONE;
+		else if (atWork(brain)) next = VillagerMoves.Act.WORK;
+		else if (getVehicle() == null && brain.getMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.INTERACTION_TARGET)
+				.filter(t -> t instanceof Villager && t.distanceToSqr(this) < 9).isPresent()) next = VillagerMoves.Act.TALK;
+		if (entityData.get(ACT) != next.ordinal()) entityData.set(ACT, next.ordinal());
+		// Someone it hasn't greeted lately comes near: a wave (a coachman tips his hat to every traveller).
+		if (next == VillagerMoves.Act.NONE && tickCount % 20 == 0 && showAgain <= tickCount && (isCoachman() || random.nextInt(4) == 0)) {
+			var p = level.getNearestPlayer(this, isCoachman() ? 9 : 5);
+			if (p != null && !p.isSpectator() && p.getVehicle() != getVehicle() && hasLineOfSight(p)) greet(p);
+		}
+	}
+
+	private boolean atWork(net.minecraft.world.entity.ai.Brain<Villager> brain) {
+		if (!brain.isActive(net.minecraft.world.entity.schedule.Activity.WORK)) return false;
+		return brain.getMemory(net.minecraft.world.entity.ai.memory.MemoryModuleType.JOB_SITE)
+				.filter(g -> g.dimension() == level().dimension() && g.pos().closerToCenterThan(position(), 2.1)).isPresent()
+				&& getDeltaMovement().horizontalDistanceSqr() < 0.001;
+	}
+
+	/** Shows one thing and keeps at it (pictures and tests). */
+	public void show(VillagerMoves.Act act) {
+		entityData.set(ACT, act.ordinal());
+		showFor = Integer.MAX_VALUE;
+	}
+
+	/** It just saw off a monster: arms in the air. */
+	void cheer() {
+		entityData.set(ACT, VillagerMoves.Act.CHEER.ordinal());
+		showFor = 40;
+	}
+
+	/** On a carriage it sits and looks round; the coachman drives (see CarriageRoute). */
+	private void rideStep(ServerLevel level) {
+		calm();
+		if (isCoachman()) {
+			if (tickCount % 10 == 0) {
+				var p = level.getNearestPlayer(this, 8);
+				if (p != null && getAct() != VillagerMoves.Act.NONE) getLookControl().setLookAt(p, 30, 30);
+			}
+			defend(level, corps());
+		} else {
+			super.customServerAiStep(level);
+		}
+		updateAct(level);
+	}
+
+	private VillagerMoves.Act getAct() {
+		return act();
+	}
+
+	/** Client: which clip shows what it's doing now. */
+	private void pickMove() {
+		float pace = (float) Math.sqrt((getX() - xo) * (getX() - xo) + (getZ() - zo) * (getZ() - zo));
+		lastPace = Mth.lerp(0.4f, lastPace, pace);
+		if (lastPace < 0.004f) lastPace = 0;
+		if (deathTime > 0) moves.play("death", 1f, true);
+		else if (isSleeping()) moves.play("sleep", 1f, false);
+		else if (hurtTime > 6) moves.play("hurt", 1f, true);
+		else if (!moves.busy("hurt")) {
+			if (getVehicle() instanceof HopeCarriage c) rideMove(c);
+			else if (isInWater() && !onGround()) moves.play("swim", 1f, false);
+			else if (!onGround() && !flying() && getVehicle() == null && getY() - yo < -0.28) moves.play("fall", 1f, false);
+			else if (lastPace > 0.015f && !flying() && getVehicle() == null) moves.stride(lastPace > 0.17f ? "run" : "walk", pace / (lastPace > 0.17f ? 2.3f : 1.65f));
+			else standMove();
+		}
+		moves.tick();
+	}
+
+	private void rideMove(HopeCarriage c) {
+		boolean first = !moves.move.startsWith("drive") && !moves.move.equals("sit") && !moves.move.equals("board");
+		if (first) {
+			moves.play("board", 1f, true);
+			return;
+		}
+		if (moves.busy("board") || moves.busy("drive_start") || moves.busy("drive_stop")) return;
+		if (c.seatOf(this) != HopeCarriage.DRIVER) {
+			moves.play(act() == VillagerMoves.Act.WAVE ? "sit_wave" : "sit", 1f, false);
+			return;
+		}
+		float speed = Math.abs(c.speed());
+		boolean was = moves.move.equals("drive") || moves.move.equals("drive_fast");
+		if (speed > 0.02f && !was) moves.play("drive_start", 1f, true);
+		else if (speed > 0.02f) moves.play(speed > 0.27f ? "drive_fast" : "drive", 0.6f + speed * 3, false);
+		else if (was) moves.play("drive_stop", 1f, true);
+		else moves.play(act() == VillagerMoves.Act.WAVE ? "sit_wave" : "sit", 1f, false);
+	}
+
+	private void standMove() {
+		switch (act()) {
+			case WORK -> moves.play(VillagerMoves.workClip(VillagerMoves.outfit(this)), 1f, false);
+			case TALK -> moves.play("talk", 1f, false);
+			case TRADE -> moves.play("trade", 1f, false);
+			case WAVE -> moves.play("wave", 1f, true);
+			case CHEER -> moves.play("cheer", 1f, false);
+			default -> {
+				if (moves.busy("idle_ring") || moves.busy("idle_stretch") || moves.busy("wave")) return;
+				if (--fidgetIn <= 0) {
+					fidgetIn = 160 + random.nextInt(320);
+					moves.play(random.nextInt(3) > 0 ? "idle_ring" : "idle_stretch", 1f, true);
+				} else {
+					moves.play("idle", 1f, false);
+				}
+			}
+		}
 	}
 
 	public boolean suited() {
@@ -369,6 +548,7 @@ public class CorpsVillager extends Villager {
 
 	/** Client: eases into the flight and building poses and leans with the way it's flying. */
 	private void animate() {
+		pickMove();
 		oFly = fly;
 		oBuild = build;
 		oFwd = fwd;
@@ -433,6 +613,11 @@ public class CorpsVillager extends Villager {
 	@Override
 	protected void customServerAiStep(ServerLevel level) {
 		if (home == null) home = blockPosition();
+		if (getVehicle() instanceof HopeCarriage) {
+			rideStep(level);
+			return;
+		}
+		updateAct(level);
 		if (inSquad()) {
 			squadStep(level);
 			return;
@@ -969,7 +1154,10 @@ public class CorpsVillager extends Villager {
 			BlueSquadTrades.add(this, getOffers());
 			if (player instanceof net.minecraft.server.level.ServerPlayer sp) BlueSquadTrades.status(this, sp, squadRescued, squadBeaten);
 		}
-		if (level() instanceof ServerLevel level && corps() == Corps.BLUE && !isBaby()) blueTrades(level);
+		if (level() instanceof ServerLevel level && corps() == Corps.BLUE && !isBaby()) {
+			addJobTrades();
+			blueTrades(level);
+		}
 		return super.mobInteract(player, hand);
 	}
 
@@ -1021,6 +1209,7 @@ public class CorpsVillager extends Villager {
 		output.putBoolean("CorpsIslandBuilt", islandBuilt);
 		output.putInt("CorpsRival", rivalTimer);
 		output.putBoolean("CorpsSuited", suited());
+		output.putBoolean("Coachman", isCoachman());
 		output.putInt("SquadRole", entityData.get(SQUAD_ROLE));
 		if (squadPost != null) output.store("SquadPost", BlockPos.CODEC, squadPost);
 		if (mountId != null) output.store("SquadMount", net.minecraft.core.UUIDUtil.CODEC, mountId);
@@ -1038,6 +1227,7 @@ public class CorpsVillager extends Villager {
 	protected void readAdditionalSaveData(ValueInput input) {
 		super.readAdditionalSaveData(input);
 		entityData.set(CORPS, input.getIntOr("Corps", 0));
+		entityData.set(COACHMAN, input.getBooleanOr("Coachman", false));
 		stage = input.getIntOr("CorpsStage", GROUND);
 		founder = input.getIntOr("CorpsFounder", -1);
 		houses = input.getIntOr("CorpsHouses", 0);
