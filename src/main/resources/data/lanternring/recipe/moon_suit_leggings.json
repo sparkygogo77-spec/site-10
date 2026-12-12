@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"pattern": [
+		"sms",
+		"s s",
+		"s s"
+	],
+	"key": {
+		"s": "lanternring:star_metal_ingot",
+		"m": "lanternring:moonstone"
+	},
+	"result": {
+		"id": "lanternring:moon_suit_leggings",
+		"count": 1
+	}
+}

@@ -1,0 +1,11 @@
+{
+	"variants": {
+		"axis=z": {
+			"model": "lanternring:block/light_door"
+		},
+		"axis=x": {
+			"model": "lanternring:block/light_door",
+			"y": 90
+		}
+	}
+}

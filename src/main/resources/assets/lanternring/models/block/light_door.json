@@ -1,0 +1,85 @@
+{
+	"parent": "minecraft:block/block",
+	"textures": {
+		"all": {
+			"sprite": "lanternring:block/light_door",
+			"force_translucent": true
+		},
+		"particle": "lanternring:block/light_door"
+	},
+	"elements": [
+		{
+			"from": [
+				0,
+				0,
+				7
+			],
+			"to": [
+				16,
+				16,
+				9
+			],
+			"light_emission": 12,
+			"faces": {
+				"north": {
+					"texture": "#all",
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					]
+				},
+				"south": {
+					"texture": "#all",
+					"uv": [
+						0,
+						0,
+						16,
+						16
+					]
+				},
+				"east": {
+					"texture": "#all",
+					"uv": [
+						0,
+						0,
+						2,
+						16
+					],
+					"cullface": "east"
+				},
+				"west": {
+					"texture": "#all",
+					"uv": [
+						0,
+						0,
+						2,
+						16
+					],
+					"cullface": "west"
+				},
+				"up": {
+					"texture": "#all",
+					"uv": [
+						0,
+						0,
+						16,
+						2
+					],
+					"cullface": "up"
+				},
+				"down": {
+					"texture": "#all",
+					"uv": [
+						0,
+						0,
+						16,
+						2
+					],
+					"cullface": "down"
+				}
+			}
+		}
+	]
+}

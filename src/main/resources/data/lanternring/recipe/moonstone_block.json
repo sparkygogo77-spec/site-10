@@ -1,0 +1,16 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "building",
+	"pattern": [
+		"###",
+		"###",
+		"###"
+	],
+	"key": {
+		"#": "lanternring:moonstone"
+	},
+	"result": {
+		"id": "lanternring:moonstone_block",
+		"count": 1
+	}
+}

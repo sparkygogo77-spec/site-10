@@ -1,0 +1,19 @@
+{
+	"layers": {
+		"humanoid": [
+			{
+				"texture": "lanternring:moon_suit"
+			}
+		],
+		"humanoid_baby": [
+			{
+				"texture": "lanternring:moon_suit"
+			}
+		],
+		"humanoid_leggings": [
+			{
+				"texture": "lanternring:moon_suit"
+			}
+		]
+	}
+}

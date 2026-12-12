@@ -7,38 +7,49 @@
 					"monster": [
 						{
 							"type": "minecraft:zombie",
-							"count": 3,
-							"weight": 60
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 2,
+								"max_inclusive": 3
+							},
+							"weight": 50
 						},
 						{
 							"type": "minecraft:skeleton",
-							"count": 3,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 1,
+								"max_inclusive": 3
+							},
+							"weight": 50
+						},
+						{
+							"type": "minecraft:spider",
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 1,
+								"max_inclusive": 3
+							},
 							"weight": 60
 						},
 						{
 							"type": "minecraft:creeper",
-							"count": 2,
-							"weight": 60
-						},
-						{
-							"type": "minecraft:spider",
-							"count": 4,
-							"weight": 90
-						},
-						{
-							"type": "minecraft:cave_spider",
-							"count": 2,
-							"weight": 40
-						},
-						{
-							"type": "minecraft:slime",
-							"count": 2,
+							"count": 1,
 							"weight": 30
 						},
 						{
-							"type": "minecraft:enderman",
+							"type": "lanternring:rille_stalker",
 							"count": 1,
-							"weight": 10
+							"weight": 30
+						},
+						{
+							"type": "minecraft:slime",
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 1,
+								"max_inclusive": 2
+							},
+							"weight": 20
 						}
 					]
 				}

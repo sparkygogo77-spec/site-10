@@ -19,6 +19,9 @@
 			"com.sparky.lanternring.test.LassoRopeTest"
 		],
 		"fabric-client-gametest": [
+			"com.sparky.lanternring.test.MoonBaseTest",
+			"com.sparky.lanternring.test.MoonPlacesTest",
+			"com.sparky.lanternring.test.MoonCreaturesTest",
 			"com.sparky.lanternring.test.MoonFlightTest",
 			"com.sparky.lanternring.test.MoonRejoinTest",
 			"com.sparky.lanternring.test.MoonIllusionsTest",

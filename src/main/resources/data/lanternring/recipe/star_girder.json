@@ -1,0 +1,16 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "building",
+	"pattern": [
+		"i i",
+		" i ",
+		"i i"
+	],
+	"key": {
+		"i": "minecraft:iron_ingot"
+	},
+	"result": {
+		"id": "lanternring:star_girder",
+		"count": 12
+	}
+}
