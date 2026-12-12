@@ -39,7 +39,8 @@ public final class FeelTable {
 			"charge_release", "hit", "footfall",
 			"web_fired", "web_attached", "web_swinging", "web_pulling", "web_armed", "web_launched", "web_zip", "web_slam",
 			"web_grab", "web_throw",
-			"lasso_cast", "lasso_taut", "lasso_throw", "lasso_release");
+			"lasso_cast", "lasso_taut", "lasso_throw", "lasso_release",
+			"carriage_board", "carriage_start", "carriage_stop", "carriage_bump", "carriage_canter");
 
 	private final JsonObject root;
 	private final Map<String, Response> events = new HashMap<>();

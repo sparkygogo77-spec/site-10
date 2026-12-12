@@ -34,7 +34,12 @@
 		"lasso_cast":     {"fov": 0,    "pitch": -0.5, "roll": 0,   "shake": 0.2, "freq": 3.0, "streak": 0,    "in": 1, "hold": 1, "out": 6},
 		"lasso_taut":     {"fov": 0,    "pitch": 0.9,  "roll": 0.8, "shake": 0.45, "freq": 3.2, "streak": 0,   "in": 1, "hold": 0, "out": 7},
 		"lasso_throw":    {"fov": 0.02, "pitch": -1.2, "roll": 1.2, "shake": 0.5, "freq": 2.6, "streak": 0.25, "in": 1, "hold": 1, "out": 9},
-		"lasso_release":  {"fov": 0,    "pitch": -0.4, "roll": 0,   "shake": 0,   "streak": 0,    "in": 2, "hold": 0, "out": 6}
+		"lasso_release":  {"fov": 0,    "pitch": -0.4, "roll": 0,   "shake": 0,   "streak": 0,    "in": 2, "hold": 0, "out": 6},
+		"carriage_board": {"fov": -0.01, "pitch": 1.4, "roll": 2.2, "shake": 0.25, "freq": 1.6, "streak": 0,   "in": 3, "hold": 0, "out": 12},
+		"carriage_start": {"fov": 0.02, "pitch": -1.6, "roll": 0,   "shake": 0.35, "freq": 2.0, "streak": 0,   "in": 2, "hold": 1, "out": 12},
+		"carriage_stop":  {"fov": -0.02, "pitch": 2.0, "roll": 0,   "shake": 0.3, "freq": 1.8, "streak": 0,    "in": 3, "hold": 1, "out": 12},
+		"carriage_bump":  {"fov": 0,    "pitch": 1.0,  "roll": 0.8, "shake": 0.9, "freq": 2.2, "streak": 0,    "in": 1, "hold": 0, "out": 8},
+		"carriage_canter": {"fov": 0.04, "pitch": -0.5, "roll": 0,  "shake": 0.3, "freq": 2.0, "streak": 0.3,  "in": 6, "hold": 6, "out": 14}
 	},
 	"limits": {"fov_min": 0.8, "fov_max": 1.25, "tilt_max": 12, "shake_max": 4},
 	"slide": {"roll": 6, "steer_roll": 90, "fov": 0.08, "drop": 0.35},

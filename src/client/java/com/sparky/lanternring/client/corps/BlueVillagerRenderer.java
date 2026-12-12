@@ -10,6 +10,7 @@ import com.sparky.lanternring.client.CorpsTint;
 import com.sparky.lanternring.client.HopeTint;
 import com.sparky.lanternring.client.RingAuraLayer;
 import com.sparky.lanternring.client.ShaderGlow;
+import com.sparky.lanternring.client.carriage.CubeRig;
 import com.sparky.lanternring.client.LabSettings;
 import com.sparky.lanternring.client.RingModels;
 import com.sparky.lanternring.client.RiggedBb;
@@ -52,6 +53,8 @@ public class BlueVillagerRenderer extends HumanoidMobRenderer<Villager, BlueVill
 	private static final float LEAN = 20f, ROLL = 12f;
 	/** Height of the turning point, so the body tips around its middle rather than its feet. */
 	private static final float PIVOT = 0.95f;
+	/** One model pixel in blocks, at this model's size. */
+	private static final float PIXEL = 0.9375f / 16;
 
 	@Nullable
 	private static BlueVillagerRenderer instance;
@@ -67,6 +70,13 @@ public class BlueVillagerRenderer extends HumanoidMobRenderer<Villager, BlueVill
 		public boolean ring;
 		/** Blue, or Orange for a fallen Blue villager raised in the Orange Lantern's Horde. */
 		public Corps corps = Corps.BLUE;
+		/** What it's doing, as the cube rig's pose (null: a vanilla villager's blue twin, or riding a beast: vanilla's own poses). */
+		public float @Nullable [][] pose;
+		/** In bed or falling down dead: its head stops following things. */
+		public boolean lying;
+		/** Its job's clothes ("" for the plain suit), and whether the tool of its trade is in hand. */
+		public String outfit = "";
+		public boolean tool;
 		/** Which face to wear (HOPE, FOCUS, FIERCE or BLINK). */
 		public int face;
 		/**
@@ -82,6 +92,7 @@ public class BlueVillagerRenderer extends HumanoidMobRenderer<Villager, BlueVill
 				new BlueVillagerModel(BlueVillagerModel.create(true).bakeRoot()), 0.5f);
 		addLayer(new Glow(this));
 		addLayer(new Glint(this));
+		addLayer(new Outfit(this));
 		addLayer(new Ring(this));
 		addLayer(new Armour(this));
 		instance = this;
@@ -140,24 +151,42 @@ public class BlueVillagerRenderer extends HumanoidMobRenderer<Villager, BlueVill
 			state.ring = cv.getMainHandItem().getItem() instanceof PowerRingItem;
 			state.corps = cv.corps() == Corps.ORANGE ? Corps.ORANGE : Corps.BLUE;
 			state.squad = cv.squadRole();
+			boolean beast = cv.getVehicle() != null && !(cv.getVehicle() instanceof com.sparky.lanternring.carriage.HopeCarriage);
+			CubeRig rig = CubeRig.get("bluevillager");
+			state.pose = beast ? null : rig.pose(cv.moves, partialTick);
+			state.lying = cv.moves.move.equals("sleep") || cv.moves.move.equals("death");
+			state.outfit = state.squad == com.sparky.lanternring.corps.BlueSquad.Role.NONE ? com.sparky.lanternring.corps.VillagerMoves.outfit(cv) : "";
+			state.tool = rig.showsTool(cv.moves.move);
 		} else {
 			state.corps = Corps.BLUE;
 			state.flying = state.building = state.forward = state.side = 0;
 			state.aim = state.flash = 0;
 			state.ring = false;
+			state.pose = null;
+			state.lying = state.tool = false;
+			state.outfit = "";
 			state.squad = com.sparky.lanternring.corps.BlueSquad.Role.NONE;
 		}
 		// Each villager blinks on its own beat; otherwise fierce while it fights, focused while it builds.
 		long t = entity.tickCount + entity.getId() * 31L;
-		if (t % BLINK_EVERY < BLINK_TICKS && state.aim < 0.3f) state.face = BLINK;
+		if (entity.isSleeping() || entity.deathTime > 8) state.face = BLINK;
+		else if (t % BLINK_EVERY < BLINK_TICKS && state.aim < 0.3f) state.face = BLINK;
 		else if (state.aim > 0.3f) state.face = FIERCE;
-		else if (state.building > 0.3f) state.face = FOCUS;
+		else if (state.building > 0.3f || state.tool) state.face = FOCUS;
 		else state.face = HOPE;
 	}
 
 	@Override
 	protected void setupRotations(State state, PoseStack poseStack, float bodyRot, float scale) {
 		super.setupRotations(state, poseStack, bodyRot, scale);
+		if (state.pose != null) {
+			// The whole body's own move (sinking to its knees, lying down), about its feet.
+			float[] root = state.pose[0];
+			poseStack.translate(root[3] * PIXEL, root[4] * PIXEL, root[5] * PIXEL);
+			poseStack.rotate(CubeRig.turn(root));
+		} else if (state.deathTime > 0) {
+			poseStack.rotateDegrees(Axis.ZP, Math.min(1f, Mth.sqrt(Math.max(0, state.deathTime - 1) / 20f * 1.6f)) * 90f);
+		}
 		float f = state.flying;
 		if (f <= 0) return;
 		// A slow bob while it hangs in the air, and the lean into where it's going.
@@ -168,10 +197,51 @@ public class BlueVillagerRenderer extends HumanoidMobRenderer<Villager, BlueVill
 		poseStack.translate(0, -PIVOT, 0);
 	}
 
+	/** Its clips have their own way of falling. */
+	@Override
+	protected float getFlipDegrees() {
+		return 0f;
+	}
+
 	@Override
 	protected void scale(State state, PoseStack poseStack) {
 		// Player scale: the suit body is player-sized and the villager head 2 pixels taller.
 		poseStack.scale(0.9375f, 0.9375f, 0.9375f);
+	}
+
+	/** The clothes of its job, each box on the part it's worn on, and the tool in its hand while it works (cuberig/bluevillager.json). */
+	private static class Outfit extends RenderLayer<State, BlueVillagerModel> {
+		Outfit(RenderLayerParent<State, BlueVillagerModel> parent) {
+			super(parent);
+		}
+
+		@Override
+		public void submit(PoseStack poseStack, SubmitNodeCollector collector, int light, State state, float yRot, float xRot) {
+			if (state.isInvisible || state.outfit.isEmpty() || state.isBaby) return;
+			CubeRig rig = CubeRig.get("bluevillager");
+			int overlay = CubeRig.overlay(state.hasRedOverlay);
+			BlueVillagerModel m = getParentModel();
+			wear(poseStack, collector, rig, m.head, "head", state, light, overlay);
+			wear(poseStack, collector, rig, m.body, "body", state, light, overlay);
+			wear(poseStack, collector, rig, m.rightArm, "right_arm", state, light, overlay);
+			wear(poseStack, collector, rig, m.leftArm, "left_arm", state, light, overlay);
+			wear(poseStack, collector, rig, m.rightLeg, "right_leg", state, light, overlay);
+			wear(poseStack, collector, rig, m.leftLeg, "left_leg", state, light, overlay);
+			if (!state.tool) return;
+			poseStack.pushPose();
+			m.rightArm.translateAndRotate(poseStack);
+			// From the shoulder down to the fist (the rig's prop bone, one pixel out and nine down).
+			poseStack.translate(-1 / 16f, 9 / 16f, 0f);
+			rig.submit(poseStack, collector, rig.bone("prop"), state.outfit, true, 1 / 16f, light, overlay);
+			poseStack.popPose();
+		}
+
+		private static void wear(PoseStack poseStack, SubmitNodeCollector collector, CubeRig rig, net.minecraft.client.model.geom.ModelPart part, String bone, State state, int light, int overlay) {
+			poseStack.pushPose();
+			part.translateAndRotate(poseStack);
+			rig.submit(poseStack, collector, rig.bone(bone), state.outfit, true, 1 / 16f, light, overlay);
+			poseStack.popPose();
+		}
 	}
 
 	/**

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "lanternring:item/carriage_horse_spawn_egg"
+  }
+}

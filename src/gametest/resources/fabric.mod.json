@@ -18,9 +18,11 @@
 			"com.sparky.lanternring.test.WebSixServerTest",
 			"com.sparky.lanternring.test.LassoRopeTest",
 			"com.sparky.lanternring.test.ZombiesGameTest",
-			"com.sparky.lanternring.test.KinoGameTest"
+			"com.sparky.lanternring.test.KinoGameTest",
+			"com.sparky.lanternring.test.BlueVillageServerTest"
 		],
 		"fabric-client-gametest": [
+			"com.sparky.lanternring.test.BlueVillageShotsTest",
 			"com.sparky.lanternring.test.ChargeArmTest",
 			"com.sparky.lanternring.test.WebShooterTest",
 			"com.sparky.lanternring.test.DroppedRingTest",
