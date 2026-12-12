@@ -148,7 +148,9 @@
 			"com.sparky.lanternring.test.RedShineTest",
 			"com.sparky.lanternring.test.RedSizeTest",
 			"com.sparky.lanternring.test.MobsEggsTest",
-			"com.sparky.lanternring.test.PanelFreezeTest"
+			"com.sparky.lanternring.test.PanelFreezeTest",
+			"com.sparky.lanternring.test.DeepSeasTest",
+			"com.sparky.lanternring.test.DeepSeasWorldsTest"
 		]
 	},
 	"mixins": [

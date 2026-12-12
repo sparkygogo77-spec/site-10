@@ -1,0 +1,49 @@
+{
+	"parent": "minecraft:block/block",
+	"textures": {
+		"all": "lanternring:block/vent_rock_side",
+		"end": "lanternring:block/vent_rock_top",
+		"particle": "lanternring:block/vent_rock_side"
+	},
+	"elements": [
+		{
+			"from": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				16,
+				16,
+				16
+			],
+			"light_emission": 6,
+			"faces": {
+				"north": {
+					"texture": "#all",
+					"cullface": "north"
+				},
+				"south": {
+					"texture": "#all",
+					"cullface": "south"
+				},
+				"east": {
+					"texture": "#all",
+					"cullface": "east"
+				},
+				"west": {
+					"texture": "#all",
+					"cullface": "west"
+				},
+				"up": {
+					"texture": "#end",
+					"cullface": "up"
+				},
+				"down": {
+					"texture": "#all",
+					"cullface": "down"
+				}
+			}
+		}
+	]
+}
