@@ -1,0 +1,443 @@
+package com.sparky.lanternring.client.wound;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import com.sparky.lanternring.client.mixin.ModelPartAccessor;
+import com.sparky.lanternring.wound.BodyMap;
+import com.sparky.lanternring.wound.WoundPose;
+import com.sparky.lanternring.wound.Wounds;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
+import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.Model;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.entity.state.SheepRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+/**
+ * 🩸 BULLETWOUND: wounds on the game's own models (zombies, players, villagers, animals, everything a LivingEntityRenderer
+ * draws). Its parts bend the way {@link WoundPose} bends J's zombies; a part that lost something is hidden and drawn cut
+ * ({@link WoundDraw}) with whatever picture was bound, so clothes and armour are cut with the body under them; {@link Layer}
+ * adds the raw places and the holes. A body with no wounds carries nothing and costs nothing.
+ */
+public final class WoundedModel {
+	/** What a hurt body takes with it to where it is drawn. */
+	private record Body(Wounds w, int id, float age, boolean four, boolean down) {
+	}
+
+	private static final RenderStateDataKey<Body> BODY = RenderStateDataKey.create(() -> "lanternring wounds");
+	private static final RenderStateDataKey<Matrix4f> FEET = RenderStateDataKey.create(() -> "lanternring wounded feet");
+	/** A villager's folded arms: one part for both. */
+	private static final int FOLDED = 20;
+
+	private WoundedModel() {
+	}
+
+	/* ---------------- what goes along ---------------- */
+
+	public static void extract(LivingEntity e, LivingEntityRenderState state, float partial) {
+		FabricRenderState s = (FabricRenderState) state;
+		Wounds w = Wounds.of(e);
+		if (w.none() && !Flinch.any(e.getId())) {
+			if (s.getData(BODY) != null) s.setData(BODY, null);
+			return;
+		}
+		boolean person = BodyMap.shape(e) == BodyMap.Shape.PERSON && (e.getPose() == Pose.STANDING || e.getPose() == Pose.CROUCHING || e.getPose() == Pose.DYING);
+		s.setData(BODY, new Body(w, e.getId(), e.tickCount + partial, BodyMap.shape(e) == BodyMap.Shape.FOUR_LEGS, person && w.drags()));
+	}
+
+	private static Body body(Object state) {
+		return state instanceof LivingEntityRenderState && state instanceof FabricRenderState f ? f.getData(BODY) : null;
+	}
+
+	/** Where its feet are, before it is turned: the holes' places are measured from there. */
+	public static void feet(LivingEntityRenderState state, PoseStack stack) {
+		Body b = body(state);
+		if (b != null && !b.w.holes.isEmpty()) ((FabricRenderState) state).setData(FEET, new Matrix4f(stack.last().pose()));
+	}
+
+	/** One whose knee is gone lies face down, as {@link BodyMap#lieDown} has it for the bullets. */
+	public static void lieDown(LivingEntityRenderState state, PoseStack stack) {
+		Body b = body(state);
+		if (b == null || !b.down) return;
+		// Dying, the game tips it on its side: this one is on the ground already.
+		if (state.deathTime > 0) stack.rotateDegrees(Axis.ZP, -90 * Math.min(1, Mth.sqrt(Math.max(0, (state.deathTime - 1) / 20f * 1.6f))));
+		stack.mulPose(BodyMap.lieDown(new Matrix4f()));
+	}
+
+	/* ---------------- a model's parts ---------------- */
+
+	/** One part that has boxes, the way down to it from the root, and which limb it is (-1: just a part). */
+	private record Node(ModelPart part, ModelPart[] path, String name, int limb) {
+		Matrix4f place() {
+			PoseStack s = new PoseStack();
+			for (ModelPart p : path) p.translateAndRotate(s);
+			return new Matrix4f(s.last().pose());
+		}
+	}
+
+	private static final class Frame {
+		final List<Node> nodes = new ArrayList<>();
+		final Map<String, ModelPart> byName = new HashMap<>();
+		float hip = 12;
+	}
+
+	private static final Map<ModelPart, Frame> FRAMES = new WeakHashMap<>();
+
+	static int limb(String name) {
+		return switch (name) {
+			case "head" -> BodyMap.HEAD;
+			case "body" -> BodyMap.BODY;
+			case "left_arm", "left_front_leg" -> BodyMap.ARM_L;
+			case "right_arm", "right_front_leg" -> BodyMap.ARM_R;
+			case "left_leg", "left_hind_leg" -> BodyMap.LEG_L;
+			case "right_leg", "right_hind_leg" -> BodyMap.LEG_R;
+			case "arms" -> FOLDED;
+			default -> -1;
+		};
+	}
+
+	private static Frame frame(Model<?> model) {
+		return FRAMES.computeIfAbsent(model.root(), root -> {
+			Frame f = new Frame();
+			walk(f, root, "root", List.of(), false);
+			ModelPart leg = f.byName.getOrDefault("left_leg", f.byName.get("left_hind_leg"));
+			if (leg != null) f.hip = leg.getInitialPose().y();
+			return f;
+		});
+	}
+
+	private static void walk(Frame f, ModelPart p, String name, List<ModelPart> above, boolean inLimb) {
+		List<ModelPart> path = new ArrayList<>(above);
+		path.add(p);
+		int limb = limb(name);
+		f.byName.putIfAbsent(name, p);
+		// What hangs on a limb (a hat, a sleeve) is part of that limb's skin.
+		boolean own = !((ModelPartAccessor) (Object) p).lanternring$cubes().isEmpty() && (limb >= 0 || !inLimb);
+		if (own) f.nodes.add(new Node(p, path.toArray(ModelPart[]::new), name, limb));
+		boolean in = inLimb || own && limb >= 0;
+		((ModelPartAccessor) (Object) p).lanternring$children().forEach((n, c) -> walk(f, c, n, path, in));
+	}
+
+	private record Key(ModelPart part, int shown, boolean brim) {
+	}
+
+	/** Which of the things hanging on a limb are shown, as bits. */
+	private static int shown(ModelPart p) {
+		int bits = 1;
+		for (ModelPart c : ((ModelPartAccessor) (Object) p).lanternring$children().values()) bits = bits * 3 + (c.visible ? 1 + shown(c) % 2 : 0);
+		return bits;
+	}
+
+	private static WoundDraw.Shape shape(Node n, boolean brim) {
+		return WoundDraw.shape(new Key(n.part, shown(n.part), brim), () -> Cut.of(n.part, brim));
+	}
+
+	private static boolean changed(Node n, Wounds w) {
+		return n.limb >= 0 && n.limb != FOLDED && WoundDraw.changed(n.limb, w);
+	}
+
+	/* ---------------- how it moves ---------------- */
+
+	/** Turns a part about a point and with it. */
+	private static void turn(ModelPart p, Quaternionf by, float hip, float drop) {
+		Vector3f at = new Vector3f(p.x, p.y - hip, p.z);
+		by.transform(at);
+		p.x = at.x;
+		p.y = at.y + hip + drop;
+		p.z = at.z;
+		Vector3f e = new Quaternionf(by).mul(new Quaternionf().rotationZYX(p.zRot, p.yRot, p.xRot)).getEulerAnglesZYX(new Vector3f());
+		p.xRot = e.x;
+		p.yRot = e.y;
+		p.zRot = e.z;
+	}
+
+	private static void toward(ModelPart p, float x, float y, float z, float f) {
+		p.xRot = Mth.lerp(f, p.xRot, x);
+		p.yRot = Mth.lerp(f, p.yRot, y);
+		p.zRot = Mth.lerp(f, p.zRot, z);
+	}
+
+	/**
+	 * Bends the parts after {@code setupAnim}. The game's models hang upside down (y down, the body's own left on +x), so a turn
+	 * about z keeps the sign it has in {@link WoundPose} and turns about x and y flip.
+	 */
+	private static void bend(Frame f, LivingEntityRenderState s, Body b) {
+		Wounds w = b.w;
+		ModelPart head = f.byName.get("head"), body = f.byName.get("body"), armL = f.byName.get("left_arm"), armR = f.byName.get("right_arm"), arms = f.byName.get("arms");
+		ModelPart legL = f.byName.getOrDefault("left_leg", f.byName.get("left_hind_leg")), legR = f.byName.getOrDefault("right_leg", f.byName.get("right_hind_leg"));
+		ModelPart foreL = f.byName.get("left_front_leg"), foreR = f.byName.get("right_front_leg");
+		float wave = s.walkAnimationPos * 0.6662f, stride = wave / Mth.TWO_PI, going = Math.min(1, s.walkAnimationSpeed * 1.6f);
+		float[] jb = Flinch.of(b.id, BodyMap.BODY, b.age), jh = Flinch.of(b.id, BodyMap.HEAD, b.age);
+		if (b.down) {
+			// It goes slowly, so its pulls are counted three to the step and are never half-hearted.
+			crawl(b, w, head, body, armL, armR, legL, legR, wave * 3, Math.min(1, s.walkAnimationSpeed * 8), jb, jh);
+			return;
+		}
+		WoundPose.Gait g = WoundPose.gait(w, stride, going);
+		float lean = b.four ? g.lean() * 0.45f : g.lean(), pitch = b.four ? 0 : g.pitch(), drop = g.drop() * 16;
+		if (b.four && w.drags()) drop += 2.5f;
+		Quaternionf trunk = new Quaternionf().rotationZ(lean + jb[1]).rotateX(pitch - jb[0]);
+		for (ModelPart p : new ModelPart[] {body, head, armL, armR, arms}) if (p != null) turn(p, trunk, f.hip, drop);
+		if (head != null) {
+			head.zRot += jh[1];
+			head.xRot -= jh[0];
+			if (w.neck > 0) {
+				head.zRot += 0.5f + 0.1f * Mth.sin(wave);
+				head.xRot += 0.25f;
+			} else head.zRot -= lean * 0.5f;
+		}
+		for (int k = 0; k < 2; k++) {
+			boolean left = k == 0;
+			int out = left ? 1 : -1, dent = left ? w.dentL : w.dentR, leg = left ? w.legL : w.legR;
+			boolean hangs = (left ? w.armL : w.armR) > 0 || dent > 0;
+			ModelPart arm = left ? armL : armR, shin = left ? legL : legR, fore = left ? foreL : foreR;
+			float[] ja = Flinch.of(b.id, left ? BodyMap.ARM_L : BodyMap.ARM_R, b.age), jl = Flinch.of(b.id, left ? BodyMap.LEG_L : BodyMap.LEG_R, b.age);
+			if (arm != null) {
+				if (hangs) {
+					// It hangs straight down whatever the trunk does, lower at the shoulder, with a small late swing.
+					float swing = Mth.sin(wave - 1.1f) * 0.07f * going;
+					toward(arm, -swing - 0.06f, 0, lean * 0.2f - out * 0.05f, 0.92f);
+					arm.y += 1.1f + 1.1f * dent;
+					arm.x -= out * 0.6f * dent;
+				}
+				arm.zRot += ja[1];
+				arm.xRot -= ja[0];
+			}
+			if (shin != null) {
+				if (leg > 0) drag(shin, left, wave, going, leg == 2 && b.four);
+				shin.zRot += jl[1];
+				shin.xRot -= jl[0];
+			}
+			if (fore != null) {
+				if (hangs) drag(fore, left, wave, going, false);
+				fore.zRot += ja[1];
+				fore.xRot -= ja[0];
+			}
+		}
+		if (arms != null && (w.armL > 0 || w.armR > 0 || w.dentL + w.dentR > 0)) {
+			// Folded arms: the hurt side lets go and sinks.
+			arms.zRot += w.armL > 0 && w.armR > 0 ? 0 : w.armL > 0 || w.dentL > 0 ? 0.2f : -0.2f;
+			arms.xRot *= 0.55f;
+			arms.y += 1.4f;
+		}
+	}
+
+	/** Stiff, a step behind, the foot turned out and scraping. */
+	private static void drag(ModelPart leg, boolean left, float wave, float going, boolean gone) {
+		float lift = Math.max(0, Mth.sin(wave + (left ? Mth.PI : 0)));
+		toward(leg, gone ? 1.1f : 0.3f + 0.12f * lift * going, left ? -0.4f : 0.4f, left ? -0.07f : 0.07f, 0.74f);
+		leg.y -= 0.3f;
+	}
+
+	/** On its front, pulling itself along with the arms that still work, its legs trailing and its head up. */
+	private static void crawl(Body b, Wounds w, ModelPart head, ModelPart body, ModelPart armL, ModelPart armR, ModelPart legL, ModelPart legR, float wave, float going, float[] jb, float[] jh) {
+		float sway = 0.09f * Mth.sin(wave) * (0.25f + going) + jb[1];
+		Quaternionf trunk = new Quaternionf().rotationZ(sway).rotateX(-0.06f - jb[0]);
+		for (ModelPart p : new ModelPart[] {body, head, armL, armR}) if (p != null) turn(p, trunk, 12, 0);
+		if (head != null) {
+			head.xRot = Math.min(head.xRot, 0) * 0.3f - 0.85f - jh[0];
+			head.yRot *= 0.6f;
+			head.zRot = -sway * 0.6f + jh[1] + (w.neck > 0 ? 0.5f : 0);
+		}
+		for (int k = 0; k < 2; k++) {
+			boolean left = k == 0;
+			int out = left ? -1 : 1;
+			ModelPart arm = left ? armL : armR, leg = left ? legL : legR;
+			float c = wave + (left ? 0 : Mth.PI) + b.age * 0.02f;
+			if (arm != null) {
+				// With both hurt they are still all it has to drag itself with: shorter, weaker pulls.
+				boolean both = w.armL > 0 && w.armR > 0;
+				if (both) toward(arm, 0.04f + 0.16f * Math.max(0, Mth.cos(c)) * going, 0, out * (2.15f + 0.3f * Mth.sin(c)), 1);
+				else if ((left ? w.armL : w.armR) > 0) toward(arm, 0.1f, 0, out * 0.16f, 0.95f);
+				else toward(arm, 0.04f + 0.3f * Math.max(0, Mth.cos(c)) * going, 0, out * (2.5f + 0.5f * Mth.sin(c)), 1);
+			}
+			if (leg != null) {
+				boolean bad = (left ? w.legL : w.legR) > 0;
+				toward(leg, bad ? 0.03f : 0.08f + 0.06f * Mth.sin(c), 0, out * (bad ? 0.14f : 0.06f + 0.06f * Mth.sin(c)), 1);
+			}
+		}
+	}
+
+	/** Bends this model for this state right after the game posed it; true when it has wounds (or a jerk) to show. */
+	private static boolean pose(Model<?> model, Object state) {
+		Body b = body(state);
+		if (b == null) return false;
+		bend(frame(model), (LivingEntityRenderState) state, b);
+		return true;
+	}
+
+	/** Before the layers are handed in: what it holds and wears goes with its bent arms. */
+	public static void poseForLayers(LivingEntityRenderState state, EntityModel<?> model) {
+		pose(model, state);
+	}
+
+	/** One limb of a body as it looks: its picture and its shape (for the pieces that fly off). */
+	record Look(Identifier picture, WoundDraw.Shape shape) {
+	}
+
+	@SuppressWarnings({"unchecked", "rawtypes"})
+	static Look look(LivingEntity e, int limb) {
+		if (!(Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(e) instanceof LivingEntityRenderer r)) return null;
+		LivingEntityRenderState state = (LivingEntityRenderState) r.createRenderState(e, 1f);
+		for (Node n : frame(r.getModel()).nodes) if (n.limb == limb) {
+			WoundDraw.Shape s = shape(n, true);
+			return s == null ? null : new Look(r.getTextureLocation(state), s);
+		}
+		return null;
+	}
+
+	/* ---------------- drawing it ---------------- */
+
+	private static final List<Node> HIDDEN = new ArrayList<>();
+	private static Body now;
+
+	/** As a model is about to be drawn: bent, and its cut parts hidden. False when there is nothing to do. */
+	public static boolean begin(Model<?> model, Object state) {
+		if (!pose(model, state)) return false;
+		now = body(state);
+		HIDDEN.clear();
+		if (now.w.none()) return true;
+		for (Node n : frame(model).nodes) if (n.part.visible && changed(n, now.w) && shape(n, true) != null) {
+			n.part.visible = false;
+			HIDDEN.add(n);
+		}
+		return true;
+	}
+
+	/** After it: the hidden parts as they are now, with the same picture. */
+	public static void skin(PoseStack stack, VertexConsumer vc, int light, int overlay, int tint) {
+		for (Node n : HIDDEN) {
+			n.part.visible = true;
+			WoundDraw.Shape s = shape(n, true);
+			if (s == null) continue;
+			stack.pushPose();
+			for (ModelPart p : n.path) p.translateAndRotate(stack);
+			WoundDraw.skin(s, n.limb, now.w, null, stack.last(), vc, light, overlay, tint);
+			stack.popPose();
+		}
+	}
+
+	public static void end() {
+		for (Node n : HIDDEN) n.part.visible = true;
+		HIDDEN.clear();
+		now = null;
+	}
+
+	/* ---------------- holes ---------------- */
+
+	/** Where a hole sits: the part of the model its round met, and the line in that part's own space. */
+	private record Met(int node, Vector3f o, Vector3f d, float off) {
+	}
+
+	private static final Map<Long, Met> MET = new LinkedHashMap<>(256, 0.75f, true) {
+		@Override
+		protected boolean removeEldestEntry(Map.Entry<Long, Met> e) {
+			return size() > 2000;
+		}
+	};
+
+	/** Another world: its holes have other numbers. */
+	static void clear() {
+		MET.clear();
+	}
+
+	private static Met meet(Frame f, Wounds w, Wounds.Hole h, Matrix4f toModel) {
+		Vector3f a = toModel.transformPosition(new Vector3f(h.x(), h.y(), h.z())), d = toModel.transformDirection(new Vector3f(h.dx(), h.dy(), h.dz())).normalize();
+		Met best = null;
+		float near = Float.MAX_VALUE;
+		// On the line; failing that (a leg that has swung on since) the part that was nearest to it.
+		for (int pass = 0; pass < 2 && best == null; pass++) for (int i = 0; i < f.nodes.size(); i++) {
+			Node n = f.nodes.get(i);
+			if (!n.part.visible) continue;
+			WoundDraw.Shape s = shape(n, false);
+			if (s == null) continue;
+			Matrix4f back = n.place().invert();
+			Vector3f o = back.transformPosition(new Vector3f(a)), v = back.transformDirection(new Vector3f(d)).normalize();
+			float far = 0;
+			if (pass == 1) {
+				float[] b = s.skin.box();
+				Vector3f to = new Vector3f((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2).sub(o);
+				far = to.length() + new Vector3f(to).cross(v).length() * 3;
+				v = to.normalize();
+			}
+			Cut.Spot spot = Cut.meet(s.skin, o, v);
+			if (spot == null || pass == 0 && spot.t() >= near || pass == 1 && far >= near) continue;
+			near = pass == 0 ? spot.t() : far;
+			best = new Met(i, o, v, pass * 10 + Math.abs(spot.t()));
+		}
+		return best == null ? new Met(-1, a, d, 99) : best;
+	}
+
+	/** The raw places and the holes, over everything a LivingEntityRenderer draws. */
+	public static final class Layer<S extends LivingEntityRenderState, M extends EntityModel<? super S>> extends RenderLayer<S, M> {
+		public Layer(RenderLayerParent<S, M> parent) {
+			super(parent);
+		}
+
+		@Override
+		public void submit(PoseStack stack, SubmitNodeCollector collector, int light, S state, float yRot, float xRot) {
+			Body b = body(state);
+			if (b == null || b.w.none() || state.isInvisible) return;
+			Wounds w = b.w;
+			M model = getParentModel();
+			Matrix4f feet = ((FabricRenderState) state).getData(FEET);
+			Matrix4f toModel = feet == null ? null : new Matrix4f(stack.last().pose()).invert().mul(feet).rotateY((180 - state.bodyRot) * Mth.DEG_TO_RAD);
+			boolean wool = state instanceof SheepRenderState sheep && !sheep.isSheared, hair = state instanceof AvatarRenderState a && a.showHat;
+			collector.submitCustomGeometry(stack, RenderTypes.entityCutout(WoundTex.ID), (pose, vc) -> {
+				model.setupAnim(state);
+				Frame f = frame(model);
+				bend(f, state, b);
+				for (Node n : f.nodes) if (n.part.visible && changed(n, w)) {
+					WoundDraw.Shape s = shape(n, true);
+					if (s != null) WoundDraw.raw(s, n.limb, w, n.place(), pose, vc, light, 0xFFFFFFFF);
+				}
+				if (toModel == null) return;
+				for (Wounds.Hole h : w.holes) {
+					if (h.node() >= 0) continue;
+					Met m = MET.get((long) b.id << 32 | h.id());
+					if (m == null) {
+						// Found on the body as the round met it: without this hit's jerk and lean, its arms up or down, whichever fits.
+						model.setupAnim(state);
+						m = b.down ? null : meet(f, w, h, toModel);
+						model.setupAnim(state);
+						bend(f, state, new Body(w, -1, b.age, b.four, b.down));
+						Met bent = meet(f, w, h, toModel);
+						if (m == null || bent.off < m.off) m = bent;
+						MET.put((long) b.id << 32 | h.id(), m);
+						model.setupAnim(state);
+						bend(f, state, b);
+					}
+					if (m.node < 0 || m.node >= f.nodes.size()) continue;
+					Node n = f.nodes.get(m.node);
+					WoundDraw.Shape s = shape(n, false);
+					if (s == null) continue;
+					// Over a sheep's wool, over a player's hair.
+					float lift = wool ? n.limb == BodyMap.BODY ? 1.76f / 16 : 0.62f / 16 : hair && n.limb == BodyMap.HEAD ? 0.5f / 16 : 0;
+					WoundDraw.hole(s, n.limb == FOLDED ? -1 : n.limb, w, h, m.o, m.d, lift, n.place(), pose, vc, light);
+				}
+			});
+		}
+	}
+}

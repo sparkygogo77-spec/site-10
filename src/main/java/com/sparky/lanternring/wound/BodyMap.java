@@ -124,7 +124,7 @@ public final class BodyMap {
 			float hs = Math.min(wd * 0.34f, h * 0.24f);
 			float headTurn = -Mth.wrapDegrees(e.getYHeadRot() - e.yBodyRot) * Mth.DEG_TO_RAD;
 			add(out, HEAD, -1, new float[] {-hs, -hs, -hs * 1.3f, hs, hs, hs}, new Matrix4f(base).translate(0, Math.min(e.getEyeHeight(), h - hs * 0.9f), -wd * 0.72f).rotateY(headTurn * 0.6f));
-			add(out, BODY, -1, new float[] {-wd * 0.36f, h * 0.38f, -wd * 0.62f, wd * 0.36f, h * 0.9f, wd * 0.72f}, base);
+			add(out, BODY, -1, new float[] {-wd * 0.36f, h * 0.38f, -wd * 0.62f, wd * 0.36f, h * 0.99f, wd * 0.72f}, base);
 			for (int k = 0; k < 4; k++) {
 				float x = (k % 2 == 0 ? -1 : 1) * wd * 0.22f, z = k < 2 ? -wd * 0.42f : wd * 0.5f;
 				add(out, new int[] {ARM_L, ARM_R, HIND_L, HIND_R}[k], -1, new float[] {x - wd * 0.12f, 0, z - wd * 0.12f, x + wd * 0.12f, h * 0.4f, z + wd * 0.12f}, base);
@@ -185,11 +185,16 @@ public final class BodyMap {
 
 	/** Everything of this body the line from {@code from} to {@code to} goes through, nearest first. */
 	public static List<Hit> trace(LivingEntity e, Vec3 from, Vec3 to) {
+		return trace(e, volumes(e), from, to);
+	}
+
+	/** The same with the boxes already worked out ({@link #volumes}), for many lines through one body. */
+	public static List<Hit> trace(LivingEntity e, List<Vol> boxes, Vec3 from, Vec3 to) {
 		Vec3 feet = e.position();
 		Vector3f a = from.subtract(feet).toVector3f(), b = to.subtract(feet).toVector3f();
 		Wounds w = Wounds.of(e);
 		List<Hit> out = new ArrayList<>();
-		for (Vol v : volumes(e)) {
+		for (Vol v : boxes) {
 			Vector3f la = v.from.transformPosition(new Vector3f(a)), lb = v.from.transformPosition(new Vector3f(b)), d = new Vector3f(lb).sub(la);
 			float t0 = 0, t1 = 1;
 			int face = -1;

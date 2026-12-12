@@ -54,9 +54,11 @@ public final class WoundPose {
 			case "arm_left", "arm_right" -> {
 				int dent = left ? w.dentL : w.dentR;
 				if ((left ? w.armL : w.armR) == 0 && dent == 0) return;
+				// Down with both of them hurt, they are still all it has to drag itself with.
+				if (crawling && (w.armL > 0 || w.dentL > 0) && (w.armR > 0 || w.dentR > 0)) return;
 				// It hangs: straight down whatever the trunk does, lower at the shoulder, with a small late swing.
 				float swing = (float) Math.sin(stride * Math.PI * 2 - 1.1f) * 0.07f * going;
-				Quaternionf hang = Q.get()[1].rotationZ(-g.lean * 0.8f + (left ? -0.05f : 0.05f)).rotateX(swing + (crawling ? -1.2f : 0.06f));
+				Quaternionf hang = Q.get()[1].rotationZ(-g.lean * 0.8f + (left ? -0.05f : 0.05f)).rotateX(swing + (crawling ? -0.12f : 0.06f));
 				q.slerp(hang, 0.9f);
 				trs[1] -= 0.05f + 0.045f * dent;
 				trs[0] += (left ? 1 : -1) * 0.03f * dent;

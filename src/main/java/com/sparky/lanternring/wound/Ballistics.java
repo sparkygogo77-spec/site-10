@@ -68,6 +68,7 @@ public final class Ballistics {
 
 	public static void register() {
 		Wounds.init();
+		WoundSounds.register();
 		WoundNet.register();
 		ServerLifecycleEvents.SERVER_STARTING.register(s -> {
 			HitSettings.SERVER.load();

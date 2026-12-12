@@ -26,7 +26,11 @@
 		"BlockDisplayRendererMixin",
 		"BlockDisplayRenderStateMixin",
 		"AbstractContainerScreenAccessor",
-		"CreativeSlotWrapperMixin"
+		"CreativeSlotWrapperMixin",
+		"ModelPartAccessor",
+		"SpecialModelRenderersAccessor",
+		"ModelFeatureRendererMixin",
+		"WoundedRendererMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

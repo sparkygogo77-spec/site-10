@@ -79,6 +79,7 @@ public class LanternRingClient implements ClientModInitializer {
 		// J's in-game tools (MCPANEL2): the toggle, screenshot, freeze and Lab keys live in PanelHost.
 		PanelHost.register(CATEGORY);
 		AnimMapClient.register();
+		com.sparky.lanternring.client.wound.HitClient.register(CATEGORY);
 
 		// White Constructs pack: flowing textures that run seamlessly across neighbouring blocks.
 		FlowConstructModel.register();
@@ -191,6 +192,8 @@ public class LanternRingClient implements ClientModInitializer {
 		DelugeGlare.register();
 		BuildInput.register();
 		OmegaFx.register();
+		// 🩸 BULLETWOUND: shots, wounds, holes and what flies off.
+		com.sparky.lanternring.client.wound.WoundClient.register();
 
 		ClientHooks.batteryAmbient = LabFx::batteryAmbient;
 		ClientHooks.constructAmbient = LabFx::constructAmbient;
@@ -252,6 +255,7 @@ public class LanternRingClient implements ClientModInitializer {
 			}
 			helper.register(new SoulSightLayer<>(raw(renderer)));
 			helper.register(new HitFx.Layer<>(raw(renderer)));
+			helper.register(new com.sparky.lanternring.client.wound.WoundedModel.Layer<>(raw(renderer)));
 		});
 
 		LevelRenderEvents.COLLECT_SUBMITS.register(HelixBeams::render);

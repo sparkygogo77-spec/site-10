@@ -34,6 +34,7 @@ public abstract class MinecraftMixin {
 		Minecraft mc = (Minecraft) (Object) this;
 		if (AnvilInput.ownsLeftClick(mc) || DelugeRecallInput.ownsLeftClick(mc) || LanternChargeInput.ownsLeftClick(mc) || LassoFx.picking(mc)
 				|| com.sparky.lanternring.client.CombatInput.ownsLeftClick(mc)
+				|| com.sparky.lanternring.client.zombies.GunInput.ownsLeftClick(mc)
 				|| com.sparky.lanternring.client.WebShooterClient.ownsLeftClick(mc)) cir.setReturnValue(false);
 	}
 
@@ -48,6 +49,7 @@ public abstract class MinecraftMixin {
 		Minecraft mc = (Minecraft) (Object) this;
 		if (AnvilInput.ownsLeftClick(mc) || DelugeRecallInput.ownsLeftClick(mc) || LanternChargeInput.ownsLeftClick(mc) || LassoFx.picking(mc)
 				|| com.sparky.lanternring.client.CombatInput.ownsLeftClick(mc)
+				|| com.sparky.lanternring.client.zombies.GunInput.ownsLeftClick(mc)
 				|| com.sparky.lanternring.client.WebShooterClient.ownsLeftClick(mc)) {
 			if (mc.gameMode != null && mc.gameMode.isDestroying()) mc.gameMode.stopDestroyBlock();
 			ci.cancel();

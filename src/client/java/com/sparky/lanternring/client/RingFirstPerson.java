@@ -413,7 +413,7 @@ public final class RingFirstPerson {
 	 * Points the arm from {@code elbowAt} to {@code fistAt} with the back of the hand toward
 	 * {@code backDir}, leaving the pose at the arm's pivot like {@link #placeArm}.
 	 */
-	static void aimArm(PoseStack poseStack, ModelPart armPart, boolean right, boolean slim, float swing, float equip,
+	public static void aimArm(PoseStack poseStack, ModelPart armPart, boolean right, boolean slim, float swing, float equip,
 			Vector3f fistAt, Vector3f elbowAt, Vector3f backDir) {
 		aimArm(poseStack, armPart, right, slim, swing, equip, fistAt, elbowAt, backDir, 1f);
 	}

@@ -1,0 +1,10 @@
+{
+	"model": {
+		"type": "minecraft:special",
+		"base": "lanternring:item/deagle",
+		"model": {
+			"type": "lanternring:gun",
+			"gun": "deagle"
+		}
+	}
+}

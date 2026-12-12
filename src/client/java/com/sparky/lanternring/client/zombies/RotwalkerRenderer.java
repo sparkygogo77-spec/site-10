@@ -1,42 +1,37 @@
 package com.sparky.lanternring.client.zombies;
 
-import com.sparky.lanternring.LanternRing;
-import com.sparky.lanternring.client.BbRig;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import com.sparky.lanternring.client.wound.RigWounds;
+import com.sparky.lanternring.wound.Rig;
+import com.sparky.lanternring.wound.Wounds;
 import com.sparky.lanternring.zombies.Rotwalker;
+import com.sparky.lanternring.zombies.RotwalkerMoves;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.entity.MobRenderer;
-import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
-import net.minecraft.resources.Identifier;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.Mth;
 
 /**
- * 🧟 ZOMBIEMOD: draws the Rotwalker, the rigged Blockbench cubes of {@code bbmodel/rotwalker.bbmodel} with its pixel
- * texture, posed by {@link RotwalkerModel} for its tier, its state and its last move.
+ * 🧟 The Rotwalker drawn as J's zombie models (zm_cinder and its three mixes) with their own clips, each move faded into the
+ * next ({@link RotwalkerMoves}, the same on the server), and 🩸 its wounds on it ({@link RigWounds}).
  */
-public class RotwalkerRenderer extends MobRenderer<Rotwalker, RotwalkerRenderer.State, RotwalkerModel> {
-	private static final Identifier TEXTURE = LanternRing.id("textures/entity/bb/rotwalker.png");
-	private static BbRig.Layers layers;
-
-	public static class State extends LivingEntityRenderState {
-		public int tier = 2, state, variant;
-		/** 0 still under the ground, 1 fully out. */
-		public float risen = 1;
-		/** Ticks since its last swipe or torn board (big when long ago). */
-		public float sinceAction = 99;
-		public int idSeed;
-	}
-
-	private static BbRig.Layers layers() {
-		if (layers == null) layers = BbRig.load("rotwalker");
-		return layers;
+public class RotwalkerRenderer extends EntityRenderer<Rotwalker, RotwalkerRenderer.State> {
+	public static class State extends EntityRenderState {
+		public TexModel model;
+		public Rig.Play play;
+		public Rig.Mod mod;
+		public Wounds wounds = Wounds.NONE;
+		public float bodyRot, scale = 1;
+		public boolean hurt;
 	}
 
 	public RotwalkerRenderer(EntityRendererProvider.Context context) {
-		super(context, new RotwalkerModel(layers().solid().bakeRoot()), 0.45f);
-	}
-
-	@Override
-	public Identifier getTextureLocation(State state) {
-		return TEXTURE;
+		super(context);
+		shadowRadius = 0.45f;
 	}
 
 	@Override
@@ -45,19 +40,28 @@ public class RotwalkerRenderer extends MobRenderer<Rotwalker, RotwalkerRenderer.
 	}
 
 	@Override
-	public void extractRenderState(Rotwalker z, State s, float partialTicks) {
-		super.extractRenderState(z, s, partialTicks);
-		s.tier = z.tierIndex();
-		s.state = z.state();
-		s.variant = z.variant();
-		s.idSeed = z.getId();
-		float age = z.tickCount + partialTicks;
-		s.risen = s.state == Rotwalker.RISE ? Math.min(1f, age / 20f) : 1f;
-		// Each new swipe or torn board restarts its move once.
-		if (z.action() != z.seenAction) {
-			z.seenAction = z.action();
-			z.actionAt = z.tickCount;
+	public void extractRenderState(Rotwalker z, State s, float partial) {
+		super.extractRenderState(z, s, partial);
+		s.model = TexModel.get(RotwalkerMoves.LOOKS[Math.floorMod(z.look(), RotwalkerMoves.LOOKS.length)]);
+		s.play = z.moves().play(z, partial);
+		s.wounds = Wounds.of(z);
+		s.mod = RigWounds.flinching(z.getId(), z.tickCount + partial, s.model.rig, z.moves().mod(z, partial));
+		s.bodyRot = Mth.rotLerp(partial, z.yBodyRotO, z.yBodyRot);
+		s.scale = z.getScale();
+		s.hurt = z.hurtTime > 0 && z.deathTime == 0;
+	}
+
+	@Override
+	public void submit(State s, PoseStack stack, SubmitNodeCollector collector, CameraRenderState camera) {
+		if (s.model != null && !s.isInvisible) {
+			stack.pushPose();
+			stack.rotateDegrees(Axis.YP, 180 - s.bodyRot);
+			stack.scale(s.scale, s.scale, s.scale);
+			int overlay = OverlayTexture.pack(OverlayTexture.u(0), OverlayTexture.v(s.hurt));
+			s.model.submit(stack, collector, s.play, s.mod, RigWounds.skin(s.model, s.wounds), s.lightCoords, overlay, 0xFFFFFFFF);
+			RigWounds.submit(stack, collector, s.model, s.play, s.mod, s.wounds, s.lightCoords);
+			stack.popPose();
 		}
-		s.sinceAction = z.actionAt < 0 ? 99 : age - z.actionAt;
+		super.submit(s, stack, collector, camera);
 	}
 }

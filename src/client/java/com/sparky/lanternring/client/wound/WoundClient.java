@@ -1,0 +1,68 @@
+package com.sparky.lanternring.client.wound;
+
+import com.sparky.lanternring.client.zombies.GunInput;
+import com.sparky.lanternring.wound.BodyPart;
+import com.sparky.lanternring.wound.WoundNet;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.entity.LivingEntity;
+
+/** 🩸 BULLETWOUND: ties the drawing half together: what the server says about shots and hits, a step each tick, a drawing each frame. */
+public final class WoundClient {
+	private static ClientLevel level;
+
+	private WoundClient() {
+	}
+
+	public static void register() {
+		GunItemRenderer.register();
+		ClientPlayNetworking.registerGlobalReceiver(WoundNet.Shot.TYPE, (p, ctx) -> ShotFx.shot(p));
+		ClientPlayNetworking.registerGlobalReceiver(WoundNet.Stop.TYPE, (p, ctx) -> ShotFx.stop(p));
+		ClientPlayNetworking.registerGlobalReceiver(WoundNet.Hole.TYPE, (p, ctx) -> {
+			if (ctx.client().level != null) Holes.add(p, ctx.client().level);
+		});
+		ClientPlayNetworking.registerGlobalReceiver(WoundNet.BodyHit.TYPE, (p, ctx) -> {
+			ClientLevel in = ctx.client().level;
+			if (in == null) return;
+			Drops.hit(p, in);
+			if (!(in.getEntity(p.entity()) instanceof LivingEntity e)) return;
+			Flinch.add(e, BodyPart.ALL[Math.floorMod(p.part(), BodyPart.ALL.length)], p.dir(), p.power());
+			Gibs.hit(p, e);
+		});
+		ClientTickEvents.START_CLIENT_TICK.register(GunInput::startTick);
+		ClientTickEvents.END_CLIENT_TICK.register(WoundClient::tick);
+		LevelRenderEvents.COLLECT_SUBMITS.register(Holes::render);
+		LevelRenderEvents.COLLECT_SUBMITS.register(Drops::render);
+		LevelRenderEvents.COLLECT_SUBMITS.register(Gibs::render);
+		LevelRenderEvents.COLLECT_SUBMITS.register(ShotFx::render);
+	}
+
+	/** Clears away what lies and flies (a new world; a test between two pictures). */
+	public static void sweep() {
+		Gibs.clear();
+		Holes.clear();
+		Drops.clear();
+		ShotFx.clear();
+	}
+
+	private static void tick(Minecraft mc) {
+		if (mc.level != level) {
+			// Another world: nothing of the last one stays.
+			level = mc.level;
+			sweep();
+			Flinch.clear();
+			GunKick.clear();
+			WoundedModel.clear();
+			WoundDraw.clear();
+		}
+		if (mc.level == null || mc.player == null || mc.isPaused()) return;
+		Flinch.tick(mc.level);
+		Gibs.tick(mc.level);
+		Holes.tick(mc.level);
+		Drops.tick(mc);
+		ShotFx.tick(mc);
+	}
+}

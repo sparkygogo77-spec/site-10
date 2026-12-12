@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.sparky.lanternring.LanternRing;
+import com.sparky.lanternring.wound.Rig;
 import com.sparky.lanternring.zombies.GunSpec;
 import com.sparky.lanternring.zombies.Guns;
 import com.sparky.lanternring.zombies.kino.KinoGame;
@@ -94,14 +95,14 @@ public class KinoPropRenderer extends EntityRenderer<KinoProp, KinoPropRenderer.
 	}
 
 	private static void machine(String id, State s, PoseStack pose, SubmitNodeCollector out) {
-		TexModel.get(id).submit(pose, out, s.lit ? TexModel.Play.of("on", s.age / 20f, true) : null, glowing(s.lightCoords, s.lit ? 12 : 4), OverlayTexture.NO_OVERLAY, WHITE, s.lit);
+		TexModel.get(id).submit(pose, out, s.lit ? Rig.Play.of("on", s.age / 20f, true) : null, glowing(s.lightCoords, s.lit ? 12 : 4), OverlayTexture.NO_OVERLAY, WHITE, s.lit);
 	}
 
 	private static void turret(State s, PoseStack pose, SubmitNodeCollector out) {
 		TexModel.get("kino_turret").submit(pose, out, null, s.lightCoords, OverlayTexture.NO_OVERLAY, WHITE, s.lit);
 		pose.translate(0, 11 / 16f, 0);
 		pose.rotateDegrees(Axis.YP, -s.turn);
-		TexModel.get("kino_turret_gun").submit(pose, out, s.state == KinoProp.FIRING ? TexModel.Play.of("fire", s.age / 20f, true) : null, s.lightCoords, OverlayTexture.NO_OVERLAY, WHITE, s.lit);
+		TexModel.get("kino_turret_gun").submit(pose, out, s.state == KinoProp.FIRING ? Rig.Play.of("fire", s.age / 20f, true) : null, s.lightCoords, OverlayTexture.NO_OVERLAY, WHITE, s.lit);
 	}
 
 	private static void wallGun(State s, PoseStack pose, SubmitNodeCollector out) {
@@ -134,7 +135,7 @@ public class KinoPropRenderer extends EntityRenderer<KinoProp, KinoPropRenderer.
 	private static void box(State s, PoseStack pose, SubmitNodeCollector out) {
 		if (s.state == KinoProp.AWAY) return;
 		float t = s.t, open = 0, up = 0, spin = 0;
-		TexModel.Play play = null;
+		Rig.Play play = null;
 		switch (s.state) {
 			case KinoProp.SHUT -> {
 				if (s.from == KinoProp.AWAY && t < 24) {
@@ -145,15 +146,15 @@ public class KinoPropRenderer extends EntityRenderer<KinoProp, KinoPropRenderer.
 			}
 			case KinoProp.ROLL, KinoProp.OFFER -> {
 				float a = s.state == KinoProp.ROLL ? t / 20 : 9;
-				play = TexModel.Play.of("open", a, false);
+				play = Rig.Play.of("open", a, false);
 				open = Math.min(1, a / 0.3f);
 			}
 			case KinoProp.SHUTTING -> {
-				play = TexModel.Play.of("shut", t / 20, false);
+				play = Rig.Play.of("shut", t / 20, false);
 				open = Math.max(0, 1 - t / 6);
 			}
 			case KinoProp.LEAVING -> {
-				play = t < 8 ? TexModel.Play.of("shut", t / 20, false) : TexModel.Play.of("shake", (t - 8) / 20, true);
+				play = t < 8 ? Rig.Play.of("shut", t / 20, false) : Rig.Play.of("shake", (t - 8) / 20, true);
 				float k = Math.max(0, t - 24) / (KinoGame.LEAVE_TICKS - 24f);
 				up = k * k * 7;
 				spin = k * k * 900;
@@ -210,7 +211,7 @@ public class KinoPropRenderer extends EntityRenderer<KinoProp, KinoPropRenderer.
 		pose.pushPose();
 		pose.translate(0, -0.45f, 0);
 		pose.scale(1.1f, 1.1f, 1.1f);
-		TexModel.get("kino_doll").submit(pose, out, TexModel.Play.of("laugh", s.age / 20f, true), FULL, OverlayTexture.NO_OVERLAY, WHITE);
+		TexModel.get("kino_doll").submit(pose, out, Rig.Play.of("laugh", s.age / 20f, true), FULL, OverlayTexture.NO_OVERLAY, WHITE);
 		pose.popPose();
 	}
 
