@@ -94,7 +94,12 @@ public final class AimLines {
 		if (!m.shape.equals(shape)) {
 			m.shape = shape;
 			m.lines = lines.get();
-			m.was = m.now = null;
+			// Laid on the land at once, so a ring that grows every tick is never a frame without its heights.
+			ClientLevel level = Minecraft.getInstance().level;
+			if (level == null) return;
+			double[][] fresh = new double[m.lines.size()][];
+			for (int i = 0; i < fresh.length; i++) fresh[i] = heights(level, m.lines.get(i), m.pos);
+			m.was = m.now = fresh;
 			if (!grows) m.shown = Math.min(m.shown, 0.25f);
 		}
 		m.corps = CorpsTint.current();
