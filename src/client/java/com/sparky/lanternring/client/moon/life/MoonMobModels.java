@@ -99,7 +99,7 @@ public final class MoonMobModels {
 				float m = i == 0 ? 1 : -1, own = sin(t * 0.07f + i * 2.3f);
 				float flick = Math.max(0, sin(t * 0.043f + i * 1.9f) - 0.93f) * 9;
 				ear[i].yRot += m * (own * 0.35f + flick) * (1 - sleep) * live;
-				ear[i].xRot += -0.35f * graze - 1.35f * sleep + 0.15f * alert - air * (0.55f + 0.35f * s.b) + sin(t * 0.09f + i) * 0.05f;
+				ear[i].xRot += -1.15f * graze - 2.0f * sleep + 0.15f * alert - air * (0.55f + 0.35f * s.b) + sin(t * 0.09f + i) * 0.05f;
 				ear[i].zRot += -m * (0.2f * graze - 0.12f * alert + 0.15f * sleep);
 				tip[i].xRot += -0.3f * sleep - 0.35f * air * s.b;
 				arm[i].xRot += -0.55f * alert - 0.7f * air - groom * (1.75f + 0.35f * sin(t * 0.8f + i * 0.6f)) - 0.5f * sleep;
@@ -299,8 +299,8 @@ public final class MoonMobModels {
 			chest.xRot += snap * 0.12f;
 
 			// The call: head high, every plate up. The meal: down, and tearing.
-			neck.xRot -= howl * 0.95f;
-			head.xRot -= howl * 0.35f;
+			neck.xRot -= howl * 0.72f;
+			head.xRot -= howl * 0.22f;
 			chest.xRot -= howl * 0.14f;
 			neck.xRot += eat * (0.75f + 0.1f * sin(t * 0.45f));
 			head.xRot += eat * 0.25f;

@@ -119,14 +119,14 @@ public class MoonCreaturesTest implements FabricClientGameTest {
 				mc.options.broadcastOptions();
 				mc.gui.hud.toggle();
 			});
-			camera(ctx, world, 3.4, 1.5);
+			camera(ctx, world, 2.3, 1.2);
 			gallery(ctx, world, MoonMobs.HOPPER, DustHopper.class, "hopper", 3, 1, (m, s) -> m.setState(s, 9999), new String[] {"idle", "graze", "alert", "sleep", "groom"}, new int[] {20, 25, 20, 40, 20});
-			camera(ctx, world, 4.6, 2.2);
+			camera(ctx, world, 3.1, 1.7);
 			gallery(ctx, world, MoonMobs.SHELLBACK, Shellback.class, "shellback", 4, 2, (m, s) -> m.setState(s, 9999), new String[] {"idle", "graze", "hide", "peek", "sleep"}, new int[] {20, 25, 20, 30, 40});
-			camera(ctx, world, 5.2, 2.2);
+			camera(ctx, world, 3.8, 1.9);
 			gallery(ctx, world, MoonMobs.STALKER, RilleStalker.class, "stalker", 5, 2, RilleStalker::setState, new String[] {"prowl", "lurk", "crouch", "leap", "bite", "howl", "eat"},
 					new int[] {20, 40, 16, 12, 5, 20, 24});
-			camera(ctx, world, 8, 3.6);
+			camera(ctx, world, 5.6, 3);
 			gallery(ctx, world, MoonMobs.SENTINEL, MoonSentinel.class, "sentinel", 8, 3, MoonSentinel::setState, new String[] {"statue", "wake", "walk", "slam", "stuck", "sweep"},
 					new int[] {60, 26, 24, 15, 24, 14});
 
@@ -142,21 +142,25 @@ public class MoonCreaturesTest implements FabricClientGameTest {
 
 	/** Hoppers hop: long and slow. A stalker left alone with one hunts it, leaps, and eats. */
 	private static void hopperAndStalker(ClientGameTestContext ctx, TestSingleplayerContext world) {
-		camera(ctx, world, 14, 8);
+		camera(ctx, world, 9, 4);
 		int[] ids = world.getServer().computeOnServer(server -> {
 			ServerLevel moon = server.getLevel(MoonWorld.MOON);
 			DustHopper h = put(moon, MoonMobs.HOPPER, X + 4.5, Z - 3.5, 90, false);
-			h.getNavigation().moveTo(X - 6, h.getY(), Z - 3, 1.6);
 			return new int[] {h.getId()};
 		});
+		ctx.waitTicks(15);
 		double top = 0, low = 999, from = world.getServer().computeOnServer(s -> s.getLevel(MoonWorld.MOON).getEntity(ids[0]).getX()), far = 0;
-		for (int i = 0; i < 80; i++) {
+		for (int i = 0; i < 120; i++) {
+			if (i % 20 == 0) world.getServer().runOnServer(s -> {
+				DustHopper h = (DustHopper) s.getLevel(MoonWorld.MOON).getEntity(ids[0]);
+				h.getNavigation().moveTo(X - 7, h.getY(), Z - 3, 1.6);
+			});
 			ctx.waitTick();
 			Vec3 p = world.getServer().computeOnServer(s -> s.getLevel(MoonWorld.MOON).getEntity(ids[0]).position());
 			top = Math.max(top, p.y);
 			low = Math.min(low, p.y);
 			far = Math.max(far, Math.abs(p.x - from));
-			if (i == 12) ctx.takeScreenshot("life_hopper_5_hop");
+			if (i == 14) ctx.takeScreenshot("life_hopper_5_hop");
 		}
 		LanternRing.LOGGER.info("MOONLIFE hopper went {} blocks, hops {} high", far, top - low);
 		yes(far > 3 && top - low > 0.5, "the hopper does not hop: " + far + " far, " + (top - low) + " high");
