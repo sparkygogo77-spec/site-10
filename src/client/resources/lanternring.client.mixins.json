@@ -26,7 +26,15 @@
 		"BlockDisplayRendererMixin",
 		"BlockDisplayRenderStateMixin",
 		"AbstractContainerScreenAccessor",
-		"CreativeSlotWrapperMixin"
+		"CreativeSlotWrapperMixin",
+		"MoonSkyMixin",
+		"MoonFogMixin",
+		"MoonCarryMixin",
+		"MoonSwapMixin",
+		"MoonSoundMixin",
+		"MoonLandMixin",
+		"MoonCloudMixin",
+		"MoonOitMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

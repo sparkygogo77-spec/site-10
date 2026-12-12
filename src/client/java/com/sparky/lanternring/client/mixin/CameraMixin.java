@@ -36,6 +36,12 @@ public abstract class CameraMixin {
 	@Shadow
 	public abstract net.minecraft.world.entity.Entity entity();
 
+	/** 🌙 MOONFLIGHT: the view drifts toward the moon before the camera reads it. */
+	@Inject(method = "alignWithEntity", at = @At("HEAD"))
+	private void lanternring$moonGuide(float partialTicks, CallbackInfo ci) {
+		if (entity() instanceof net.minecraft.client.player.LocalPlayer me) com.sparky.lanternring.client.moon.MoonClient.guide(me);
+	}
+
 	@Inject(method = "alignWithEntity", at = @At("TAIL"))
 	private void lanternring$shotKick(float partialTicks, CallbackInfo ci) {
 		// Freeze markup's free camera (FreezeCam): fly from the eye while the body stays put, drawn from outside.
@@ -66,6 +72,10 @@ public abstract class CameraMixin {
 			feelPitch = com.sparky.lanternring.client.feel.Feel.pitch(partialTicks) * k;
 			feelYaw = com.sparky.lanternring.client.feel.Feel.yaw(partialTicks) * k;
 			feelRoll = com.sparky.lanternring.client.feel.Feel.roll(partialTicks) * k;
+			// 🌙 MOONFLIGHT: the air shaking him, and a lean as the moon comes round.
+			feelPitch += com.sparky.lanternring.client.moon.MoonClient.shake(0, partialTicks) * k;
+			feelYaw += com.sparky.lanternring.client.moon.MoonClient.shake(1, partialTicks) * k;
+			feelRoll += (com.sparky.lanternring.client.moon.MoonClient.shake(2, partialTicks) + com.sparky.lanternring.client.moon.MoonClient.roll(partialTicks)) * k;
 			if (detached) {
 				net.minecraft.world.phys.Vec3 trail = com.sparky.lanternring.client.feel.Feel.followOffset(partialTicks);
 				if (trail.lengthSqr() > 1e-6) setPosition(position().add(trail));

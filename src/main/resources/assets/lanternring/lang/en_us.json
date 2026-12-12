@@ -1062,5 +1062,21 @@
 	"item.lanternring.dread_runner_spawn_egg": "Dread Runner Spawn Egg",
 	"item.lanternring.rage_warden_spawn_egg": "Rage Warden Spawn Egg",
 	"item.lanternring.rage_cat_spawn_egg": "Rage Cat Spawn Egg",
-	"item.lanternring.blue_ravager_spawn_egg": "Blue Ravager Spawn Egg"
+	"item.lanternring.blue_ravager_spawn_egg": "Blue Ravager Spawn Egg",
+	"block.lanternring.moon_dust": "Moon Dust",
+	"block.lanternring.moon_rock": "Moon Rock",
+	"block.lanternring.moon_sea_rock": "Moon Sea Rock",
+	"block.lanternring.moon_bricks": "Moon Bricks",
+	"block.lanternring.meteor_iron_ore": "Meteor Iron Ore",
+	"block.lanternring.helium_crystal_ore": "Helium Crystal Ore",
+	"block.lanternring.moon_ice": "Moon Ice",
+	"block.lanternring.moon_flag": "Moon Flag",
+	"block.lanternring.moon_track": "Footprints",
+	"item.lanternring.helium_crystal": "Helium Crystal",
+	"biome.lanternring.moon_highlands": "Moon Highlands",
+	"biome.lanternring.moon_sea": "Moon Sea",
+	"biome.lanternring.moon_tubes": "Lava Tubes",
+	"subtitles.lanternring.space_hum": "Ring hums",
+	"subtitles.lanternring.space_breath": "Breathing",
+	"subtitles.lanternring.space_wind": "Wind thins out"
 }

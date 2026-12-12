@@ -17,7 +17,10 @@
 		"ChunkGeneratorMixin",
 		"WebbedBowArmMixin",
 		"WebbedMouthMixin",
-		"WebbedSightMixin"
+		"WebbedSightMixin",
+		"MoonGravityMixin",
+		"MoonFallMixin",
+		"MoonStableMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

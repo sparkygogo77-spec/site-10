@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"pattern": [
+		"/##",
+		"/##",
+		"/  "
+	],
+	"key": {
+		"#": "#minecraft:wool",
+		"/": "minecraft:iron_ingot"
+	},
+	"result": {
+		"id": "lanternring:moon_flag",
+		"count": 2
+	}
+}
