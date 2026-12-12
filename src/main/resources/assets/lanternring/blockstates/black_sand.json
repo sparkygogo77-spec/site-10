@@ -1,0 +1,21 @@
+{
+	"variants": {
+		"": [
+			{
+				"model": "lanternring:block/black_sand"
+			},
+			{
+				"model": "lanternring:block/black_sand",
+				"y": 90
+			},
+			{
+				"model": "lanternring:block/black_sand",
+				"y": 180
+			},
+			{
+				"model": "lanternring:block/black_sand",
+				"y": 270
+			}
+		]
+	}
+}

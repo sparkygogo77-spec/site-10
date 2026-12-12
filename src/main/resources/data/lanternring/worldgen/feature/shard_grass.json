@@ -1,0 +1,29 @@
+{
+	"type": "minecraft:simple_block",
+	"to_place": {
+		"type": "minecraft:weighted",
+		"entries": [
+			{
+				"data": {
+					"id": "minecraft:short_grass"
+				},
+				"weight": 10
+			},
+			{
+				"data": {
+					"id": "lanternring:crystal_bud",
+					"properties": {
+						"waterlogged": "false"
+					}
+				},
+				"weight": 2
+			},
+			{
+				"data": {
+					"id": "minecraft:tall_dry_grass"
+				},
+				"weight": 1
+			}
+		]
+	}
+}

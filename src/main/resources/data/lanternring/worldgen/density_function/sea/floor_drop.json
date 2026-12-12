@@ -1,0 +1,230 @@
+{
+	"type": "minecraft:cache",
+	"input": {
+		"type": "minecraft:add",
+		"left": {
+			"type": "minecraft:add",
+			"left": {
+				"type": "minecraft:spline",
+				"spline": {
+					"coordinate": "minecraft:overworld/continents",
+					"points": [
+						{
+							"location": -1.07,
+							"value": 0,
+							"derivative": 0.0
+						},
+						{
+							"location": -1.0,
+							"value": -46,
+							"derivative": 0.0
+						},
+						{
+							"location": -0.6,
+							"value": -44,
+							"derivative": 0.0
+						},
+						{
+							"location": -0.49,
+							"value": -43,
+							"derivative": 0.0
+						},
+						{
+							"location": -0.41,
+							"value": -30,
+							"derivative": 0.0
+						},
+						{
+							"location": -0.32,
+							"value": -7,
+							"derivative": 0.0
+						},
+						{
+							"location": -0.25,
+							"value": 0,
+							"derivative": 0.0
+						}
+					]
+				}
+			},
+			"right": {
+				"type": "minecraft:mul",
+				"left": {
+					"type": "minecraft:spline",
+					"spline": {
+						"coordinate": "minecraft:overworld/continents",
+						"points": [
+							{
+								"location": -1.05,
+								"value": 0,
+								"derivative": 0.0
+							},
+							{
+								"location": -1.0,
+								"value": 1,
+								"derivative": 0.0
+							},
+							{
+								"location": -0.49,
+								"value": 1,
+								"derivative": 0.0
+							},
+							{
+								"location": -0.39,
+								"value": 0,
+								"derivative": 0.0
+							}
+						]
+					}
+				},
+				"right": {
+					"type": "minecraft:add",
+					"left": {
+						"type": "minecraft:add",
+						"left": {
+							"type": "minecraft:mul",
+							"left": "lanternring:sea/sea_hills",
+							"right": 9.0
+						},
+						"right": {
+							"type": "minecraft:spline",
+							"spline": {
+								"coordinate": "lanternring:sea/sea_mounts",
+								"points": [
+									{
+										"location": 0.3,
+										"value": 0,
+										"derivative": 0.0
+									},
+									{
+										"location": 0.4,
+										"value": 12,
+										"derivative": 0.0
+									},
+									{
+										"location": 0.5,
+										"value": 44,
+										"derivative": 0.0
+									},
+									{
+										"location": 0.6,
+										"value": 74,
+										"derivative": 0.0
+									},
+									{
+										"location": 0.74,
+										"value": 92,
+										"derivative": 0.0
+									},
+									{
+										"location": 0.9,
+										"value": 80,
+										"derivative": 0.0
+									}
+								]
+							}
+						}
+					},
+					"right": {
+						"type": "minecraft:spline",
+						"spline": {
+							"coordinate": {
+								"type": "minecraft:abs",
+								"input": "lanternring:sea/sea_trench"
+							},
+							"points": [
+								{
+									"location": 0.0,
+									"value": -42,
+									"derivative": 0.0
+								},
+								{
+									"location": 0.022,
+									"value": -38,
+									"derivative": 0.0
+								},
+								{
+									"location": 0.05,
+									"value": -14,
+									"derivative": 0.0
+								},
+								{
+									"location": 0.085,
+									"value": -3,
+									"derivative": 0.0
+								},
+								{
+									"location": 0.13,
+									"value": 0,
+									"derivative": 0.0
+								}
+							]
+						}
+					}
+				}
+			}
+		},
+		"right": {
+			"type": "minecraft:mul",
+			"left": {
+				"type": "minecraft:spline",
+				"spline": {
+					"coordinate": "minecraft:overworld/continents",
+					"points": [
+						{
+							"location": -0.51,
+							"value": 0,
+							"derivative": 0.0
+						},
+						{
+							"location": -0.43,
+							"value": 1,
+							"derivative": 0.0
+						},
+						{
+							"location": -0.35,
+							"value": 1,
+							"derivative": 0.0
+						},
+						{
+							"location": -0.26,
+							"value": 0,
+							"derivative": 0.0
+						}
+					]
+				}
+			},
+			"right": {
+				"type": "minecraft:spline",
+				"spline": {
+					"coordinate": {
+						"type": "minecraft:abs",
+						"input": "lanternring:sea/sea_canyon"
+					},
+					"points": [
+						{
+							"location": 0.0,
+							"value": -20,
+							"derivative": 0.0
+						},
+						{
+							"location": 0.03,
+							"value": -14,
+							"derivative": 0.0
+						},
+						{
+							"location": 0.07,
+							"value": -3,
+							"derivative": 0.0
+						},
+						{
+							"location": 0.12,
+							"value": 0,
+							"derivative": 0.0
+						}
+					]
+				}
+			}
+		}
+	}
+}

@@ -1062,5 +1062,22 @@
 	"item.lanternring.dread_runner_spawn_egg": "Dread Runner Spawn Egg",
 	"item.lanternring.rage_warden_spawn_egg": "Rage Warden Spawn Egg",
 	"item.lanternring.rage_cat_spawn_egg": "Rage Cat Spawn Egg",
-	"item.lanternring.blue_ravager_spawn_egg": "Blue Ravager Spawn Egg"
+	"item.lanternring.blue_ravager_spawn_egg": "Blue Ravager Spawn Egg",
+	"block.lanternring.black_sand": "Black Sand",
+	"block.lanternring.lantern_crystal": "Lantern Crystal",
+	"block.lanternring.vent_rock": "Vent Rock",
+	"block.lanternring.heather": "Heather",
+	"block.lanternring.crystal_bud": "Crystal Bud",
+	"block.lanternring.tube_worms": "Tube Worms",
+	"block.lanternring.glow_polyp": "Glow Polyp",
+	"biome.lanternring.kelp_cathedral": "Kelp Cathedral",
+	"biome.lanternring.twilight_sea": "Twilight Sea",
+	"biome.lanternring.abyssal_plain": "Abyssal Plain",
+	"biome.lanternring.vent_trench": "Vent Trench",
+	"biome.lanternring.mammoth_steppe": "Mammoth Steppe",
+	"biome.lanternring.redwood_giants": "Redwood Giants",
+	"biome.lanternring.basalt_coast": "Basalt Coast",
+	"biome.lanternring.glow_marsh": "Glow Marsh",
+	"biome.lanternring.shard_fields": "Shard Fields",
+	"generator.lanternring.vanilla_seas": "Vanilla seas (no Lantern Ring land)"
 }

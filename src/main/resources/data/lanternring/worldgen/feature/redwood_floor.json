@@ -1,0 +1,32 @@
+{
+	"type": "minecraft:simple_block",
+	"to_place": {
+		"type": "minecraft:weighted",
+		"entries": [
+			{
+				"data": {
+					"id": "minecraft:fern"
+				},
+				"weight": 10
+			},
+			{
+				"data": {
+					"id": "minecraft:leaf_litter"
+				},
+				"weight": 5
+			},
+			{
+				"data": {
+					"id": "minecraft:brown_mushroom"
+				},
+				"weight": 1
+			},
+			{
+				"data": {
+					"id": "minecraft:sweet_berry_bush"
+				},
+				"weight": 1
+			}
+		]
+	}
+}

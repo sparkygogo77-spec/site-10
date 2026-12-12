@@ -1,0 +1,193 @@
+package com.sparky.lanternring.test;
+
+import com.sparky.lanternring.worldgen.DeepSeasBiomeSource;
+import java.io.PrintWriter;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.IntStream;
+import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
+import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
+import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.CameraType;
+import net.minecraft.core.QuartPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeResolver;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.Heightmap;
+
+/**
+ * Makes a normal new world, maps its sea floor and biomes around the origin (deepseas_map.tsv beside the pictures),
+ * checks that every new biome is there and the seas are deep, then photographs each place. tools/deepseas_map.py draws the map.
+ */
+public class DeepSeasTest implements FabricClientGameTest {
+	private static final String SEED = "20261212";
+	private static final int HALF = 3600, STEP = 24, N = 2 * HALF / STEP + 1;
+
+	private record Spot(String name, int x, int y, int z, float yaw, float pitch) {
+	}
+
+	private final int[] floor = new int[N * N];
+	private final String[] top = new String[N * N], deep = new String[N * N];
+
+	@Override
+	public void runTest(ClientGameTestContext ctx) {
+		try (TestSingleplayerContext world = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(s -> {
+			s.setSeed(SEED);
+			s.setAllowCommands(true);
+		}).create()) {
+			List<Spot> spots = world.getServer().computeOnServer(this::survey);
+			world.getServer().runCommand("gamemode spectator @a");
+			world.getServer().runCommand("gamerule advance_time false");
+			world.getServer().runCommand("gamerule advance_weather false");
+			world.getServer().runCommand("weather clear");
+			world.getServer().runCommand("time set 5000");
+			ctx.runOnClient(mc -> {
+				mc.options.setCameraType(CameraType.FIRST_PERSON);
+				mc.options.renderDistance().set(12);
+				mc.gui.hud.toggle();
+			});
+			for (Spot spot : spots) {
+				Spot s = spot;
+				if (s.name.startsWith("night")) world.getServer().runCommand("time set 18000");
+				world.getServer().runCommand("tp @p " + s.x + " " + s.y + " " + s.z + " " + s.yaw + " " + s.pitch);
+				ctx.waitTicks(30);
+				if (!s.name.startsWith("descent") && !s.name.startsWith("wide") && !s.name.endsWith("_1") || s.y < 55 && !s.name.startsWith("descent")) {   // stand where the view is open
+					world.getConnection().waitForChunksRender(false, 2400);
+					s = world.getServer().computeOnServer(server -> clearView(server.overworld(), spot));
+					world.getServer().runCommand("tp @p " + s.x + " " + s.y + " " + s.z + " " + s.yaw + " " + s.pitch);
+					ctx.waitTicks(5);
+				}
+				world.getConnection().waitForChunksRender(false, 2400);
+				ctx.waitTicks(s.y < 60 ? 160 : 30);   // eyes get used to the water
+				ctx.takeScreenshot("deepseas_" + s.name);
+				if (s.name.equals("abyssal_plain_2")) {   // whale falls are rare: lay one in front of the camera
+					int tx = s.x + (int) Math.round(-Math.sin(Math.toRadians(s.yaw)) * 14), tz = s.z + (int) Math.round(Math.cos(Math.toRadians(s.yaw)) * 14);
+					int ty = world.getServer().computeOnServer(server -> server.overworld().getHeight(Heightmap.Types.OCEAN_FLOOR, tx, tz));
+					world.getServer().runCommand("execute positioned " + tx + " " + ty + " " + tz + " run place feature lanternring:whale_fall");
+					world.getServer().runCommand("tp @p " + s.x + " " + (ty + 7) + " " + s.z + " " + s.yaw + " 22");
+					ctx.waitTicks(40);
+					world.getConnection().waitForChunksRender(false, 2400);
+					ctx.takeScreenshot("deepseas_whale_fall");
+				}
+			}
+		}
+	}
+
+	/** Tries places and headings around a spot and keeps the one that sees farthest with nothing in its face. */
+	private static Spot clearView(ServerLevel level, Spot s) {
+		Spot best = s;
+		double most = -1;
+		for (int i = 0; i < 49; i++) {
+			int x = s.x + (i % 7 - 3) * 8, z = s.z + (i / 7 - 3) * 8;
+			int ground = level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z);
+			int y = Math.min(ground + (s.y < 60 ? s.name.endsWith("1") ? 8 : 4 : 3), 250);
+			if (Math.abs(ground - s.y) > 22) continue;
+			for (int yaw = 0; yaw < 360; yaw += 30) {
+				double sum = 0, near = 99;
+				for (int a = -30; a <= 30; a += 15) {
+					for (int p = -14; p <= 14; p += 14) {
+						net.minecraft.world.phys.Vec3 look = net.minecraft.world.phys.Vec3.directionFromRotation(s.pitch + p, yaw + a);
+						double far = 0;
+						while (far < 40 && level.getBlockState(net.minecraft.core.BlockPos.containing(x + 0.5 + look.x * far, y + 1.6 + look.y * far, z + 0.5 + look.z * far)).getCollisionShape(level, net.minecraft.core.BlockPos.ZERO).isEmpty()) far++;
+						near = Math.min(near, far);
+						sum += far > 38 ? 16 : far;   // things to look at beat empty sky
+					}
+				}
+				if (near > 5 && sum > most) {
+					most = sum;
+					best = new Spot(s.name, x, y, z, yaw, s.pitch);
+				}
+			}
+		}
+		return best;
+	}
+
+	private List<Spot> survey(MinecraftServer server) {
+		ServerLevel level = server.overworld();
+		ChunkGenerator gen = level.getChunkSource().getGenerator();
+		if (!(gen.getBiomeSource() instanceof DeepSeasBiomeSource)) throw new AssertionError("a new world does not use the deep seas");
+		BiomeResolver at = gen.getBiomeSource().createUncachedResolver(level.getChunkSource().randomState());
+		IntStream.range(0, N * N).parallel().forEach(i -> {
+			int x = i % N * STEP - HALF, z = i / N * STEP - HALF;
+			floor[i] = gen.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, level.getChunkSource().randomState());
+			top[i] = name(at, x, Math.max(63, floor[i]), z);
+			deep[i] = name(at, x, floor[i] + 2, z);
+		});
+		Path out = FabricLoader.getInstance().getGameDir().resolve("screenshots/deepseas_map.tsv");
+		try {
+			Files.createDirectories(out.getParent());
+			try (PrintWriter w = new PrintWriter(Files.newBufferedWriter(out))) {
+				w.println(N + "\t" + STEP + "\t" + HALF);
+				for (int i = 0; i < N * N; i++) w.println(floor[i] + "\t" + top[i] + "\t" + deep[i]);
+			}
+		} catch (java.io.IOException e) {
+			throw new java.io.UncheckedIOException(e);
+		}
+		int lowest = IntStream.of(floor).min().orElse(99);
+		if (lowest > -35) throw new AssertionError("the deepest sea floor is only at y " + lowest);
+
+		List<Spot> spots = new ArrayList<>();
+		List<String> missing = new ArrayList<>();
+		for (ResourceKey<Biome> key : List.of(DeepSeasBiomeSource.KELP, DeepSeasBiomeSource.TWILIGHT, DeepSeasBiomeSource.ABYSS, DeepSeasBiomeSource.TRENCH,
+				DeepSeasBiomeSource.STEPPE, DeepSeasBiomeSource.REDWOOD, DeepSeasBiomeSource.BASALT, DeepSeasBiomeSource.GLOW_MARSH, DeepSeasBiomeSource.SHARDS)) {
+			String b = key.identifier().getPath();
+			int i = middleOf(b);
+			if (i < 0) {
+				missing.add(b);
+				continue;
+			}
+			int x = i % N * STEP - HALF, z = i / N * STEP - HALF;
+			if (floor[i] < 55) {
+				for (int k = 0; k < 2; k++) spots.add(new Spot(b + "_" + (k + 1), x, floor[i] + (k == 0 ? 9 : 4), z, 90 * k + 30, k == 0 ? 22 : 2));
+			} else {
+				spots.add(new Spot(b + "_1", x, floor[i] + 34, z - 45, 0, 28));
+				spots.add(new Spot(b + "_2", x, floor[i] + 5, z, 140, 4));
+			}
+			if (b.equals("vent_trench")) for (int y : new int[] {56, 28, 0, -24}) spots.add(new Spot("descent_" + (60 - y), x, Math.max(y, floor[i] + 3), z, 200, 30));
+			if (b.equals("glow_marsh")) spots.add(new Spot("night_" + b, x, floor[i] + 6, z, 140, 4));
+		}
+		int edge = -1, isle = -1;
+		for (int i = 0; i < N * N; i++) {
+			int cx = i % N, cz = i / N, at0 = i;
+			if (cx < 9 || cz < 9 || cx >= N - 9 || cz >= N - 9) continue;
+			// Redwoods one way, another land biome the other, level ground between.
+			if (edge < 0 && deep[i - 5].equals("redwood_giants") && deep[i - 3].equals("redwood_giants") && deep[i - 4 - 2 * N].equals("redwood_giants")
+					&& floor[i + 3] > 63 && floor[i + 5] > 63 && floor[i + 4 + 2 * N] > 63 && !deep[i + 3].equals("redwood_giants") && !deep[i + 5].equals("redwood_giants")
+					&& IntStream.rangeClosed(-5, 5).noneMatch(k -> deep[at0 + k].equals("river"))) edge = i;
+			if (isle < 0 && deep[i].equals("basalt_coast") && floor[i] > 66 && floor[i - 7] < 30 && floor[i + 7] < 30 && floor[i - 7 * N] < 30 && floor[i + 7 * N] < 30) isle = i;
+		}
+		if (edge >= 0) spots.add(new Spot("wide_edge", edge % N * STEP - HALF, Math.max(floor[edge], 64) + 62, edge / N * STEP - HALF - 75, 0, 32));
+		if (isle >= 0) spots.add(new Spot("wide_island", isle % N * STEP - HALF, 105, isle / N * STEP - HALF - 95, 0, 22));
+		if (!missing.isEmpty()) throw new AssertionError("not within " + HALF + " blocks: " + missing);
+		spots.sort((a, b) -> Boolean.compare(a.name.startsWith("night"), b.name.startsWith("night")));
+		return spots;
+	}
+
+	/** The cell with the most of that biome around it (a little nearer the origin when equal). */
+	private int middleOf(String biome) {
+		int best = -1;
+		double most = 0;
+		for (int i = 0; i < N * N; i++) {
+			int cx = i % N, cz = i / N;
+			if (!deep[i].equals(biome) || cx < 4 || cz < 4 || cx >= N - 4 || cz >= N - 4) continue;
+			double n = 0;
+			for (int a = -4; a <= 4; a++) for (int b = -4; b <= 4; b++) if (deep[i + a + b * N].equals(biome)) n++;
+			n -= Math.hypot(cx - N / 2.0, cz - N / 2.0) * 0.05;
+			if (n > most) {
+				most = n;
+				best = i;
+			}
+		}
+		return best;
+	}
+
+	private static String name(BiomeResolver at, int x, int y, int z) {
+		return at.getNoiseBiome(QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z)).unwrapKey().map(k -> k.identifier().getPath()).orElse("?");
+	}
+}
