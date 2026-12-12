@@ -126,8 +126,8 @@ public class MoonBaseTest implements FabricClientGameTest {
 			});
 			int x = base.getX(), y = base.getY(), z = base.getZ();
 			shot(ctx, world, "base_from_above", x - 14, y + 20, z + 30, 205, 32);
-			shot(ctx, world, "base_board", x + 0.5, y + 1, z - 2.5, 180, -8);
-			shot(ctx, world, "base_flags", x + 1.5, y + 0.6, z + 2, 20, 0);
+			shot(ctx, world, "base_board", x + 0.5, y + 1.4, z - 3.6, 180, -2);
+			shot(ctx, world, "base_flags", x + 4.5, y + 0.3, z + 2.5, 306, -4);
 			shot(ctx, world, "base_house", x + 12, y + 3, z + 14, 238, 4);
 			shot(ctx, world, "base_house_inside", x + 23.5, y + 1.2, z + 4.5, 270, 6);
 			BlockPos pad = world.getServer().computeOnServer(s -> MoonLifeSave.get(s).crew.get(me(s).getUUID()).pad.get());

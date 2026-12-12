@@ -22,6 +22,8 @@ public final class MoonLifeClient {
 	/** The state each big creature was in last tick, to feel the moment it changes. */
 	private static final Map<Integer, Integer> STATES = new HashMap<>();
 	private static boolean jumpWas;
+	/** Ticks off the ground: the press that began the jump is not the second one. */
+	private static int aloft;
 	private static double upWas;
 
 	private MoonLifeClient() {
@@ -77,7 +79,8 @@ public final class MoonLifeClient {
 
 	private static void boost(Minecraft mc, LocalPlayer me) {
 		boolean jump = mc.options.keyJump.isDown() && mc.gui.screen() == null;
-		if (jump && !jumpWas && MoonLife.canBoost(me) && ClientPlayNetworking.canSend(MoonLife.BoostPayload.TYPE)) {
+		aloft = me.onGround() ? 0 : aloft + 1;
+		if (jump && !jumpWas && aloft > 3 && MoonLife.canBoost(me) && ClientPlayNetworking.canSend(MoonLife.BoostPayload.TYPE)) {
 			me.setDeltaMovement(MoonLife.boosted(me));
 			ClientPlayNetworking.send(new MoonLife.BoostPayload());
 			Feel.post("moon_boost", 1);

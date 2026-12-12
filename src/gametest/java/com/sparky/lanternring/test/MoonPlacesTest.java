@@ -87,7 +87,7 @@ public class MoonPlacesTest implements FabricClientGameTest {
 			Place garden = see(ctx, world, at.get(Kind.GARDEN), "place_garden", at.get(Kind.GARDEN).r() * 0.55, at.get(Kind.GARDEN).r() * 0.55, 20, 20);
 			check(world, garden, 45, 30, 30, MoonGear.MOONSTONE_BLOCK, 40, 0);
 			Place hollow = see(ctx, world, at.get(Kind.HOLLOW), "place_hollow", at.get(Kind.HOLLOW).r() * 0.6, at.get(Kind.HOLLOW).r() * 0.5, 16, 18);
-			check(world, hollow, 50, 40, 8, MoonBlocks.ICE, 100, 0);
+			check(world, hollow, 40, 30, 8, MoonBlocks.ICE, 100, 0);
 
 			// The nest, by night vision: it is dark down there.
 			Place nest = at.get(Kind.NEST);
@@ -113,7 +113,7 @@ public class MoonPlacesTest implements FabricClientGameTest {
 			MoonBaseTest.shot(ctx, world, "place_temple_court", temple.x() + 0.5, f + 2, temple.z() - 14.5, 0, -2);
 			MoonBaseTest.shot(ctx, world, "place_temple_vault", temple.x() + 0.5, f + 2.2, temple.z() - 5.2, 0, 4);
 			world.getServer().runCommand("effect give Player0 minecraft:night_vision infinite 0 true");
-			MoonBaseTest.shot(ctx, world, "place_temple_heart", temple.x() - 2.5, f - 6, temple.z() + 3.8, 215, 14);
+			MoonBaseTest.shot(ctx, world, "place_temple_heart", temple.x() - 1.5, f - 8.2, temple.z() + 3.6, 218, 4);
 			world.getServer().runCommand("effect clear Player0");
 			world.getServer().runOnServer(server -> {
 				ServerLevel moon = server.getLevel(MoonWorld.MOON);

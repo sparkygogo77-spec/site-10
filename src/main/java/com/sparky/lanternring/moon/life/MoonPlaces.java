@@ -153,7 +153,9 @@ public final class MoonPlaces {
 				if (Math.hypot(x, z) < 130 + r) continue;
 				if (s == 2) {
 					if (age > 0.55 && luck < 0.6) add(out, new Place(Kind.GARDEN, x, top(x, z), z, (int) r, seed));
-					else if (age > 0.2 && age <= 0.55 && luck < 0.6) add(out, new Place(Kind.HOLLOW, x, top(x, z), z, (int) r, seed));
+					else if (age > 0.15 && age <= 0.55 && luck < 0.9) add(out, new Place(Kind.HOLLOW, x, top(x, z), z, (int) r, seed));
+				} else if (s == 3 && r > 40 && age > 0.35 && luck < 0.5) {
+					add(out, new Place(Kind.HOLLOW, x, top(x, z), z, (int) r, seed));
 				} else if (age < (s == 3 ? 0.28 : 0.2)) {
 					add(out, new Place(Kind.STAR, x, top(x, z), z, (int) r, seed));
 				}
@@ -338,7 +340,7 @@ public final class MoonPlaces {
 
 	/** A lump of star metal, half sunk in ground it has melted to glass. */
 	private static void star(Site s) {
-		double b = Math.max(1.7, Math.min(3.5, s.p.r * 0.07));
+		double b = Math.max(2.3, Math.min(4, s.p.r * 0.09));
 		int wide = (int) Math.ceil(b * 3);
 		BlockState dark = Blocks.BLACKSTONE.defaultBlockState(), glass = MoonGear.GLASS.defaultBlockState(), rock = MoonBlocks.SEA_ROCK.defaultBlockState();
 		for (int x = -wide; x <= wide; x++) {
@@ -350,7 +352,7 @@ public final class MoonPlaces {
 		for (int x = -4; x <= 4; x++) {
 			for (int y = -4; y <= 4; y++) {
 				for (int z = -4; z <= 4; z++) {
-					double c = s.chance(), d = Math.sqrt(x * x + y * y * 1.2 + z * z) + c * 0.7;
+					double c = s.chance(), d = Math.sqrt(x * x + y * y * 1.2 + z * z) + c * 0.45;
 					if (d < b + 0.2) s.put(x, y + (int) (b * 0.35), z, s.chance() < 0.5 ? MoonGear.STAR_ORE.defaultBlockState() : dark);
 				}
 			}

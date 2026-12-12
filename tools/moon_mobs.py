@@ -239,7 +239,7 @@ def sentinel():
     r.cube('pelvis', (-4, 11, -6), (8, 12, 1), INLAY, marks=lambda f, x, y, w, h: GOLD[3] if f == 'north' and (y == h - 1 or abs(x - 3.5) > 3 or (abs(x - 3.5) < 1 and 3 < y < 8)) else None)
     r.cube('pelvis', (-4, 12, 5), (8, 11, 1), INLAY)
     r.bone('torso', (0, 25, 0), 'pelvis')
-    r.cube('torso', (-6, 25, -4), (12, 5, 8), STONE, shade=-0.7, marks=seams)
+    r.cube('torso', (-6, 20, -4), (12, 10, 8), STONE, shade=-0.7, marks=seams)
     r.cube('torso', (-12, 30, -7), (24, 14, 14), STONE, marks=worn)
     r.cube('torso', (-9, 44, -5), (18, 2, 10), STONE, shade=0.5, marks=worn)
     r.cube('torso', (-5, 31, -8), (10, 10, 1), GOLD, marks=lambda f, x, y, w, h: INK[0] if f == 'north' and 1 < x < 8 and 1 < y < 8 else None)

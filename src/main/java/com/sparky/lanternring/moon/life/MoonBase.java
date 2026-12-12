@@ -111,6 +111,7 @@ public final class MoonBase {
 		for (int h = y - 2; h > y - 8 && moon.getBlockState(p.set(x, h, z)).isAir(); h--) put(moon, p, MoonBlocks.ROCK.defaultBlockState());
 	}
 
+	/** Paved, lit, and with one launch pad in it, to try what it is like up here. */
 	private static void round(ServerLevel moon, BlockPos mid) {
 		int y = mid.getY();
 		for (int x = -ROUND; x <= ROUND; x++) {
@@ -118,15 +119,13 @@ public final class MoonBase {
 				double d = Math.hypot(x, z);
 				if (d > ROUND + 0.4 || Math.max(Math.abs(x), Math.abs(z)) <= 1) continue;
 				boolean rim = d > ROUND - 0.7, line = (x == 0 || z == 0) && d > 2.5;
-				lay(moon, mid.getX() + x, y, mid.getZ() + z, 4, rim || line ? MoonBlocks.BRICKS.defaultBlockState() : MoonGear.TILES.defaultBlockState());
+				lay(moon, mid.getX() + x, y, mid.getZ() + z, 4, x == 5 && z == 5 ? MoonGear.LAUNCH_PAD.defaultBlockState() : rim || line ? MoonBlocks.BRICKS.defaultBlockState() : MoonGear.TILES.defaultBlockState());
 			}
 		}
 		for (int i = 0; i < 12; i++) {
 			double a = i * Math.PI / 6 + Math.PI / 12;
 			put(moon, mid.offset((int) Math.round(Math.cos(a) * (ROUND - 0.4)), 0, (int) Math.round(Math.sin(a) * (ROUND - 0.4))), MoonGear.PAD_LIGHT.defaultBlockState());
 		}
-		// One launch pad, to try what it is like up here.
-		put(moon, mid.offset(5, -1, 5), MoonGear.LAUNCH_PAD.defaultBlockState());
 	}
 
 	private static BlockPos boardAt(BlockPos mid) {
@@ -142,8 +141,8 @@ public final class MoonBase {
 			for (int y = 0; y <= 5; y++) put(moon, b.offset(x, y, 0), Math.abs(x) == 6 || y == 0 || y == 5 ? frame : x == 0 ? frame : dark);
 		}
 		for (int x = -6; x <= 6; x += 6) put(moon, b.offset(x, 6, 0), MoonGear.LAMP.defaultBlockState());
-		text(moon, b.getX() - 2.5, b.getY() + 1.1, b.getZ() + 1.03, BOARD + "_here", 0.72f, Display.BillboardConstraints.FIXED);
-		text(moon, b.getX() + 3.5, b.getY() + 1.1, b.getZ() + 1.03, BOARD + "_found", 0.72f, Display.BillboardConstraints.FIXED);
+		text(moon, b.getX() - 2.5, b.getY() + 1.2, b.getZ() + 1.03, BOARD + "_here", 1.35f, Display.BillboardConstraints.FIXED);
+		text(moon, b.getX() + 3.5, b.getY() + 1.2, b.getZ() + 1.03, BOARD + "_found", 1.35f, Display.BillboardConstraints.FIXED);
 	}
 
 	/** A piece of hanging text, known again by its tag. */
@@ -367,7 +366,7 @@ public final class MoonBase {
 		Set<String> all = new HashSet<>(save.foundByAll());
 		for (Kind k : Kind.values()) {
 			long n = all.stream().filter(f -> f.startsWith(k.name().toLowerCase(java.util.Locale.ROOT) + " ")).count();
-			out.append(Component.literal("\n" + k.title + "  ").withStyle(n > 0 ? ChatFormatting.WHITE : ChatFormatting.DARK_GRAY));
+			out.append(Component.literal("\n" + (k == Kind.TEMPLE ? "The temple" : k.title) + "  ").withStyle(n > 0 ? ChatFormatting.WHITE : ChatFormatting.DARK_GRAY));
 			out.append(Component.literal(k.single() ? n > 0 ? "found" : "?" : n > 0 ? String.valueOf(n) : "?").withStyle(n > 0 ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY));
 		}
 		return out.append("\n");
