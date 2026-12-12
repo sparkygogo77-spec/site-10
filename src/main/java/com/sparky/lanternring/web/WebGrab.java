@@ -80,6 +80,11 @@ public final class WebGrab {
 	/** The overhead slam: ticks lifting it over your head, speed brought down, the ground hit's reach and damage. */
 	public static final int SLAM_LIFT = 6, SLAM_TIMEOUT = 40;
 	public static final double SLAM_SPEED = 2.4, SLAM_REACH = 3.5, SLAM_DAMAGE = 8, SLAM_AROUND = 5;
+	/**
+	 * WEB4 line 9: the held thing hangs on a real rope, not a stiff rod. It falls with the game's gravity like anything
+	 * loose, and the rope only pulls: never farther from your eyes than the rope's length plus this give, blocks.
+	 */
+	public static final double ROPE_GIVE = 0.1;
 	/** A throw is given up after this many ticks in the air. */
 	private static final int FLIGHT_MAX = 300;
 
@@ -90,7 +95,7 @@ public final class WebGrab {
 		final double mass;
 		final boolean hadNoGravity;
 		Vec3 pos, vel, lag;
-		double dist;
+		double dist, stretch;
 		int ticks, slamT = -1, smashCooldown;
 		final double[] recent = new double[MEMORY];
 
@@ -228,6 +233,18 @@ public final class WebGrab {
 	public static Entity holding(ServerPlayer player, int hand) {
 		Grab[] gs = HELD.get(player.getUUID());
 		return gs == null || gs[hand] == null ? null : gs[hand].thing;
+	}
+
+	/** The rope's length on line {@code hand}, from the eyes to the held thing's middle, blocks; 0 when nothing is held (tests). */
+	public static double ropeLength(ServerPlayer player, int hand) {
+		Grab[] gs = HELD.get(player.getUUID());
+		return gs == null || gs[hand] == null ? 0 : gs[hand].dist + ROPE_GIVE;
+	}
+
+	/** The held thing's distance from the eyes over the rope's length after its last tick, 0 when nothing is held (tests). */
+	public static double ropeStretch(ServerPlayer player, int hand) {
+		Grab[] gs = HELD.get(player.getUUID());
+		return gs == null || gs[hand] == null ? 0 : gs[hand].stretch;
 	}
 
 	/** Whether {@code e} is in the air after a throw (tests). */
@@ -373,12 +390,20 @@ public final class WebGrab {
 			Vec3 target = eye.add(g.lag.scale(g.dist));
 			double k = Mth.clamp(SPRING / root, 0.07, 0.4);
 			double damp = Mth.clamp(DAMPING + 0.12 * root - 0.12, 0.3, 0.75);
-			g.vel = g.vel.scale(damp).add(target.subtract(c).scale(k));
+			g.vel = g.vel.scale(damp).add(target.subtract(c).scale(k)).add(0, -GRAVITY, 0);
 		}
 		if (g.vel.length() > MAX_SPEED) g.vel = g.vel.normalize().scale(MAX_SPEED);
+		if (g.slamT < 0) {
+			// The rope only pulls: a move that would take it past the rope's length is put back on the rope's
+			// sphere round your eyes, so what flew outward turns into a swing round you (the whip).
+			Vec3 next = c.add(g.vel).subtract(eye);
+			double rope = g.dist + ROPE_GIVE, d = next.length();
+			if (d > rope && d > 1e-6) g.vel = eye.add(next.scale(rope / d)).subtract(c);
+		}
 		Vec3 asked = g.vel;
 		Vec3 moved = move(e, g.pos, asked);
 		g.pos = e.position();
+		if (g.slamT < 0) g.stretch = center(e, g.pos).distanceTo(eye) / (g.dist + ROPE_GIVE);
 		double impact = impact(asked, moved);
 		System.arraycopy(g.recent, 1, g.recent, 0, MEMORY - 1);
 		g.recent[MEMORY - 1] = moved.length();
@@ -418,6 +443,7 @@ public final class WebGrab {
 			lastThrowRange = Math.sqrt(Math.pow(lastLanding.x - t.from.x, 2) + Math.pow(lastLanding.z - t.from.z, 2));
 			throwsLanded++;
 			if (down && asked.length() > SMASH_SPEED) smash(e, t.by, asked.length());
+			if (down && e instanceof LivingEntity l) com.sparky.lanternring.slide.SlideSlam.daze(t.by, l, "throw");
 			return false;
 		}
 		e.setDeltaMovement(Vec3.ZERO);
@@ -479,7 +505,10 @@ public final class WebGrab {
 		ServerPlayer player = g.player;
 		ServerLevel level = player.level();
 		Vec3 at = e.position();
-		if (e instanceof LivingEntity l) l.hurtServer(level, level.damageSources().playerAttack(player), (float) SLAM_DAMAGE);
+		if (e instanceof LivingEntity l) {
+			l.hurtServer(level, level.damageSources().playerAttack(player), (float) SLAM_DAMAGE);
+			com.sparky.lanternring.slide.SlideSlam.daze(player, l, "slam");
+		}
 		int hits = 0;
 		for (LivingEntity o : level.getEntitiesOfClass(LivingEntity.class, e.getBoundingBox().inflate(SLAM_REACH, 1.5, SLAM_REACH),
 				o -> o != player && o != e && o.isAlive())) {
@@ -493,6 +522,7 @@ public final class WebGrab {
 			double push = (0.4 + near * (0.5 + r[1])) * (1 - o.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
 			o.setDeltaMovement(o.getDeltaMovement().add(away.x * push, 0.3 + 0.2 * near, away.z * push));
 			RingPowers.syncVelocity(o);
+			com.sparky.lanternring.slide.SlideSlam.daze(player, o, "slam");
 			hits++;
 		}
 		BlockPos under = BlockPos.containing(at.x, at.y - 0.2, at.z);

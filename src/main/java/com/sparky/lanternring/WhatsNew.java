@@ -131,6 +131,7 @@ public final class WhatsNew {
 					give(c.getSource().getPlayerOrException());
 					return 1;
 				})
+				.then(NewThings.command())
 				.then(Commands.literal("done").then(Commands.argument("id", StringArgumentType.word()).executes(c -> {
 					mark(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "id"), true);
 					return 1;
@@ -156,6 +157,7 @@ public final class WhatsNew {
 	 */
 	public static void done(net.minecraft.world.entity.Entity player, String trigger) {
 		if (!(player instanceof ServerPlayer sp) || sp.hasDisconnected()) return;
+		NewThings.done(sp, trigger);
 		Set<String> done = new LinkedHashSet<>(progress(sp).done());
 		List<Entry> ticked = new ArrayList<>();
 		for (Entry e : entries()) {

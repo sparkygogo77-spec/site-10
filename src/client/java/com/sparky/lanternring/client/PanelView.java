@@ -3,6 +3,7 @@ package com.sparky.lanternring.client;
 import com.sparky.lanternring.animmap.AnimMap;
 import com.sparky.lanternring.animmap.AnimQueue;
 import com.sparky.lanternring.client.PanelCore.Rect;
+import com.sparky.lanternring.NewThings;
 import com.sparky.lanternring.client.PanelDraft.Tab;
 import java.util.ArrayList;
 import java.util.List;
@@ -126,6 +127,7 @@ public final class PanelView {
 
 		Rect body = new Rect(r.x() + 5, ty + PanelCore.TABS + 3, r.w() - 10, PanelCore.BODY - 4);
 		switch (tab) {
+			case NEW -> drawNew(g, mc, font, body);
 			case CHATS -> drawChats(g, mc, font, body, shown);
 			case ASK -> drawAsk(g, mc, font, body);
 			case NOTES -> drawNotes(g, mc, font, body);
@@ -156,6 +158,27 @@ public final class PanelView {
 	}
 
 	// ---- the pages
+
+	/** The new things still to try, one task each; a done one drops off by itself. The wheel scrolls. */
+	private static void drawNew(GuiGraphicsExtractor g, Minecraft mc, Font font, Rect b) {
+		List<NewThings.Thing> open = mc.player == null ? List.of() : NewThings.open(mc.player);
+		if (open.isEmpty()) {
+			g.text(font, mc.player == null ? "Join a world to see what is new." : "All new things tried.", b.x(), b.y(), MUTED, false);
+			return;
+		}
+		scroll = Math.max(0, Math.min(scroll, open.size() - 1));
+		g.text(font, open.size() + " to try" + (scroll > 0 ? "  (" + scroll + " above)" : ""), b.x(), b.y(), GOLD, false);
+		int y = b.y() + LH;
+		for (int i = scroll; i < open.size(); i++) {
+			List<FormattedCharSequence> lines = wrap(font, open.get(i).task(), b.w() - 8);
+			if (y + lines.size() * LH > b.y() + b.h()) break;
+			g.text(font, "-", b.x(), y, MUTED, false);
+			for (FormattedCharSequence line : lines) {
+				g.text(font, line, b.x() + 8, y, INK, false);
+				y += LH;
+			}
+		}
+	}
 
 	private static void drawChats(GuiGraphicsExtractor g, Minecraft mc, Font font, Rect b, CoordHelper.Chat c) {
 		PanelDraft d = PanelDraft.DRAFT;

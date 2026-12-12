@@ -3,6 +3,7 @@ package com.sparky.lanternring.test;
 import com.sparky.lanternring.ModRegistry;
 import com.sparky.lanternring.web.WebGlob;
 import com.sparky.lanternring.web.WebGrab;
+import com.sparky.lanternring.web.WebRope;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.UUID;
@@ -82,6 +83,91 @@ public class WebGrabGameTest {
 					System.out.println("[WebGrabGameTest] cow thrown at " + WebGrab.lastThrowSpeed + " b/t landed " + range + " blocks away at " + land);
 					if (range < 60 || range > 80) helper.fail("cow landed " + range + " blocks away (want 60-80)");
 					if (Math.abs(land.y - (floorY + 1)) > 1.5) helper.fail("cow came down at y " + land.y + ", not on the runway at " + (floorY + 1));
+					// WEB4: if it lives through the landing, it comes down dizzy (the slide slam's dizzy).
+					if (cow.isAlive() && !com.sparky.lanternring.slide.SlideSlam.dizzy(cow)) helper.fail("the thrown cow did not come down dizzy");
+				})
+				.thenSucceed();
+	}
+
+	/** WEB4 line 9: a zombie swung round hard on the web stays on its rope: never farther than its length (+5 %). */
+	@GameTest(maxTicks = 200)
+	public void swungMobKeepsRopeLength(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModRegistry.WEB_SHOOTER));
+		// High in open air (as the throw test), so nothing but the rope holds the zombie.
+		Vec3 start = helper.absoluteVec(new Vec3(1.5, 61, 1.5));
+		float[] yaw = {0f};
+		player.snapTo(start.x, start.y, start.z, yaw[0], 0f);
+		player.setNoGravity(true);
+		Zombie zombie = helper.spawn(EntityTypes.ZOMBIE, new Vec3(1.5, 60.5, 6.5));
+		zombie.setNoAi(true);
+		double[] worst = {0};
+		helper.startSequence()
+				.thenExecute(() -> {
+					if (!WebGrab.grab(player, 0, zombie)) helper.fail("the zombie could not be grabbed");
+				})
+				.thenIdle(10)
+				// Swung round fast: 30 degrees a tick for two turns, the rope checked every tick.
+				.thenExecuteFor(24, () -> {
+					yaw[0] += 30f;
+					player.setYRot(yaw[0]);
+					player.setYHeadRot(yaw[0]);
+					double rope = WebGrab.ropeLength(player, 0);
+					if (rope <= 0) helper.fail("the zombie was dropped mid-swing");
+					double d = zombie.getBoundingBox().getCenter().distanceTo(player.getEyePosition());
+					worst[0] = Math.max(worst[0], WebGrab.ropeStretch(player, 0));
+					if (yaw[0] % 180 == 0) System.out.println("[WebGrabGameTest] swing yaw " + yaw[0] + " rope " + rope + " seen " + d + " stretch " + WebGrab.ropeStretch(player, 0));
+				})
+				.thenExecute(() -> {
+					System.out.println("[WebGrabGameTest] swung zombie: worst rope stretch " + worst[0]);
+					if (worst[0] > 1.05) helper.fail("the rope stretched to " + worst[0] + " of its length (want 1.05 or less)");
+					WebGrab.letGo(player, 0, false);
+					// WEB4 carry-over: a web slam or throw leaves it dizzy, for the reactions table's time.
+					com.sparky.lanternring.slide.SlideSlam.daze(player, zombie, "slam");
+					if (!com.sparky.lanternring.slide.SlideSlam.dizzy(zombie)) helper.fail("the slammed zombie is not dizzy");
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * WEB4 line 8: a web shot into water sticks to nothing (no anchor, no pull, no slam), the same shot at dry ground
+	 * does; a cow in the water is grabbed by the line and reeled up out of it.
+	 */
+	@GameTest(maxTicks = 200)
+	public void webIntoWaterOnlyPullsThingsOut(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		// High in open air (no test walls over it): a stone tub, a pool 3 deep in one half, dry stone in the other.
+		for (int x = 0; x <= 7; x++) {
+			for (int z = 0; z <= 7; z++) {
+				for (int y = 40; y <= 43; y++) {
+					boolean wet = x >= 1 && x <= 3 && z >= 1 && z <= 6 && y >= 41;
+					level.setBlock(BlockPos.containing(helper.absoluteVec(new Vec3(x, y, z))), wet ? Blocks.WATER.defaultBlockState() : Blocks.STONE.defaultBlockState(), 2);
+				}
+			}
+		}
+		Vec3 down = new Vec3(0, -1, 0);
+		Vec3 eyeWet = helper.absoluteVec(new Vec3(2.5, 52, 3.5)), eyeDry = helper.absoluteVec(new Vec3(5.5, 52, 3.5));
+		if (WebRope.water(level, eyeWet, down) == null) helper.fail("the line did not meet the water");
+		if (WebRope.shoot(level, eyeWet, down, eyeWet.add(0, -0.5, 0)) != null) helper.fail("a line into water made an anchor");
+		if (WebRope.water(level, eyeDry, down) != null) helper.fail("dry stone read as water");
+		if (WebRope.shoot(level, eyeDry, down, eyeDry.add(0, -0.5, 0)) == null) helper.fail("the same shot at dry stone made no anchor");
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ModRegistry.WEB_SHOOTER));
+		Vec3 stand = helper.absoluteVec(new Vec3(2.5, 50.4, 3.5));
+		player.snapTo(stand.x, stand.y, stand.z, 0f, 90f);
+		player.setNoGravity(true);
+		Cow cow = helper.spawn(EntityTypes.COW, new Vec3(2.5, 41, 3.5));
+		helper.startSequence()
+				.thenIdle(5)
+				.thenExecute(() -> {
+					if (!cow.isInWater()) helper.fail("the cow is not in the water to start");
+					if (!WebGrab.grab(player, 0, cow)) helper.fail("the cow in the water could not be grabbed");
+				})
+				.thenIdle(30)
+				.thenExecute(() -> {
+					System.out.println("[WebGrabGameTest] cow pulled from the water to y " + cow.getY() + " (surface " + helper.absoluteVec(new Vec3(0, 44, 0)).y + "), in water " + cow.isInWater());
+					if (cow.isInWater()) helper.fail("the cow was not pulled out of the water: feet at " + cow.getY());
+					WebGrab.letGo(player, 0, false);
 				})
 				.thenSucceed();
 	}

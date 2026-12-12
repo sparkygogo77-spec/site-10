@@ -68,6 +68,18 @@ public final class PanelSettings {
 		return new PanelSettings();
 	}
 
+	/** The newest new-things block the panel has opened its New tab for. */
+	public String newSeen = "";
+
+	/** Joining with a newer list than last time: show the panel on its New tab, once. */
+	public void showNew(String latest) {
+		if (latest.equals(newSeen)) return;
+		newSeen = latest;
+		tab = "NEW";
+		shown = true;
+		save();
+	}
+
 	public boolean isFolded(String group) {
 		return folded.contains(group);
 	}
