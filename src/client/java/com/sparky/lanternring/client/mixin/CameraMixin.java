@@ -71,6 +71,14 @@ public abstract class CameraMixin {
 				if (trail.lengthSqr() > 1e-6) setPosition(position().add(trail));
 			}
 		}
+		// 🩸 Your gun's kick: the view goes up a little, comes past level and settles (GunKick).
+		com.sparky.lanternring.client.wound.GunKick.frame();
+		if (entity() instanceof net.minecraft.client.player.LocalPlayer) {
+			float k = detached ? 0.5f : 1f;
+			feelPitch += com.sparky.lanternring.client.wound.GunKick.viewPitch() * k;
+			feelYaw += com.sparky.lanternring.client.wound.GunKick.viewYaw() * k;
+			feelRoll += com.sparky.lanternring.client.wound.GunKick.viewRoll() * k;
+		}
 		slideRoll += feelRoll;
 		if (RingShake.pitch == 0f && RingShake.yaw == 0f && RingShake.roll == 0f && tilt == 0f && slideRoll == 0f && feelPitch == 0f && feelYaw == 0f) return;
 		setRotation(yRot + RingShake.yaw + feelYaw, xRot + RingShake.pitch + tilt + feelPitch);

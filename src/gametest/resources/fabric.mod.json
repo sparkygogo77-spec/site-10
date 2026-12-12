@@ -24,6 +24,8 @@
 		],
 		"fabric-client-gametest": [
 			"com.sparky.lanternring.test.BlueVillageShotsTest",
+			"com.sparky.lanternring.test.BulletWoundShotsTest",
+			"com.sparky.lanternring.test.HitboxScreenTest",
 			"com.sparky.lanternring.test.ChargeArmTest",
 			"com.sparky.lanternring.test.WebShooterTest",
 			"com.sparky.lanternring.test.DroppedRingTest",

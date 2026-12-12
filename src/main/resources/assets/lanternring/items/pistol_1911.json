@@ -1,6 +1,10 @@
 {
 	"model": {
-		"type": "minecraft:model",
-		"model": "lanternring:item/pistol_1911"
+		"type": "minecraft:special",
+		"base": "lanternring:item/pistol_1911",
+		"model": {
+			"type": "lanternring:gun",
+			"gun": "pistol_1911"
+		}
 	}
 }

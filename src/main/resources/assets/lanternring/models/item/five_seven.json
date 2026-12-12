@@ -1,0 +1,93 @@
+{
+	"gui_light": "front",
+	"textures": {
+		"particle": "lanternring:item/pistol_1911"
+	},
+	"display": {
+		"gui": {
+			"rotation": [
+				0,
+				90,
+				0
+			],
+			"translation": [
+				5.3,
+				0.21,
+				0
+			],
+			"scale": [
+				2.91,
+				2.91,
+				2.91
+			]
+		},
+		"fixed": {
+			"rotation": [
+				0,
+				90,
+				0
+			],
+			"translation": [
+				4.77,
+				0.19,
+				0
+			],
+			"scale": [
+				2.62,
+				2.62,
+				2.62
+			]
+		},
+		"ground": {
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"translation": [
+				0,
+				2,
+				0
+			],
+			"scale": [
+				1.8,
+				1.8,
+				1.8
+			]
+		},
+		"thirdperson_righthand": {
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"translation": [
+				0,
+				0.1,
+				-0.8
+			],
+			"scale": [
+				1.7,
+				1.7,
+				1.7
+			]
+		},
+		"firstperson_righthand": {
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"translation": [
+				0,
+				3,
+				0
+			],
+			"scale": [
+				2,
+				2,
+				2
+			]
+		}
+	}
+}

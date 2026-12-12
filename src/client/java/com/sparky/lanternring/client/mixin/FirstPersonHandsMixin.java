@@ -24,6 +24,11 @@ public abstract class FirstPersonHandsMixin {
 	private void lanternring$ringAndLantern(PlayerRenderState playerState, FirstPersonHandsAndItemsRenderState handsState,
 			float partialTick, float xRot, InteractionHand hand, float swing, ItemStack stack, float equip,
 			PoseStack poseStack, SubmitNodeCollector collector, int light, CallbackInfo ci) {
+		// 🩸 A gun in the main hand, drawn before anything else.
+		if (com.sparky.lanternring.client.wound.GunFirstPerson.render(playerState, hand, equip, stack, poseStack, collector, light, partialTick)) {
+			ci.cancel();
+			return;
+		}
 		// The raised ring Shield, in front of the hand holding the ring.
 		RiotShields.submitFirstPerson(poseStack, collector, hand, partialTick);
 		// The Hammer mode's construct hammer, swung down in front of you.
