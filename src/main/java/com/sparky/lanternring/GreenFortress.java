@@ -25,8 +25,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 
 /**
  * The Green Lantern's power (J, 2026-10-13: "Lantern fortress"): with the green lantern summoned,
- * hold the lantern key and a big dome of hard light rises up out of the ground around you, ring by
- * ring over {@link RingTuning#FORTRESS_RISE}. It stands where it rose for as long as you keep holding
+ * hold the lantern key and a big dome of hard light forms around you, from random points that run
+ * together over {@link RingTuning#FORTRESS_RISE}. It stands where it rose for as long as you keep holding
  * the key (at most {@link RingTuning#FORTRESS_TIME}), then comes apart into your ring. It only fills
  * open space: nothing is dug out.
  */
@@ -36,14 +36,18 @@ public final class GreenFortress {
 	private static final class Fortress {
 		final ServerLevel level;
 		final long started;
-		/** Every block of the dome's shell, lowest first. */
+		/** Every block of the dome's shell, in the order they form. */
 		final List<BlockPos> shell;
+		final int bottom;
 		final Set<BlockPos> placed = new HashSet<>();
 
 		Fortress(ServerLevel level, long started, List<BlockPos> shell) {
 			this.level = level;
 			this.started = started;
 			this.shell = shell;
+			int low = Integer.MAX_VALUE;
+			for (BlockPos pos : shell) low = Math.min(low, pos.getY());
+			this.bottom = low;
 		}
 	}
 
@@ -80,7 +84,7 @@ public final class GreenFortress {
 	static void start(ServerPlayer player) {
 		if (standing(player)) return;
 		ServerLevel level = player.level();
-		FORTS.put(player.getUUID(), new Fortress(level, level.getGameTime(), shell(player.blockPosition())));
+		FORTS.put(player.getUUID(), new Fortress(level, level.getGameTime(), FormOrder.fromPoints(shell(player.blockPosition()), BlockPos::asLong, level.getRandom())));
 		player.sendOverlayMessage(Component.translatable("message.lanternring.fortress").withStyle(ChatFormatting.GREEN));
 		level.playSound(null, player.blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.2f, 0.7f);
 		level.playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1.5f, 0.6f);
@@ -97,7 +101,7 @@ public final class GreenFortress {
 		f.placed.clear();
 	}
 
-	/** A hemisphere of shell blocks around {@code feet}, sorted bottom to top so it rises in rings. */
+	/** A hemisphere of shell blocks around {@code feet}, lowest first. */
 	private static List<BlockPos> shell(BlockPos feet) {
 		List<BlockPos> shell = new ArrayList<>();
 		Vec3 c = Vec3.atBottomCenterOf(feet);
@@ -130,16 +134,15 @@ public final class GreenFortress {
 		}
 	}
 
-	/** Fills the shell up to the height it has risen to, retrying spots something was standing in. */
+	/** Fills the shell as far as it has formed, retrying spots something was standing in. */
 	private static void rise(Fortress f, ServerPlayer player, long t) {
-		int bottom = f.shell.getFirst().getY();
+		int bottom = f.bottom;
 		float k = Math.min(1f, (t + 1) / (float) Math.max(1, RingTuning.FORTRESS_RISE.ticks()));
-		int top = bottom + (int) Math.ceil((RADIUS + 1) * k);
+		int formed = (int) Math.ceil(f.shell.size() * k);
 		BlockState inner = Corps.GREEN.tint(ModRegistry.LIGHT_CONSTRUCT.defaultBlockState()).setValue(LightConstructBlock.HELD, true);
 		BlockState rim = inner.setValue(LightConstructBlock.RIM, true);
 		int newly = 0;
-		for (BlockPos pos : f.shell) {
-			if (pos.getY() > top) break;
+		for (BlockPos pos : f.shell.subList(0, formed)) {
 			if (f.placed.contains(pos)) continue;
 			// The bottom ring glows like a wall's outline.
 			BlockState want = pos.getY() <= bottom ? rim : inner;

@@ -24,11 +24,20 @@ public class SentryConstructRenderer extends MobRenderer<SentryConstruct, Sentry
 
 	public static class State extends GuardianRenderState {
 		float life;
+		/** How much of it is there (Forming), and which order its parts come in. */
+		float formed = 1f;
+		int seed;
 		Corps corps = Corps.GREEN;
 	}
 
 	public SentryConstructRenderer(EntityRendererProvider.Context context) {
-		super(context, new GuardianModel(context.bakeLayer(ModelLayers.GUARDIAN)), 0.4f);
+		super(context, new GuardianModel(context.bakeLayer(ModelLayers.GUARDIAN)) {
+			@Override
+			public void setupAnim(GuardianRenderState state) {
+				super.setupAnim(state);
+				if (state instanceof State s) Forming.apply(root(), s.formed, s.seed);
+			}
+		}, 0.4f);
 	}
 
 	@Override
@@ -74,5 +83,7 @@ public class SentryConstructRenderer extends MobRenderer<SentryConstruct, Sentry
 		}
 		state.attackTargetPosition = null;
 		state.life = entity.lifeFraction();
+		state.formed = Forming.amount(entity, partialTicks);
+		state.seed = entity.getId();
 	}
 }

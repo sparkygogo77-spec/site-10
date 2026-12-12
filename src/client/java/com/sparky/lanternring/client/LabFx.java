@@ -166,7 +166,10 @@ public final class LabFx {
 				if (b != null) RingEmit.hold(b, fx.to(), fx.value());
 				if (b != null && b == Minecraft.getInstance().player) DelugeRecallInput.formed(Minecraft.getInstance());
 			}
-			case REFLECT -> burst(fx.from(), 18, 0.22);
+			case REFLECT -> {
+				burst(fx.from(), 18, 0.22);
+				RiotShields.hit(fx.from());
+			}
 			case FEAR_NUKE -> FearNukeFx.start(fx.from(), fx.to(), (int) fx.value());
 			case FEAR_BURST -> {
 				FearNukeFx.burst(fx.from());
@@ -183,7 +186,7 @@ public final class LabFx {
 			}
 			case NUKE_AURA -> NukeAuraFx.start(fx.from(), fx.to().distanceTo(fx.from()), (int) fx.value(), fx.variant());
 			case BLACK_HOLE_MARK -> {
-				BlackHoleFx.marker(fx.from(), fx.value(), fx.variant());
+				BlackHoleFx.marker(fx.bearer(), fx.from(), fx.value(), fx.variant());
 				if (b != null) RingEmit.aimThread(b, fx.from());
 			}
 			case BLACK_HOLE -> BlackHoleFx.open(fx.from(), fx.to().subtract(fx.from()), (int) fx.value(), fx.variant());
@@ -247,16 +250,10 @@ public final class LabFx {
 		}
 	}
 
-	/** Army mode's aim: a ring of motes where the construct will form (bigger for the Warden and Dragon). */
+	/** Army mode's aim: where the construct will form, a ring as wide as it stands (the Warden, the Dragon, the Sentry) with a broken one turning inside. */
 	static void allyMarker(Vec3 at, int type) {
-		RandomSource r = random();
-		double radius = type == 2 ? 0.6 : type == 1 ? 1.6 : 0.9;
-		int motes = (int) (radius * 14);
-		double spin = r.nextDouble() * Math.PI * 2;
-		for (int i = 0; i < motes; i++) {
-			double a = spin + i * Math.PI * 2 / motes;
-			spawn(ModParticles.MOTE, at.add(Math.cos(a) * radius, 0.1, Math.sin(a) * radius), new Vec3(0, 0.01, 0), 0.8f);
-		}
+		double radius = type == 2 ? 0.8 : type == 1 ? 2.2 : 1.2;
+		AimLines.show(who("ally"), "ally" + type, at, () -> List.of(AimLines.circle(radius, 0.16, 0, 0), AimLines.circle(radius * 0.62, 0.12, type + 3, 0.05)));
 	}
 
 	/** A construct forming: light rising up the height of its body, then a burst. */
@@ -273,54 +270,39 @@ public final class LabFx {
 
 	/**
 	 * The Anvil's aim: the outline of what will drop (the anvil's top face with its horn and base,
-	 * the drill tank, the anchor's arms and stock, or the ship) traced in glowing motes flat
-	 * on the ground. Redrawn every other tick, so it follows the cursor.
+	 * the drill tank, the anchor's arms and stock, or the ship) traced in hard light flat
+	 * on the ground. AimLines keeps it gliding after the cursor.
 	 */
 	public static void anvilMarker(Vec3 at, Vec3 facing) {
-		RandomSource r = random();
-		// The facing's length is the anvil's size (1, 3 or 5): the outline scales with it.
-		double size = Math.max(1, Math.round(facing.length()));
+		// The facing's length is the anvil's size (1, 3, 5 or 7): each level drops its own shape.
+		int size = (int) Math.max(1, Math.round(facing.length()));
+		boolean alongX = Math.abs(facing.z) > Math.abs(facing.x);
 		// Same layout as AnvilShape: the long side runs across the way the bearer faces.
-		Vec3 along = (Math.abs(facing.z) > Math.abs(facing.x) ? new Vec3(1, 0, 0) : new Vec3(0, 0, 1)).scale(size);
-		Vec3 across = (Math.abs(facing.z) > Math.abs(facing.x) ? new Vec3(0, 0, 1) : new Vec3(1, 0, 0)).scale(size);
-		Vec3 base = at.add(0, 0.08, 0);
-		// Bigger outlines keep about the same gap between motes, with slightly bigger motes.
-		double step = 1 / Math.sqrt(size);
-		float grow = (float) Math.sqrt(size);
-		if (size >= 7) {
-			// Level 4, the ship, seen from above as it will land: its hull, and its funnels and bridge.
-			along = along.scale(1 / size);
-			across = across.scale(1 / size);
-			trace(base, along, across, new double[][] {{-6.5, -2}, {-5, -5}, {0, -6.5}, {5, -5}, {6.5, -2}, {6.5, 3.5}, {-6.5, 3.5}}, 0.3, 1.5f * grow);
-			trace(base, along, across, new double[][] {{-5.5, 3.5}, {5.5, 3.5}, {5.5, 8.5}, {-5.5, 8.5}}, 0.35, 1.3f * grow);
-			trace(base, along, across, new double[][] {{-0.5, 8.5}, {0.5, 8.5}, {0.5, 14.5}, {-0.5, 14.5}}, 0.35, 1.1f * grow);
-			sprinkle(r, base, along, across, 6.5, 6.5, (int) (6 * size));
-			craterRing(base, along, across, 15, 16, 3);
-		} else if (size >= 5) {
-			// Level 3, the anchor, seen from above: its arms and stock in one line.
-			along = along.scale(1 / size);
-			across = across.scale(1 / size);
-			trace(base, along, across, new double[][] {{-12, -1.5}, {12, -1.5}, {12, 1.5}, {-12, 1.5}}, 0.3, 1.5f * grow);
-			sprinkle(r, base, along, across, 12, 1.5, (int) (6 * size));
-			craterRing(base, along, across, 17, 7.5, 0);
-		} else if (size >= 3) {
-			// Level 2, the drill tank: its tracks and cab, and the drill under it.
-			along = along.scale(1 / size);
-			across = across.scale(1 / size);
-			trace(base, along, across, new double[][] {{-6.5, -4.5}, {6.5, -4.5}, {6.5, 2.5}, {3.5, 2.5}, {3.5, 6.5}, {-3.5, 6.5}, {-3.5, 2.5}, {-6.5, 2.5}}, 0.3, 1.5f * grow);
-			trace(base, along, across, circle(4, 24), 0.4, 1.1f * grow);
-			sprinkle(r, base, along, across, 6, 5, (int) (6 * size));
-			craterRing(base, along, across, 9.5, 9.5, 0);
-		} else {
-			double[][] outline = {{-1.5, -1.5}, {2.5, -1.5}, {2.5, 1.5}, {-1.5, 1.5}, {-1.5, 0.5}, {-3.5, 0.5}, {-3.5, -0.5}, {-1.5, -0.5}};
-			trace(base, along, across, outline, 0.2 * step, 1.5f * grow);
-			trace(base, along, across, new double[][] {{-1.5, -1.5}, {1.5, -1.5}, {1.5, 1.5}, {-1.5, 1.5}}, 0.4 * step, 1.1f * grow);
-			for (int i = 0; i < count((int) (6 * size)); i++) {
-				Vec3 p = base.add(along.scale(r.nextDouble() * 4 - 1.5)).add(across.scale(r.nextDouble() * 3 - 1.5));
-				spawn(ModParticles.MOTE, p, new Vec3(0, 0.03, 0), 0.7f);
+		Vec3 along = alongX ? new Vec3(1, 0, 0) : new Vec3(0, 0, 1), across = alongX ? new Vec3(0, 0, 1) : new Vec3(1, 0, 0);
+		AimLines.show(who("anvil"), "anvil" + size + alongX, at, () -> {
+			List<AimLines.Line> lines = new ArrayList<>();
+			if (size >= 7) {
+				// Level 4, the ship, seen from above as it will land: its hull, its bridge and its mast.
+				lines.add(AimLines.outline(along, across, new double[][] {{-6.5, -2}, {-5, -5}, {0, -6.5}, {5, -5}, {6.5, -2}, {6.5, 3.5}, {-6.5, 3.5}}, 0.3));
+				lines.add(AimLines.outline(along, across, new double[][] {{-5.5, 3.5}, {5.5, 3.5}, {5.5, 8.5}, {-5.5, 8.5}}, 0.22));
+				lines.add(AimLines.outline(along, across, new double[][] {{-0.5, 8.5}, {0.5, 8.5}, {0.5, 14.5}, {-0.5, 14.5}}, 0.18));
+				lines.add(AimLines.ring(along, across, 15, 16, 3, 0.3, 24, 0.004, true));
+			} else if (size >= 5) {
+				// Level 3, the anchor, seen from above: its arms and stock in one line.
+				lines.add(AimLines.outline(along, across, new double[][] {{-12, -1.5}, {12, -1.5}, {12, 1.5}, {-12, 1.5}}, 0.28));
+				lines.add(AimLines.ring(along, across, 17, 7.5, 0, 0.28, 22, 0.004, true));
+			} else if (size >= 3) {
+				// Level 2, the drill tank: its tracks and cab, and the drill under it.
+				lines.add(AimLines.outline(along, across, new double[][] {{-6.5, -4.5}, {6.5, -4.5}, {6.5, 2.5}, {3.5, 2.5}, {3.5, 6.5}, {-3.5, 6.5}, {-3.5, 2.5}, {-6.5, 2.5}}, 0.24));
+				lines.add(AimLines.ring(along, across, 4, 4, 0, 0.18, 6, 0.05, true));
+				lines.add(AimLines.ring(along, across, 9.5, 9.5, 0, 0.24, 18, 0.006, true));
+			} else {
+				lines.add(AimLines.outline(along, across, new double[][] {{-1.5, -1.5}, {2.5, -1.5}, {2.5, 1.5}, {-1.5, 1.5}, {-1.5, 0.5}, {-3.5, 0.5}, {-3.5, -0.5}, {-1.5, -0.5}}, 0.18));
+				// How far its crater will reach (Anvils.inCrater), so you see what it will smash before you drop it.
+				lines.add(AimLines.ring(along, across, 6.5, 6.5, 0, 0.2, 14, 0.008, true));
 			}
-			craterRing(base, along, across, 6.5, 6.5, 0);
-		}
+			return lines;
+		});
 	}
 
 	/**
@@ -328,76 +310,13 @@ public final class LabFx {
 	 * started the deck's front edge is outlined too, so you can see the level it's locked to.
 	 */
 	public static void bridgeMarker(Vec3 picked, Vec3 front, int built) {
-		box(picked, 0.52, 1.2f);
-		if (built > 0 || front.distanceToSqr(picked) > 0.25) box(front, 0.52, 0.9f);
+		AimLines.show(who("bridge"), "block", picked, () -> AimLines.cube(0.53, 0.09));
+		if (built > 0 || front.distanceToSqr(picked) > 0.25) AimLines.show(who("bridge-front"), "block", front, () -> AimLines.cube(0.53, 0.07));
 	}
 
-	/** An outline of motes round the block centred at c. */
-	private static void box(Vec3 c, double h, float size) {
-		double[] s = {-h, h};
-		for (double a : s) {
-			for (double b : s) {
-				for (double t = -h; t <= h + 1e-6; t += 0.17) {
-					mark(c.add(t, a, b), size);
-					mark(c.add(a, t, b), size);
-					mark(c.add(a, b, t), size);
-				}
-			}
-		}
-	}
-
-	private static void mark(Vec3 at, float size) {
-		ConstructParticle p = spawn(ModParticles.MOTE, at, Vec3.ZERO, size);
-		if (p != null) p.lasting(3);
-	}
-
-	/**
-	 * A dashed ring round the Anvil's marker showing how far its crater will reach (the crater's
-	 * shape at ground level, Anvils.inCrater), so you can see what it will smash before you drop it.
-	 */
-	private static void craterRing(Vec3 base, Vec3 along, Vec3 across, double halfAlong, double halfAcross, double shiftAcross) {
-		double around = Math.PI * (halfAlong + halfAcross);
-		int dashes = Math.max(12, (int) (around / 1.6));
-		for (int d = 0; d < dashes; d++) {
-			// Each dash covers the first half of its slot, three motes long.
-			for (int k = 0; k < 3; k++) {
-				double a = (d + k / 6.0) * Math.PI * 2 / dashes;
-				Vec3 p = base.add(along.scale(Math.cos(a) * halfAlong)).add(across.scale(Math.sin(a) * halfAcross + shiftAcross));
-				ConstructParticle m = spawn(ModParticles.MOTE, p, Vec3.ZERO, 1.1f);
-				if (m != null) m.lasting(3);
-			}
-		}
-	}
-
-	private static double[][] circle(double radius, int points) {
-		double[][] out = new double[points][];
-		for (int i = 0; i < points; i++) {
-			double a = i * Math.PI * 2 / points;
-			out[i] = new double[] {Math.cos(a) * radius, Math.sin(a) * radius};
-		}
-		return out;
-	}
-
-	/** A few motes rising anywhere in a box round the middle. */
-	private static void sprinkle(RandomSource r, Vec3 base, Vec3 along, Vec3 across, double halfAlong, double halfAcross, int n) {
-		for (int i = 0; i < count(n); i++) {
-			Vec3 p = base.add(along.scale((r.nextDouble() * 2 - 1) * halfAlong)).add(across.scale((r.nextDouble() * 2 - 1) * halfAcross));
-			spawn(ModParticles.MOTE, p, new Vec3(0, 0.03, 0), 0.7f);
-		}
-	}
-
-	private static void trace(Vec3 base, Vec3 along, Vec3 across, double[][] points, double step, float size) {
-		for (int i = 0; i < points.length; i++) {
-			double[] a = points[i];
-			double[] b = points[(i + 1) % points.length];
-			double len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-			for (double t = 0; t < len; t += step) {
-				double u = a[0] + (b[0] - a[0]) * t / len;
-				double v = a[1] + (b[1] - a[1]) * t / len;
-				ConstructParticle p = spawn(ModParticles.MOTE, base.add(along.scale(u)).add(across.scale(v)), Vec3.ZERO, size);
-				if (p != null) p.lasting(3);
-			}
-		}
+	/** Whose marker this is: each bearer's own glides on its own. */
+	private static String who(String power) {
+		return power + (bearer == null ? -1 : bearer.getId());
 	}
 
 	/**
@@ -405,12 +324,10 @@ public final class LabFx {
 	 * ring and a few rising motes in the middle where the globe comes down.
 	 */
 	public static void delugeMarker(Vec3 at, double radius) {
-		RandomSource r = random();
-		Vec3 base = at.add(0, 0.08, 0);
-		Vec3 x = new Vec3(1, 0, 0), z = new Vec3(0, 0, 1);
-		trace(base, x, z, circle(radius, (int) (radius * 5)), 0.45, 1.4f);
-		trace(base, x, z, circle(1.5, 10), 0.35, 1.1f);
-		sprinkle(r, base, x, z, radius * 0.6, radius * 0.6, (int) (radius * 0.8));
+		AimLines.show(who("splash"), "splash" + Math.round(radius * 10), at, () -> List.of(
+				AimLines.circle(radius, Math.min(0.3, 0.14 + radius * 0.012), 0, 0),
+				AimLines.circle(radius * 0.72, 0.16, 10, -0.02),
+				AimLines.circle(Math.min(1.5, radius * 0.3), 0.14, 0, 0)));
 	}
 
 	/**

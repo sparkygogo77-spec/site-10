@@ -29,7 +29,6 @@ import net.minecraft.world.phys.Vec3;
  * Complementary already know how to draw.
  */
 public final class ShockwaveDomes {
-	private static final Identifier GLASS = LanternRing.id("textures/entity/shockwave_glass.png");
 	private static final int FULL_BRIGHT = 0xF000F0;
 	/** Lowest point of the dome, as an angle below the horizon, so it meets slopes and steps. */
 	private static final double BOTTOM = -0.15;
@@ -38,16 +37,10 @@ public final class ShockwaveDomes {
 	private static final float START_RADIUS = 0.4f;
 	/** Ticks the dome takes to fade away once it is full size. */
 	private static final float FADE = 5f;
-	/** Tint on the body and at the bright edges; the texture itself carries the jade colour. */
-	private static final float[] JADE = {0.86f, 0.92f, 0.88f};
-	private static final float[] EDGE = {1f, 1f, 1f};
 	/** The texture repeats every this many segments around and rings up the dome. */
 	private static final int TILE_SEGS = 6;
 	private static final int TILE_RINGS = 5;
-	/** Smoke animation: frames in the sheet, its grid size and ticks per frame (as the blocks). */
-	private static final int FRAMES = 64;
-	private static final int GRID = 8;
-	private static final int FRAME_TICKS = 3;
+	private static final int GRID = HardLight.GRID;
 	/** Half a texel of the 1024px sheet, so a frame never samples its neighbour. */
 	private static final float INSET = 0.5f / 1024f;
 	/** How tall the bright band along the dome's foot is, in blocks. */
@@ -90,9 +83,14 @@ public final class ShockwaveDomes {
 			pose.pushPose();
 			pose.translate(dome.center.x - cam.x, dome.center.y - cam.y, dome.center.z - cam.z);
 			Vec3 eye = cam.subtract(dome.center);
-			int frame = Math.floorMod((int) (now / FRAME_TICKS), FRAMES);
-			RenderType glass = RenderTypes.entityTranslucentEmissive(CorpsTint.texture(GLASS, dome.corps));
-			ctx.submitNodeCollector().submitCustomGeometry(pose, glass, (p, vc) -> mesh(p, vc, radius, fade, eye, frame));
+			int frame = HardLight.frame(now);
+			float[] face = HardLight.face(dome.corps), edge = HardLight.edge(dome.corps);
+			RenderType glass = RenderTypes.entityTranslucentEmissive(HardLight.glass(dome.corps));
+			ctx.submitNodeCollector().submitCustomGeometry(pose, glass, (p, vc) -> {
+				mesh(p, vc, radius, fade, eye, frame, face, false);
+				// The silhouette and the foot, in the plain neon of every construct's edge, a hair outside the glass.
+				mesh(p, vc, radius * 1.004f, fade, eye, frame, edge, true);
+			});
 			pose.popPose();
 		}
 	}
@@ -102,7 +100,7 @@ public final class ShockwaveDomes {
 	}
 
 	/** The sphere cap as quads; eye is the camera relative to the dome's centre. */
-	private static void mesh(PoseStack.Pose pose, VertexConsumer vc, float radius, float fade, Vec3 eye, int frame) {
+	private static void mesh(PoseStack.Pose pose, VertexConsumer vc, float radius, float fade, Vec3 eye, int frame, float[] tint, boolean glow) {
 		float cell = 1f / GRID;
 		float fu = (frame % GRID) * cell, fv = (frame / GRID) * cell;
 		for (int ring = 0; ring < RINGS; ring++) {
@@ -116,16 +114,12 @@ public final class ShockwaveDomes {
 				double y1 = (seg + 1) * Math.PI * 2 / SEGMENTS;
 				float u0 = fu + INSET + (cell - 2 * INSET) * (seg % TILE_SEGS) / (float) TILE_SEGS;
 				float u1 = fu + INSET + (cell - 2 * INSET) * (seg % TILE_SEGS + 1) / (float) TILE_SEGS;
-				vertex(pose, vc, radius, fade, eye, y0, p0, u0, v0);
-				vertex(pose, vc, radius, fade, eye, y0, p1, u0, v1);
-				vertex(pose, vc, radius, fade, eye, y1, p1, u1, v1);
-				vertex(pose, vc, radius, fade, eye, y1, p0, u1, v0);
+				vertex(pose, vc, radius, fade, eye, y0, p0, u0, v0, tint, glow);
+				vertex(pose, vc, radius, fade, eye, y0, p1, u0, v1, tint, glow);
+				vertex(pose, vc, radius, fade, eye, y1, p1, u1, v1, tint, glow);
+				vertex(pose, vc, radius, fade, eye, y1, p0, u1, v0, tint, glow);
 			}
 		}
-	}
-
-	private static float mix(int channel, float t) {
-		return JADE[channel] + (EDGE[channel] - JADE[channel]) * t;
 	}
 
 	private static double pitch(int ring) {
@@ -133,7 +127,7 @@ public final class ShockwaveDomes {
 	}
 
 	private static void vertex(PoseStack.Pose pose, VertexConsumer vc, float radius, float fade, Vec3 eye,
-			double yaw, double pitch, float u, float v) {
+			double yaw, double pitch, float u, float v, float[] tint, boolean edge) {
 		float nx = (float) (Math.cos(yaw) * Math.cos(pitch));
 		float ny = (float) Math.sin(pitch);
 		float nz = (float) (Math.sin(yaw) * Math.cos(pitch));
@@ -146,9 +140,10 @@ public final class ShockwaveDomes {
 		float rim = (float) Math.pow(1 - facing, 4);
 		float foot = Math.max(0f, 1f - (y - (float) Math.sin(BOTTOM) * radius) / BAND);
 		float glow = Math.min(1f, Math.max(rim, foot * foot));
-		float alpha = fade * (0.85f + 0.15f * glow);
+		float alpha = edge ? fade * 0.8f * glow : fade * (0.72f + 0.2f * glow);
+		if (edge) u = v = HardLight.SOLID;
 		vc.addVertex(pose, x, y, z)
-				.setColor(mix(0, glow), mix(1, glow), mix(2, glow), alpha)
+				.setColor(tint[0], tint[1], tint[2], alpha)
 				.setUv(u, v)
 				.setOverlay(OverlayTexture.NO_OVERLAY)
 				.setLight(FULL_BRIGHT)

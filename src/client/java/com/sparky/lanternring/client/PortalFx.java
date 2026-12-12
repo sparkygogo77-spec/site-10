@@ -65,6 +65,12 @@ public final class PortalFx {
 		}
 	}
 
+	/** True when an open portal's middle is within {@code reach} of at. */
+	public static boolean near(Vec3 at, double reach) {
+		for (Portal p : PORTALS.values()) if (p.center.distanceToSqr(at) < reach * reach) return true;
+		return false;
+	}
+
 	static void tick(Minecraft mc) {
 		if (mc.level != seenLevel) {
 			PORTALS.clear();
@@ -116,7 +122,44 @@ public final class PortalFx {
 				oval(pp, vc, p.yaw, s * 0.82f, -spin * 1.6f, 0.55f, 0.02f);
 				oval(pp, vc, p.yaw, s * 0.82f, -spin * 1.6f, 0.55f, -0.02f);
 			});
+			// 💚 A frame of hard light holds it open: neon either side of a dark core, with light running round it.
+			ctx.submitNodeCollector().submitCustomGeometry(pose, FRAME, (pp, vc) -> frame(pp, vc, p.yaw, s, now));
 			pose.popPose();
+		}
+	}
+
+	private static final net.minecraft.client.renderer.rendertype.RenderType FRAME =
+			net.minecraft.client.renderer.rendertype.RenderTypes.entityTranslucentEmissive(LanternRing.id("textures/entity/mob_white.png"));
+	private static final int FRAME_SEGMENTS = 48;
+
+	private static void frame(PoseStack.Pose pose, VertexConsumer vc, float yaw, float size, float now) {
+		Vec3 n = Portals.normal(yaw);
+		float tx = (float) n.z, tz = (float) -n.x;
+		float[] edge = HardLight.edge(com.sparky.lanternring.Corps.GREEN);
+		float[] core = {0.02f, 0.30f, 0.11f};
+		float grow = Math.min(1f, size);
+		for (int i = 0; i < FRAME_SEGMENTS; i++) {
+			float a0 = i * Mth.TWO_PI / FRAME_SEGMENTS, a1 = (i + 1) * Mth.TWO_PI / FRAME_SEGMENTS;
+			float run = 0.72f + 0.28f * Mth.sin(a0 * 3 - now * 0.12f);
+			// Three bands across the frame's width on each face, and its outer and inner walls.
+			for (float d : new float[] {0.07f, -0.07f}) {
+				ribbon(pose, vc, n, tx, tz, a0, a1, size, -0.02f, 0.03f, d, d, edge, grow * run);
+				ribbon(pose, vc, n, tx, tz, a0, a1, size, 0.03f, 0.11f, d, d, core, grow * 0.95f);
+				ribbon(pose, vc, n, tx, tz, a0, a1, size, 0.11f, 0.16f, d, d, edge, grow * run);
+			}
+			ribbon(pose, vc, n, tx, tz, a0, a1, size, 0.16f, 0.16f, 0.07f, -0.07f, core, grow * 0.95f);
+			ribbon(pose, vc, n, tx, tz, a0, a1, size, -0.02f, -0.02f, 0.07f, -0.07f, core, grow * 0.95f);
+		}
+	}
+
+	/** One quad of the frame from angle a0 to a1, between two offsets out from the oval's rim (o0, o1) and two depths. */
+	private static void ribbon(PoseStack.Pose pose, VertexConsumer vc, Vec3 n, float tx, float tz, float a0, float a1, float size,
+			float o0, float o1, float d0, float d1, float[] c, float alpha) {
+		float[][] k = {{a0, o0, d0}, {a1, o0, d0}, {a1, o1, d1}, {a0, o1, d1}};
+		for (float[] q : k) {
+			float w = ((float) Portals.HALF_WIDTH + q[1]) * size * Mth.cos(q[0]), h = ((float) Portals.HALF_HEIGHT + q[1]) * size * Mth.sin(q[0]);
+			vc.addVertex(pose, tx * w + (float) n.x * q[2], h, tz * w + (float) n.z * q[2]).setColor(c[0], c[1], c[2], alpha).setUv(0.5f, 0.5f)
+					.setOverlay(OverlayTexture.NO_OVERLAY).setLight(ShaderGlow.light(0.9f)).setNormal(pose, (float) n.x, 0, (float) n.z);
 		}
 	}
 

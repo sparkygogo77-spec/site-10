@@ -57,6 +57,13 @@ public final class FeelMath {
 		return weight * near * near;
 	}
 
+	/** How strongly a blow is felt {@code dist} blocks from it: 1 at the spot, easing to nothing at {@code reach}. */
+	public static float nearness(double dist, double reach) {
+		if (reach <= 0 || dist >= reach) return 0f;
+		float near = 1f - (float) (Math.max(0, dist) / reach);
+		return near * near * (3 - 2 * near);
+	}
+
 	/** Shake noise in -1..1: three sines at unrelated rates, so it never reads as a clean wobble. */
 	public static float shake(float t, int seed) {
 		float a = seed * 1.618f;

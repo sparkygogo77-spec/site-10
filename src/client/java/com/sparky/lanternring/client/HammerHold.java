@@ -4,7 +4,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.sparky.lanternring.Corps;
-import com.sparky.lanternring.LanternRing;
 import com.sparky.lanternring.net.RingFxPayload;
 import it.unimi.dsi.fastutil.ints.Int2ObjectMap;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
@@ -16,7 +15,6 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
@@ -32,7 +30,6 @@ import net.minecraft.world.entity.player.Player;
  * first person in front of you ({@link #submitFirstPerson}).
  */
 public final class HammerHold {
-	private static final Identifier GLASS = LanternRing.id("textures/entity/shockwave_glass.png");
 	private static final int FULL_BRIGHT = 0xF000F0;
 	/** Ticks the hammer stays down on the ground after the smash, fading over the last of them. */
 	private static final int LINGER = 10;
@@ -41,8 +38,6 @@ public final class HammerHold {
 	private static final float HEAD_HALF_LONG = 0.42f, HEAD_HALF = 0.24f;
 	/** The faces are see-through, the head's edges glow solid. */
 	private static final float FACE_ALPHA = 0.55f, RIM_ALPHA = 0.95f;
-	private static final float[] JADE = {0.80f, 1f, 0.85f};
-	private static final float[] EDGE = {0.85f, 1f, 0.9f};
 	/** Third person arm angle (xRot): raised up and back behind the head, and swung down in front. */
 	private static final float WIND = -Mth.PI - 0.55f, STRUCK = -0.45f;
 	/** First person: where the hammer's grip is in hand space, and its tilt back (raised) and forward (struck). */
@@ -165,23 +160,21 @@ public final class HammerHold {
 
 	/** The hammer with its grip at the origin and the handle along +y, the head across its end. */
 	private static void submit(PoseStack pose, SubmitNodeCollector collector, Corps corps, float a, Player player, float faceAlpha) {
-		float[] face = CorpsTint.apply(corps, JADE[0], JADE[1], JADE[2]);
-		float[] edge = CorpsTint.apply(corps, EDGE[0], EDGE[1], EDGE[2]);
-		RenderType glass = RenderTypes.entityTranslucentEmissive(CorpsTint.texture(GLASS, corps));
+		float[] face = HardLight.face(corps), edge = HardLight.edge(corps);
+		RenderType glass = RenderTypes.entityTranslucentEmissive(HardLight.glass(corps));
 		float now = player.tickCount + Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
-		// The Shield's smoke animation: 64 frames in an 8x8 grid, 3 ticks each.
-		int frame = Math.floorMod((int) (now / 3), 64);
+		int frame = HardLight.frame(now);
 		float cell = 1f / 8, fu = (frame % 8) * cell, fv = (frame / 8) * cell;
 		collector.submitCustomGeometry(pose, glass, (p, vc) -> {
-			float[] uv = {fu, fv, cell};
+			float[] uv = {fu, fv, cell}, solid = {HardLight.SOLID, HardLight.SOLID, 1f / 1024f};
 			// The handle, with a brighter grip.
-			box(p, vc, uv, -HANDLE_HALF, -GRIP_BELOW, -HANDLE_HALF, HANDLE_HALF, HANDLE, HANDLE_HALF, edge, a * RIM_ALPHA);
+			box(p, vc, solid, -HANDLE_HALF, -GRIP_BELOW, -HANDLE_HALF, HANDLE_HALF, HANDLE, HANDLE_HALF, edge, a * RIM_ALPHA);
 			// The head: a see-through block with a solid band round each end.
 			float hy = HANDLE + HEAD_HALF * 0.6f;
 			box(p, vc, uv, -HEAD_HALF, hy - HEAD_HALF, -HEAD_HALF_LONG + 0.08f, HEAD_HALF, hy + HEAD_HALF, HEAD_HALF_LONG - 0.08f, face, a * faceAlpha);
 			for (int s = -1; s <= 1; s += 2) {
 				float z0 = s < 0 ? -HEAD_HALF_LONG : HEAD_HALF_LONG - 0.08f;
-				box(p, vc, uv, -HEAD_HALF - 0.02f, hy - HEAD_HALF - 0.02f, z0, HEAD_HALF + 0.02f, hy + HEAD_HALF + 0.02f, z0 + 0.08f, edge, a * RIM_ALPHA);
+				box(p, vc, solid, -HEAD_HALF - 0.02f, hy - HEAD_HALF - 0.02f, z0, HEAD_HALF + 0.02f, hy + HEAD_HALF + 0.02f, z0 + 0.08f, edge, a * RIM_ALPHA);
 			}
 		});
 	}

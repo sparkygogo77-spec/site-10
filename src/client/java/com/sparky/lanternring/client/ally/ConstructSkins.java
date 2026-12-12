@@ -16,9 +16,9 @@ import net.minecraft.resources.Identifier;
 
 /**
  * Hard-light skins for the Army constructs, made when one is first drawn from the mob's own
- * texture: every detail of the warden, dragon or guardian kept, recoloured into jade with the
- * R2 K1 dark jade fragments (construct_skin_r2k1.png) over it and a thin bright rim round each
- * cube face (see paint). The faces are painted bright and nearly solid rather than faint (a faint
+ * texture: every detail of the warden, dragon or guardian kept, recoloured into jade with a
+ * thin bright rim round each cube face. Green ones wear the construct look picked in the Ring Lab (H1 neon hex
+ * by default), like the blocks; the older R2 K1 jade (see paint) is left for a look that has no strip. The faces are painted bright and nearly solid rather than faint (a faint
  * layer just looks dim; see the Blockbench glow note). Red constructs wear J's Red construct look
  * instead (Ring Lab "Red constructs", R1 magma or R2 bloodfire), stepping through its frames.
  */
@@ -35,6 +35,8 @@ public final class ConstructSkins {
 	/** Frames of the Red look's strip a skin steps through, and the ticks each one shows. */
 	private static final int RED_FRAMES = 8;
 	private static final int RED_FRAME_TICKS = 6;
+	/** Green's hex glides slowly: the same loop its blocks take (96 ticks). */
+	private static final int GREEN_FRAME_TICKS = 12;
 
 	private ConstructSkins() {
 	}
@@ -49,8 +51,9 @@ public final class ConstructSkins {
 
 	/** The same in another corps' colour (the jade turned to it, see CorpsTint). */
 	public static Identifier get(String name, ModelPart root, Identifier vanilla, int scale, Corps corps) {
-		String strip = corps == Corps.RED ? LabSettings.get().redLook.strip : null;
-		if (strip != null) return red(name, root, vanilla, scale, strip);
+		// Red and Green wear the construct look J picked for their blocks, stepping through it as the blocks do.
+		String strip = corps == Corps.RED ? LabSettings.get().redLook.strip : corps == Corps.GREEN ? LabSettings.get().constructLook.strip : null;
+		if (strip != null) return picked(name, root, vanilla, scale, strip, corps);
 		Identifier id = LanternRing.id("dynamic/construct_" + name + (corps == Corps.GREEN ? "" : "_" + corps.getSerializedName()));
 		if (MADE.containsKey(id)) return id;
 		MADE.put(id, id);
@@ -70,27 +73,26 @@ public final class ConstructSkins {
 	 * (construct_ripples_red_r1/r2) instead of tinted jade, with the same bright rim, stepping through
 	 * RED_FRAMES of the strip as the game runs, like the Wall does.
 	 */
-	private static Identifier red(String name, ModelPart root, Identifier vanilla, int scale, String strip) {
+	private static Identifier picked(String name, ModelPart root, Identifier vanilla, int scale, String strip, Corps corps) {
 		Minecraft mc = Minecraft.getInstance();
 		long time = mc.level == null ? 0 : mc.level.getGameTime();
-		int frame = (int) (time / RED_FRAME_TICKS % RED_FRAMES);
+		int frame = (int) (time / (corps == Corps.RED ? RED_FRAME_TICKS : GREEN_FRAME_TICKS) % RED_FRAMES);
 		Identifier id = LanternRing.id("dynamic/construct_" + name + "_" + strip + "_" + frame);
 		if (MADE.containsKey(id)) return id;
 		MADE.put(id, id);
 		try {
 			NativeImage pattern = read(LanternRing.id("textures/block/construct_ripples_" + strip + ".png"));
-			NativeImage image = paintRed(root, vanilla, scale, pattern, frame);
+			NativeImage image = paintPicked(root, vanilla, scale, pattern, frame, corps == Corps.RED);
 			pattern.close();
 			mc.getTextureManager().register(id, new DynamicTexture(() -> "lanternring construct " + name + " " + strip, image));
 		} catch (Exception e) {
 			LanternRing.LOGGER.warn("Couldn't make the {} {} construct skin", name, strip, e);
-			MADE.remove(id);
-			return get(name, root, vanilla, scale, Corps.GREEN);
+			return vanilla;
 		}
 		return id;
 	}
 
-	private static NativeImage paintRed(ModelPart root, Identifier vanillaId, int scale, NativeImage pattern, int frame) throws Exception {
+	private static NativeImage paintPicked(ModelPart root, Identifier vanillaId, int scale, NativeImage pattern, int frame, boolean red) throws Exception {
 		NativeImage vanilla = read(vanillaId);
 		int tw = vanilla.getWidth(), th = vanilla.getHeight();
 		int w = tw * scale, h = th * scale;
@@ -121,11 +123,15 @@ public final class ConstructSkins {
 				// The strip's own colour, lit by the mob's shading so its face and muscles still read.
 				// J (2026-10-14): brighter, so the bull reads from a distance: the strip lifted and a red glow under it.
 				float k = 1.7f + 1.2f * t;
-				int rgb = rgb(0.16f + (p >> 16 & 0xFF) / 255f * k, 0.02f + (p >> 8 & 0xFF) / 255f * k, 0.01f + (p & 0xFF) / 255f * k);
+				float pr = (p >> 16 & 0xFF) / 255f, pg = (p >> 8 & 0xFF) / 255f, pb = (p & 0xFF) / 255f;
+				// 💚 Green stays deep: the mob's own shading decides how lit the hex is, and its lines stay neon, never white.
+				float g = 0.55f + 1.15f * t;
+				int rgb = red ? rgb(0.16f + pr * k, 0.02f + pg * k, 0.01f + pb * k)
+						: rgb(0.01f + 0.05f * t + pr * g, 0.05f + 0.22f * t + pg * g, 0.02f + 0.09f * t + pb * g);
 				out.setPixel(x, y, Math.min(a, Math.max(200, Math.min(240, p >>> 24))) << 24 | rgb);
 			}
 		}
-		rim(root, out, w, h, scale, 0xFF7A4A);
+		rim(root, out, w, h, scale, red ? 0xFF7A4A : 0x3DFF6B);
 		vanilla.close();
 		return out;
 	}

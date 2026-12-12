@@ -439,7 +439,6 @@ public final class Anvils {
 		long now = level.getGameTime();
 		// Bigger shapes take longer to build: x1, x1.75, x2.5 and x3.5 the Durations value.
 		int buildTicks = Math.max(1, Math.round(RingTuning.ANVIL_BUILD.ticks() * buildScale(size)));
-		// Build bottom to top, with a little shuffle within each layer so it looks assembled.
 		List<Cell> order = new ArrayList<>();
 		AnvilShape shape = drop.shape;
 		// The long side faces the bearer: across their view.
@@ -456,10 +455,8 @@ public final class Anvils {
 			if (c != null) c.box = alongX ? new int[] {b[3], b[4], b[5]} : new int[] {b[5], b[4], b[3]};
 			if (c != null && shape == AnvilShape.TANK && b[1] <= AnvilShape.SPIN_TOP) c.spin = true;
 		}
-		// Each cell draws its shuffle once: a comparator that rolls new numbers breaks the sort.
-		Map<Cell, Double> layer = new HashMap<>();
-		for (Cell c : order) layer.put(c, c.dy + level.getRandom().nextFloat() * 0.9 * size);
-		order.sort(Comparator.comparingDouble(layer::get));
+		// It forms from a few random points of the shape that run out until they meet (FormOrder), never bottom up.
+		order = FormOrder.fromPoints(order, c -> BlockPos.asLong(c.dx, c.dy, c.dz), level.getRandom());
 		for (int i = 0; i < order.size(); i++) {
 			Cell c = order.get(i);
 			c.buildAt = now + (long) i * buildTicks / order.size();

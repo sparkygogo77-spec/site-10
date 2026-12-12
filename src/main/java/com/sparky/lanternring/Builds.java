@@ -119,7 +119,7 @@ public final class Builds {
 		int awayTicks;
 	}
 
-	/** The design showing in green, block by block from the bottom. */
+	/** The design showing in green, block by block from random points that connect (FormOrder). */
 	private static final class Preview {
 		Design design;
 		/** Every block of the design, air included, bottom layer first. */
@@ -536,13 +536,11 @@ public final class Builds {
 			preview.blocks = new LinkedHashMap<>();
 		}
 		List<BlockPos> order = new ArrayList<>();
-		Map<BlockPos, Double> layer = new HashMap<>();
 		for (Map.Entry<BlockPos, BlockState> e : preview.blocks.entrySet()) {
-			if (e.getValue().isAir()) continue;
-			order.add(e.getKey());
-			layer.put(e.getKey(), e.getKey().getY() + plan.level.getRandom().nextFloat() * 0.95);
+			if (!e.getValue().isAir()) order.add(e.getKey());
 		}
-		order.sort(Comparator.comparingDouble(layer::get));
+		// The green design draws itself from random points that connect, never bottom up.
+		order = FormOrder.fromPoints(order, BlockPos::asLong, plan.level.getRandom());
 		preview.order = order;
 		preview.cost = cost(order.size());
 		int ticks = Math.max(1, Math.round(RingTuning.BUILD_PREVIEW.ticks() * Mth.clamp((float) Math.sqrt(order.size() / 400.0), 1f, 3f)));
