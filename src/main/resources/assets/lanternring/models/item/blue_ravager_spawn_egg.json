@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "lanternring:item/blue_ravager_spawn_egg"
+  }
+}

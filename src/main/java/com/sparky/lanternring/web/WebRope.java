@@ -321,6 +321,37 @@ public final class WebRope {
 		return dir.scale(Math.min(side, FLING_FASTEST)).add(0, vy, 0);
 	}
 
+	/** The height a fling clears: the wall's {@code top} (or the anchor's {@code overY}) plus {@link #FLING_CLEAR}, more the tighter, x1.5 more with two lines. */
+	public static double flingClear(double top, double overY, double tension, int lines) {
+		return Math.max(top, overY) + FLING_CLEAR + FLING_EXTRA * tension * (lines > 1 ? 1.5 : 1);
+	}
+
+	/** How far past the anchor a fling comes down: {@link #FLING_FAR_MIN} plus up to {@link #FLING_FAR} with the tension, x1.25 with two lines. */
+	public static double flingPast(double tension, int lines) {
+		return (FLING_FAR_MIN + FLING_FAR * tension) * (lines > 1 ? 1.25 : 1);
+	}
+
+	/**
+	 * Flies a fling from {@code go} (blocks/tick) the way the client does (sideways x{@link #DRAG} a tick, the game's
+	 * fall up and down) until it is back at its start height: {distance sideways, highest point, height at {@code wall}
+	 * blocks out, ticks}. Tests and the Builder's table.
+	 */
+	public static double[] flyFling(Vec3 go, double wall) {
+		double side = Math.sqrt(go.x * go.x + go.z * go.z), up = go.y, x = 0, y = 0, top = 0, atWall = Double.NaN;
+		int t = 0;
+		while (t < 600 && (t == 0 || y > 0)) {
+			double x0 = x, y0 = y;
+			x += side;
+			y += up;
+			side *= DRAG;
+			up = (up - 0.08) * 0.98;
+			top = Math.max(top, y);
+			if (Double.isNaN(atWall) && x >= wall) atWall = y0 + (y - y0) * (wall - x0) / Math.max(1e-9, x - x0);
+			t++;
+		}
+		return new double[] {x, top, atWall, t};
+	}
+
 	/** How high a fall-air jump at {@code vy} blocks/tick goes. */
 	static double apex(double vy) {
 		double y = 0;

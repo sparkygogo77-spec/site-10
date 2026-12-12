@@ -336,6 +336,21 @@ public final class LabSettings {
 	public enum WebSlam { K1, K2 }
 	/** Pass 442 Titanfall slide: T1 crouch while sprinting to slide, jump out to keep the speed (default), or off. */
 	public enum SlideMove { T1, OFF }
+	/** Pass 444 (J, 6 Dec): a slide starts whenever you are going at least this fast (blocks a second), not only from a sprint. Walk 4.3, sprint 5.6. */
+	public enum SlideStart {
+		V4(4), V5(5), V6(6), V8(8), V10(10);
+
+		private final double bps;
+
+		SlideStart(double bps) {
+			this.bps = bps;
+		}
+
+		/** The speed in blocks a tick. */
+		public double perTick() {
+			return bps / 20;
+		}
+	}
 	/** Pass 442 speed slam: running or flying into a mob past this many blocks a second hurts and throws it. S10 is the Builder's sprint-jump speed (sprint 5.6 + jump push 4). */
 	public enum SpeedSlam {
 		S7(7), S10(9.6), S12(12), S16(16), S20(20), OFF(1e9);
@@ -390,7 +405,45 @@ public final class LabSettings {
 	 * The Ring Lab's tabs, in order: each row belongs to one (J, 2026-10-14: "the system should have been worked on to make
 	 * the options easier to navigate"). Updates holds the updater rather than rows.
 	 */
-	public enum Group { MOVEMENT, FLIGHT, COMBAT, BEAMS, CONSTRUCTS, RING, LANTERN, CORPS, EFFECTS, UPDATES }
+	public enum Group { MOVEMENT, FLIGHT, COMBAT, BEAMS, CONSTRUCTS, RING, LANTERN, CORPS, EFFECTS, FEEL, UPDATES }
+
+	/** 🌬 FEEL: everything the view does with the game (Feel.java): on, calm (half), or off for motion comfort. */
+	public enum FeelAll {
+		ON(1f), CALM(0.5f), OFF(0f);
+
+		private final float amount;
+
+		FeelAll(float amount) {
+			this.amount = amount;
+		}
+
+		public float amount() {
+			return amount;
+		}
+	}
+
+	/** 🌬 FEEL: one kind of response (view width, tilt, shake, wind streaks, water round the legs), 0 to 150%. */
+	public enum FeelAmount {
+		P150(1.5f), P100(1f), P50(0.5f), P0(0f);
+
+		private final float amount;
+
+		FeelAmount(float amount) {
+			this.amount = amount;
+		}
+
+		public float amount() {
+			return amount;
+		}
+	}
+
+	public FeelAll feelAll = FeelAll.ON;
+	public FeelAmount feelFov = FeelAmount.P100;
+	public FeelAmount feelTilt = FeelAmount.P100;
+	public FeelAmount feelShake = FeelAmount.P100;
+	public FeelAmount feelStreaks = FeelAmount.P100;
+	public FeelAmount feelWater = FeelAmount.P100;
+	public FeelAmount feelFollow = FeelAmount.P100;
 
 	public RingModel ringModel = RingModel.P03;        // J's square emblem pick, pass 596 (see the v11 migration)
 	public LanternModel lanternModel = LanternModel.STONE;
@@ -434,6 +487,7 @@ public final class LabSettings {
 	public FreeArm freeArm = FreeArm.A2;
 	public WebSlam webSlam = WebSlam.K1;
 	public SlideMove slideMove = SlideMove.T1;
+	public SlideStart slideStart = SlideStart.V5;
 	public SpeedSlam speedSlam = SpeedSlam.S10;
 	public FeetLanding feetLanding = FeetLanding.L1;
 	public ArmLead armLead = ArmLead.D1;
@@ -595,6 +649,7 @@ public final class LabSettings {
 			new Option<>(Group.MOVEMENT, "free_arm", FreeArm.class, s -> s.freeArm, (s, v) -> s.freeArm = v),
 			new Option<>(Group.MOVEMENT, "web_slam", WebSlam.class, s -> s.webSlam, (s, v) -> s.webSlam = v),
 			new Option<>(Group.MOVEMENT, "slide_move", SlideMove.class, s -> s.slideMove, (s, v) -> s.slideMove = v),
+			new Option<>(Group.MOVEMENT, "slide_start", SlideStart.class, s -> s.slideStart, (s, v) -> s.slideStart = v),
 			new Option<>(Group.MOVEMENT, "speed_slam", SpeedSlam.class, s -> s.speedSlam, (s, v) -> s.speedSlam = v),
 			new Option<>(Group.MOVEMENT, "feet_landing", FeetLanding.class, s -> s.feetLanding, (s, v) -> s.feetLanding = v),
 			new Option<>(Group.MOVEMENT, "soft_landing", SoftLanding.class, s -> s.softLanding, (s, v) -> s.softLanding = v),
@@ -661,7 +716,14 @@ public final class LabSettings {
 			// Effects and particles
 			new Option<>(Group.EFFECTS, "strength", Strength.class, s -> s.strength, (s, v) -> s.strength = v).withPick(Strength.INTENSE).withPreview("push"),
 			new Option<>(Group.EFFECTS, "screen_shake", ScreenShake.class, s -> s.screenShake, (s, v) -> s.screenShake = v).withPick(ScreenShake.SUBTLE).withPreview("blast"),
-			new Option<>(Group.EFFECTS, "soul_sight", SoulSightMode.class, s -> s.soulSight, (s, v) -> s.soulSight = v));
+			new Option<>(Group.EFFECTS, "soul_sight", SoulSightMode.class, s -> s.soulSight, (s, v) -> s.soulSight = v),
+			new Option<>(Group.FEEL, "feel_all", FeelAll.class, s -> s.feelAll, (s, v) -> s.feelAll = v),
+			new Option<>(Group.FEEL, "feel_fov", FeelAmount.class, s -> s.feelFov, (s, v) -> s.feelFov = v),
+			new Option<>(Group.FEEL, "feel_tilt", FeelAmount.class, s -> s.feelTilt, (s, v) -> s.feelTilt = v),
+			new Option<>(Group.FEEL, "feel_shake", FeelAmount.class, s -> s.feelShake, (s, v) -> s.feelShake = v),
+			new Option<>(Group.FEEL, "feel_streaks", FeelAmount.class, s -> s.feelStreaks, (s, v) -> s.feelStreaks = v),
+			new Option<>(Group.FEEL, "feel_water", FeelAmount.class, s -> s.feelWater, (s, v) -> s.feelWater = v),
+			new Option<>(Group.FEEL, "feel_follow", FeelAmount.class, s -> s.feelFollow, (s, v) -> s.feelFollow = v));
 
 	/** The rows on one tab, in menu order. */
 	public static List<Option<?>> tab(Group group) {

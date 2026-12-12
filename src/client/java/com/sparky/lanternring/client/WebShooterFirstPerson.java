@@ -32,8 +32,6 @@ public final class WebShooterFirstPerson {
 	private static final Vector3f SHOULDER = new Vector3f(0.36f, -0.3f, -0.4f);
 	/** How far the fist reaches from there toward its anchor. */
 	private static final float REACH = 0.7f;
-	/** Ticks the hand takes to turn as it fires. */
-	private static final float TURN_TICKS = 4f;
 
 	private WebShooterFirstPerson() {
 	}
@@ -75,19 +73,22 @@ public final class WebShooterFirstPerson {
 				float t = (WebShooterClient.haulTicks() + partialTick) * 0.7f + (line == 0 ? 0f : Mth.PI);
 				reach -= 0.32f * Math.max(0f, Mth.sin(t));
 			}
-			float tight = (float) WebShooterClient.tension();
-			// Pulled back on a stretched line: the fist drawn in toward the shoulder, shaking a little with the strain.
-			reach -= 0.22f * tight;
+			// WEB3: the state's own reach (kick on the shot, recoil as it bites, drawn back with the slingshot's pull,
+			// thrown out on the launch), eased between states by WebFeel, and its shake with the strain.
+			reach += WebFeel.reach(line, partialTick);
 			fist = new Vector3f(along).mul(reach).add(shoulder);
-			if (tight > 0f) {
+			float shake = WebFeel.tremble(line);
+			if (shake > 0f) {
 				float t = (player.tickCount + partialTick) * 2.9f + line * 1.7f;
-				fist.add(0.012f * tight * Mth.sin(t), 0.012f * tight * Mth.cos(t * 1.3f), 0f);
+				fist.add(shake * Mth.sin(t), shake * Mth.cos(t * 1.3f), 0f);
 			}
 			fist.y -= equip * 0.6f;
-			// The back of the hand up, turned a quarter as the shot leaves it.
-			Vector3f back = new Vector3f(0f, 1f, 0f);
-			float age = WebShooterClient.shotAge(line) + partialTick;
-			if (age < TURN_TICKS) back.rotateAxis(f * Mth.HALF_PI * (1f - age / TURN_TICKS), along.x, along.y, along.z);
+			// The wrist's turn about the forearm (WebState.roll: 0 palm up as the line leaves the wrist, rolling in to
+			// nearly palm down with the pull): the back of the hand starts down and turns with it, inward for each hand.
+			float roll = WebFeel.roll(line, partialTick) * Mth.DEG_TO_RAD;
+			Vector3f back = new Vector3f(0f, -1f, 0f).rotateAxis(-f * roll, along.x, along.y, along.z);
+			// Aimed straight up or down the back would lie along the arm: turn from the front instead.
+			if (new Vector3f(back).cross(along).lengthSquared() < 0.01f) back = new Vector3f(0f, 0f, 1f).rotateAxis(-f * roll, along.x, along.y, along.z);
 			RingFirstPerson.placeFist(poseStack, armPart, right, slim, fist, along, back);
 		} else {
 			fist = new Vector3f(RingFirstPerson.FORWARD_FIST.x * f, RingFirstPerson.FORWARD_FIST.y - equip * 0.6f, RingFirstPerson.FORWARD_FIST.z);
@@ -97,6 +98,11 @@ public final class WebShooterFirstPerson {
 		Identifier skin = avatar.skin.body().texturePath();
 		if (right) renderer.renderRightHand(poseStack, collector, light, skin, avatar.showRightSleeve);
 		else renderer.renderLeftHand(poseStack, collector, light, skin, avatar.showLeftSleeve);
+		// WEB3: the shooter on the wrist, in the arm's own space (ArmMap), so it turns with the wrist.
+		poseStack.pushPose();
+		armPart.translateAndRotate(poseStack);
+		WebShooterModel.render(poseStack, collector, light, slim, !right);
+		poseStack.popPose();
 		poseStack.popPose();
 		// The line leaves from the fist as drawn.
 		Vector3f drawn = poseStack.last().pose().transformPosition(new Vector3f(fist));

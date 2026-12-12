@@ -24,6 +24,8 @@ public abstract class LivingEntityRendererMixin {
 		((FabricRenderState) state).setData(com.sparky.lanternring.client.HitFx.KEY, com.sparky.lanternring.client.HitFx.hit(entity, partialTick));
 		// Pass 442: pinned, slammed and dizzy mobs (SlideSlam's reactions).
 		((FabricRenderState) state).setData(com.sparky.lanternring.client.ReactFx.KEY, com.sparky.lanternring.client.ReactFx.extract(entity, partialTick));
+		// Pass 444: a player's slide lean and the step-down catch-up (SlideSlamPoses).
+		((FabricRenderState) state).setData(com.sparky.lanternring.client.SlideSlamPoses.KEY, com.sparky.lanternring.client.SlideSlamPoses.extract(entity, partialTick));
 	}
 
 	/** A mob launched by the flying flurry's backfist tumbles head over heels (CombatFx). */
@@ -32,6 +34,7 @@ public abstract class LivingEntityRendererMixin {
 		com.sparky.lanternring.client.CombatFx.rotate(state, poseStack);
 		com.sparky.lanternring.client.HitFx.rotate(state, poseStack);
 		com.sparky.lanternring.client.ReactFx.rotate(state, poseStack);
+		com.sparky.lanternring.client.SlideSlamPoses.rotate(state, poseStack);
 	}
 
 	@Inject(method = "getModelTint", at = @At("RETURN"), cancellable = true)

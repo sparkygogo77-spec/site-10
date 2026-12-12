@@ -76,14 +76,35 @@ def decimate(P, C, T, keep):
     return best
 
 
+def thicken_part(P, f, bins=40):
+    """Grow a long curved part sideways: cut it into slices along its main axis, scale each slice about its own centre."""
+    c = P - P.mean(0)
+    w, v = np.linalg.eigh(np.cov(c.T))
+    t = c @ v[:, 2]
+    edges = np.linspace(t.min(), t.max() + 1e-9, bins + 1)
+    which = np.clip(np.digitize(t, edges) - 1, 0, bins - 1)
+    out = P.copy()
+    for k in range(bins):
+        m = which == k
+        if m.any():
+            ctr = P[m].mean(0)
+            out[m] = ctr + (P[m] - ctr) * f
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("src"); ap.add_argument("dst")
     ap.add_argument("--keep", type=float, default=0.25)
     ap.add_argument("--clips", default="")
+    # MODMOBS2: parts whose node name contains a key keep their own share (tusks and trunk are thin: clustering eats them).
+    ap.add_argument("--part-keep", default="", help="e.g. tusk=1.0,trunk=0.8,ear=0.6")
+    ap.add_argument("--thicken", default="", help="e.g. tusk=1.6: grow the cross-section of matching parts about their own centre line")
     a = ap.parse_args()
     g, b = read_glb(a.src)
     nodes = g["nodes"]
+    thicken = [(kv.split("=")[0], float(kv.split("=")[1])) for kv in a.thicken.split(",") if kv]
+    part_keep = [(kv.split("=")[0], float(kv.split("=")[1])) for kv in a.part_keep.split(",") if kv]
     parent = [-1] * len(nodes)
     for i, n in enumerate(nodes):
         for c in n.get("children", []): parent[c] = i
@@ -97,7 +118,10 @@ def main():
             Ps.append(P); Cs.append(C); Ts.append(T + off); off += len(P)
         P, C, T = np.concatenate(Ps), np.concatenate(Cs), np.concatenate(Ts)
         tris_before += len(T)
-        P, C, T = decimate(P, C, T, a.keep)
+        keep = next((k for key, k in part_keep if key in (n.get("name") or "").lower()), a.keep)
+        P, C, T = decimate(P, C, T, keep)
+        f = next((k for key, k in thicken if key in (n.get("name") or "").lower()), 1.0)
+        if f != 1.0: P = thicken_part(P, f)
         tris_after += len(T)
         mesh_of[i] = len(meshes); meshes.append((P, C, T))
     keep_clips = set(x for x in a.clips.split(",") if x)

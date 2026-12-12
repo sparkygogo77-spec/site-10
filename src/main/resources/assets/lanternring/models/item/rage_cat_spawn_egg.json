@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "lanternring:item/rage_cat_spawn_egg"
+  }
+}

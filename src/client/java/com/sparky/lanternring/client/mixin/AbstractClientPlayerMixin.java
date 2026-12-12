@@ -44,12 +44,36 @@ public abstract class AbstractClientPlayerMixin {
 		if (cir.getReturnValueF() > cap) cir.setReturnValue(cap);
 	}
 
-	/** A web-shooter fling widens the view a little with its speed (WebShooterClient.rush; J: "subtly affect FOV"). */
+	/** Pass 444: sliding widens the view a little (and keeps the sprint widening the crouch would drop), eased in and out. */
 	@Inject(method = "getFieldOfViewModifier", at = @At("RETURN"), cancellable = true)
-	private void lanternring$webFlingRush(boolean firstPerson, float effectScale, CallbackInfoReturnable<Float> cir) {
+	private void lanternring$slideFov(boolean firstPerson, float effectScale, CallbackInfoReturnable<Float> cir) {
 		if ((Object) this != Minecraft.getInstance().player) return;
-		float rush = com.sparky.lanternring.client.WebShooterClient.rush(1f);
-		if (rush > 0.001f) cir.setReturnValue(cir.getReturnValueF() * (1f + 0.1f * effectScale * rush));
+		float w = com.sparky.lanternring.client.SlideSlamClient.fovWeight();
+		if (w <= 0f) return;
+		// 🌬 FEEL: the slide's widening now comes from feel.json ("slide.fov") and the Lab's Feel tab.
+		float slideFov = com.sparky.lanternring.client.feel.Feel.num("slide.fov", com.sparky.lanternring.client.SlideSlamClient.FOV)
+				* com.sparky.lanternring.client.feel.Feel.fovScale();
+		float slide = 1f + effectScale * (SPRINT_FOV + slideFov);
+		cir.setReturnValue(net.minecraft.util.Mth.lerp(w, cir.getReturnValueF(), Math.max(cir.getReturnValueF(), slide)));
+	}
+
+	/** 🌬 FEEL: every event's view widening or narrowing (feel.json), eased by the event's envelope. */
+	@Inject(method = "getFieldOfViewModifier", at = @At("RETURN"), cancellable = true)
+	private void lanternring$feelFov(boolean firstPerson, float effectScale, CallbackInfoReturnable<Float> cir) {
+		if ((Object) this != Minecraft.getInstance().player) return;
+		float k = com.sparky.lanternring.client.feel.Feel.fov(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
+		if (Math.abs(k - 1f) > 1e-4f) cir.setReturnValue(cir.getReturnValueF() * (1f + (k - 1f) * effectScale));
+	}
+
+	/**
+	 * Pass 445: the web states' own view (WebFeel): it narrows as the slingshot is pulled back, snaps wide on the
+	 * launch and widens with the fling's speed (Pass 441's rush; J: "subtly affect FOV").
+	 */
+	@Inject(method = "getFieldOfViewModifier", at = @At("RETURN"), cancellable = true)
+	private void lanternring$webFov(boolean firstPerson, float effectScale, CallbackInfoReturnable<Float> cir) {
+		if ((Object) this != Minecraft.getInstance().player) return;
+		float k = com.sparky.lanternring.client.WebFeel.fov(effectScale);
+		if (Math.abs(k - 1f) > 1e-4f) cir.setReturnValue(cir.getReturnValueF() * k);
 	}
 
 	/** Your own sonic boom kicks the field of view out a few degrees and lets it spring back (RingShake.fovKick). */

@@ -267,18 +267,25 @@ public final class LmobModel {
 		tmp.transformPosition(ps);
 		ns.set(nm[i * 3], nm[i * 3 + 1], nm[i * 3 + 2]);
 		tmp.transformDirection(ns).normalize();
-		int r = enc(c[i * 3] & 0xFF, tint), g = enc(c[i * 3 + 1] & 0xFF, tint), b = enc(c[i * 3 + 2] & 0xFF, tint);
+		int r = Math.min(255, Math.round(lut[0][c[i * 3] & 0xFF] * tint)), g = Math.min(255, Math.round(lut[1][c[i * 3 + 1] & 0xFF] * tint)), b = Math.min(255, Math.round(lut[2][c[i * 3 + 2] & 0xFF] * tint));
 		vc.addVertex(pose, ps.x, ps.y, ps.z).setColor(r, g, b, 255).setUv(0.5f, 0.5f)
 				.setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, ns.x, ns.y, ns.z);
 	}
 
-	private static final int[] SRGB = new int[256];
-	static {
-		// The Builder's colours are linear; Minecraft draws vertex colour as it is, so encode to sRGB once.
-		for (int i = 0; i < 256; i++) SRGB[i] = Math.min(255, Math.round((float) Math.pow(i / 255.0, 1 / 2.2) * 255));
+	/** Per channel: stored (linear) byte to the byte the game draws. Default is the plain sRGB-ish encode. */
+	private final int[][] lut = {encode(1 / 2.2f, 1f), encode(1 / 2.2f, 1f), encode(1 / 2.2f, 1f)};
+
+	private static int[] encode(float exponent, float mul) {
+		// The Builder's colours are linear; Minecraft draws vertex colour as it is, so encode once.
+		int[] t = new int[256];
+		for (int i = 0; i < 256; i++) t[i] = Math.min(255, Math.round((float) Math.pow(i / 255.0, exponent) * 255 * mul));
+		return t;
 	}
 
-	private static int enc(int v, float tint) {
-		return Math.min(255, Math.round(SRGB[v] * tint));
+	/** MODMOBS2: the colour treatment of this model: encode exponent (1/2.2 is the sRGB-like default; lower is brighter) and a multiplier per channel. */
+	public void style(float exponent, float mulR, float mulG, float mulB) {
+		lut[0] = encode(exponent, mulR);
+		lut[1] = encode(exponent, mulG);
+		lut[2] = encode(exponent, mulB);
 	}
 }

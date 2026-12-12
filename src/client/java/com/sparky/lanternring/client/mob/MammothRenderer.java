@@ -30,16 +30,39 @@ public class MammothRenderer extends EntityRenderer<Mammoth, MammothRenderer.Sta
 	public MammothRenderer(EntityRendererProvider.Context context) {
 		super(context);
 		shadowRadius = 2.2f;
-		if (models == null) {
-			models = new LmobModel[3];
-			for (int v = 0; v < 3; v++) {
-				models[v] = LmobModel.load("/assets/lanternring/lmob/mammoth_t" + new int[] {1, 3, 4}[v] + ".lmob");
-				for (int c = 0; c < CLIPS.length; c++) {
-					int i = models[v].clipIndex(CLIPS[c]);
-					if (i >= 0) models[v].clips[i].loop = LOOPS[c];
-				}
+		if (models == null) load("", 1 / 2.6f, 1.12f, 0.97f, 0.82f, 1.05f, 6);
+	}
+
+	/** The model files used: assets/lanternring/lmob/mammoth_t<n><fileSuffix>.lmob. */
+	private static float tint = 1f;
+	private static int minLight;
+
+	/**
+	 * Loads the three looks again with a colour treatment; the game calls it once with the defaults, and the
+	 * MODMOBS2 take pictures call it for each take (file suffix, encode exponent, colour multipliers, brightness, light floor).
+	 */
+	public static void load(String fileSuffix, float exponent, float mulR, float mulG, float mulB, float brightness, int lightFloor) {
+		LmobModel[] fresh = new LmobModel[3];
+		for (int v = 0; v < 3; v++) {
+			fresh[v] = LmobModel.load("/assets/lanternring/lmob/mammoth_t" + new int[] {1, 3, 4}[v] + fileSuffix + ".lmob");
+			// The snow look (variant 2) keeps its frost white: the warm multiplier is for the two brown looks only.
+			fresh[v].style(exponent, v == 2 ? 1f : mulR, v == 2 ? 1f : mulG, v == 2 ? 1f : mulB);
+			for (int c = 0; c < CLIPS.length; c++) {
+				int i = fresh[v].clipIndex(CLIPS[c]);
+				if (i >= 0) fresh[v].clips[i].loop = LOOPS[c];
 			}
 		}
+		tint = brightness;
+		minLight = lightFloor;
+		models = fresh;
+	}
+
+	/** 🌬 FEEL: how long one loop of clip {@code clip} (Mammoth.C_*) lasts, in clip seconds; 0 before the models load. */
+	public static float clipDuration(int clip) {
+		LmobModel[] m = models;
+		if (m == null || clip < 0 || clip >= CLIPS.length) return 0f;
+		int i = m[0].clipIndex(CLIPS[clip]);
+		return i < 0 ? 0f : m[0].clips[i].duration;
 	}
 
 	@Override
@@ -73,8 +96,11 @@ public class MammothRenderer extends EntityRenderer<Mammoth, MammothRenderer.Sta
 		LmobModel.Clip b = s.fromClip >= 0 ? model.clips[Math.max(0, model.clipIndex(CLIPS[s.fromClip]))] : null;
 		model.pose(a, s.time, b, s.fromTime, b == null ? 0 : 1f - s.blend);
 		RenderType type = RenderTypes.entityCutout(WHITE);
-		int light = s.lightCoords;
-		collector.submitCustomGeometry(pose, type, (p, vc) -> model.draw(p, vc, light, 1f));
+		// A light floor keeps the front of the mammoth from going black in shade (block light 0-15, sky untouched).
+		int packed = s.lightCoords;
+		int light = minLight <= 0 ? packed : (Math.max((packed >> 4) & 15, minLight) << 4) | (packed & ~(15 << 4));
+		float bright = tint;
+		collector.submitCustomGeometry(pose, type, (p, vc) -> model.draw(p, vc, light, bright));
 		pose.popPose();
 		super.submit(s, pose, collector, camera);
 	}
