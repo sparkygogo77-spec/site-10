@@ -1,0 +1,1113 @@
+{
+ "feed": {
+  "updated": "2026-12-07T01:46:18.740Z",
+  "decisions": [
+   {
+    "id": "research-1",
+    "about": "RESEARCH",
+    "question": "Which looks should research reports and timelines keep?",
+    "what": "Report looks 1-4 and timeline looks 5-8 in round research-1; all eight work now, one press apart, at /research and /timeline.",
+    "multi": true,
+    "options": [
+     {
+      "key": "A",
+      "label": "A · Keep the ones I name as the defaults",
+      "desc": "Name a report look and a timeline look; they open first, the others stay one press away. The chat's pick: 2 and 7."
+     },
+     {
+      "key": "B",
+      "label": "B · Mix parts I name",
+      "desc": "Say which parts to join (e.g. Paper's margin with Sources map's numbers) for one mixed look."
+     },
+     {
+      "key": "C",
+      "label": "C · Four more from the ones I like",
+      "desc": "The next round varies only the looks you name."
+     },
+     {
+      "key": "D",
+      "label": "D · Start a real research chat now",
+      "desc": "The coordinator starts a research or timeline chat on a subject you name, so you see one compile live."
+     }
+    ]
+   },
+   {
+    "id": "spiderlook-1",
+    "about": "SPIDERLOOK",
+    "question": "Which take does each part of your ultimate spider come from?",
+    "what": "Nine spiders in the round \"spiderlook-1\". Each has its own fangs, legs, abdomen, eyes and colour; none of those is used twice. Your mix of parts becomes the ultimate spider next, on the same skeleton,",
+    "multi": true,
+    "options": [
+     {
+      "key": "A",
+      "label": "A · Fangs",
+      "desc": "Nine kinds: red-haired jaws (1-3), long hooks, sabres and tusks (4-6), saw teeth, dripping venom and a ring of teeth (7-"
+     },
+     {
+      "key": "B",
+      "label": "B · Legs",
+      "desc": "Nine kinds: spines, thorns and needle crowns; shag, tufts and a hanging mane; warning bands, red knees and a blade ridge"
+     },
+     {
+      "key": "C",
+      "label": "C · Abdomen",
+      "desc": "Nine 3D textures: chevron plates, scales, a spine ridge; hair with pale dots, a red hourglass, bristle crests; ringed ar"
+     },
+     {
+      "key": "D",
+      "label": "D · Eyes",
+      "desc": "Nine kinds: the wandering spider's 2-4-2 rows (black, red, big amber pair), headlamps, slit pupils, burning embers, a cl"
+     }
+    ]
+   },
+   {
+    "id": "spiderhunt-1",
+    "about": "SPIDERHUNT",
+    "question": "Which bite should your spider use first?",
+    "what": "Two bites on the same spider: A rears up and stabs, B rushes in low. Both pin the cow with the front legs and sink the fangs.",
+    "multi": false,
+    "options": [
+     {
+      "key": "A",
+      "label": "A · Rear and stab",
+      "desc": "bite A: creep, freeze, rear with fangs spread, lunge, front legs pin the cow, fangs sink, venom pumps, let go. 6.62 s. F"
+     },
+     {
+      "key": "B",
+      "label": "B · Low rush",
+      "desc": "bite B: crouched ambush, flat rush with no rear, front two pairs wrap the cow, fangs sink with a head shake, let go. 7.7"
+     }
+    ]
+   }
+  ],
+  "coordinators": [
+   {
+    "id": "local_b0a24dfe-d173-46cd-b4cc-e0e6eb3c5dce",
+    "name": "Coordinator 4",
+    "note": "Retired; coordinator 59 took over",
+    "chats": [
+     {
+      "id": "local_35258ff4-e412-4fa5-bc86-7e1e8e142857",
+      "name": "Coordinator 9",
+      "lane": "coordinator",
+      "code": "PIONEER",
+      "emoji": "🧽",
+      "state": "done",
+      "lastSeen": "2026-11-12T04:10:11.016Z",
+      "note": "Coordinator 10, MARKUP and HARNESS start when J is at the desktop.",
+      "kind": "coordinator",
+      "turns": 5,
+      "model": "Opus 5.5",
+      "hidden": true,
+      "messages": [
+       {
+        "at": "2026-11-12T04:27:47.352Z",
+        "text": "📮 BAM finished and retired: Merges 80 (the console controls in the Builder) is ready. Say yes to send it."
+       },
+       {
+        "at": "2026-11-12T09:05:52.587Z",
+        "text": "🚀 Merges 80 sent to the merge chat (your yes). Watching it; live check after."
+       },
+       {
+        "at": "2026-11-12T09:11:43.937Z",
+        "text": "✅ Merges 80 is live (BAM’s console controls in the Builder manager) and checked on the live site."
+       }
+      ],
+      "log": [],
+      "history": [
+       {
+        "at": "2026-11-12T01:31:12.373Z",
+        "text": "Started by coordinator 8 at J's word; full hand-over."
+       }
+      ]
+     },
+     {
+      "id": "local_8d1c3502-7183-461b-bdba-82e48a4f0a55",
+      "name": "Coordinator 8",
+      "lane": "coordinator",
+      "code": "PIONEER",
+      "emoji": "🧽",
+      "state": "done",
+      "lastSeen": "2026-11-12T01:31:22.753Z",
+      "note": "Coordinator 9 is started and takes over from here. Merges 77 is with the merge chat.",
+      "kind": "coordinator",
+      "turns": 21,
+      "model": "Fable 5.2",
+      "hidden": true,
+      "messages": [
+       {
+        "at": "2026-11-12T00:54:19.674Z",
+        "text": "Console 0.28.0 is in: the 4:13 clock, a plain black say-line, no 'behind' words. STAGE has retired. Not built: a chat's question open in place in its column. A new console chat for that is briefed and waits on your yes."
+       },
+       {
+        "at": "2026-11-12T01:14:22.690Z",
+        "text": "Merges 77 (Builder agents manager) is sent at your Merge press and is being checked. After it is live, update the Helper once."
+       },
+       {
+        "at": "2026-11-12T01:31:12.373Z",
+        "text": "Coordinator 9 is started and takes over. Your Snapshot button ask and your ring Tune setting are written down for it."
+       }
+      ],
+      "log": [],
+      "history": [
+       {
+        "at": "2026-11-12T01:14:22.690Z",
+        "text": "J pressed Merge 77 in the console (the press went to BAM's chat; the press file records it). Sent to the merge chat; watcher running."
+       },
+       {
+        "at": "2026-11-12T01:31:12.373Z",
+        "text": "Coordinator 9 started (Opus 5.5 medium). J's last asks (a Snapshot button with comments and drawing; his Tune setting for the ring) are in open/c8-last-notes.md."
+       }
+      ]
+     },
+     {
+      "id": "local_4b42757c-7f95-4761-8706-ce7ea2848693",
+      "name": "PAPERVIEW2",
+      "lane": "paperview2",
+      "code": "PAPERVIEW2",
+      "emoji": "📄",
+      "state": "work",
+      "lastSeen": "2026-12-05T05:14:52.717Z",
+      "note": "Started 4 Dec by coordinator 69.",
+      "kind": "lane",
+      "runBy": "local_f875b8d3-1f4a-4092-886f-22ad4791417c",
+      "turns": 1,
+      "model": "Sonnet 5.5",
+      "steps": 48,
+      "budget": 120,
+      "contextPct": 46.5,
+      "messages": [
+       {
+        "at": "2026-12-05T05:14:30.221Z",
+        "text": "The multi-pick test is still queued behind other lanes' browser tests. I'm leaving the code unchanged until it has run red; it resumes on its own when the test finishes."
+       },
+       {
+        "at": "2026-12-05T05:14:52.717Z",
+        "text": "I'll wait for the red run before changing the code."
+       }
+      ],
+      "log": [
+       {
+        "at": "2026-12-05T05:07:28.589Z",
+        "text": "Write multi-pick test and run it red",
+        "kind": "run"
+       },
+       {
+        "at": "2026-12-05T05:14:12.410Z",
+        "text": "Peek at the queued test",
+        "kind": "run"
+       },
+       {
+        "at": "2026-12-05T05:14:19.906Z",
+        "text": "Write part 2 test and check red then green",
+        "kind": "run"
+       },
+       {
+        "at": "2026-12-05T05:14:25.029Z",
+        "text": "Check lock, queue and test progress",
+        "kind": "run"
+       },
+       {
+        "at": "2026-12-05T05:14:45.998Z",
+        "text": "Read red test result",
+        "kind": "run"
+       },
+       {
+        "at": "2026-12-05T05:14:49.989Z",
+        "text": "Run multi-pick test red in background",
+        "kind": "run"
+       }
+      ],
+      "history": [
+       {
+        "at": "2026-12-05T04:34:54.563Z",
+        "text": "Started by coordinator 69."
+       },
+       {
+        "at": "2026-12-05T04:37:17.499Z",
+        "text": "Started with kit builder-lane."
+       }
+      ]
+     },
+     {
+      "id": "local_eae47c20-fd2c-423d-ac1c-4b82d54ab087",
+      "name": "ROUNDB",
+      "lane": "roundb",
+      "code": "ROUNDB",
+      "emoji": "🔬",
+      "state": "work",
+      "lastSeen": "2026-12-05T04:40:34.205Z",
+      "note": "Started 4 Dec by coordinator 69.",
+      "kind": "lane",
+      "runBy": "local_eb3dc950-6795-4e39-8e96-c70ea31d8d57",
+      "turns": 1,
+      "model": "Sonnet 5.5",
+      "steps": 26,
+      "budget": 100,
+      "contextPct": 32.6,
+      "messages": [
+       {
+        "at": "2026-12-05T04:40:34.205Z",
+        "text": "**You get:** a finished spider research page covering looks, movement, habits, diet, behaviour, animation timings, the build list and four extras to pick from.\n\n**Look at:** https://polio-two.vercel.app/research/spider-r"
+       }
+      ],
+      "log": [
+       {
+        "at": "2026-12-05T04:38:56.418Z",
+        "text": "Check feeding, threat and climbing wording",
+        "kind": "run"
+       },
+       {
+        "at": "2026-12-05T04:39:48.888Z",
+        "text": "Write sources and sections, then check",
+        "kind": "run"
+       },
+       {
+        "at": "2026-12-05T04:39:52.809Z",
+        "text": "Add premises first, rerun and check",
+        "kind": "run"
+       },
+       {
+        "at": "2026-12-05T04:40:06.125Z",
+        "text": "Fix wording, check and close report",
+        "kind": "run"
+       },
+       {
+        "at": "2026-12-05T04:40:18.696Z",
+        "text": "Read timing and write handover",
+        "kind": "run"
+       },
+       {
+        "at": "2026-12-05T04:40:23.175Z",
+        "text": "Fill minutes and check report fields",
+        "kind": "run"
+       }
+      ],
+      "history": [
+       {
+        "at": "2026-12-05T04:35:01.291Z",
+        "text": "Started by coordinator 69."
+       },
+       {
+        "at": "2026-12-05T04:37:20.054Z",
+        "text": "Started with kit research-chat."
+       }
+      ]
+     },
+     {
+      "id": "local_71e888f7-ac8e-4f4a-acae-aa61b4045cac",
+      "name": "ICONSETS",
+      "lane": "iconsets",
+      "code": "ICONSETS",
+      "emoji": "🔣",
+      "state": "work",
+      "lastSeen": "2026-12-07T01:44:39.010Z",
+      "note": "Started 6 Dec by coordinator 70.",
+      "kind": "lane",
+      "runBy": "local_f875b8d3-1f4a-4092-886f-22ad4791417c",
+      "turns": 0,
+      "model": "Sonnet 5.5",
+      "steps": 80,
+      "budget": 120,
+      "contextPct": 52.4,
+      "messages": [
+       {
+        "at": "2026-12-06T11:22:44.022Z",
+        "text": "**You get:** 🔣 ICONSETS (violet) has your question pick B, the red speech bubble, as the question icon in the app. A new round of 20 helix icons replaces the scrapped set. They are twisting ribbons, thin ladders and glo"
+       },
+       {
+        "at": "2026-12-06T22:04:48.935Z",
+        "text": "**You get:** 🔣 ICONSETS (violet) has a new round of 20 animated helix icons on the board, A–T. Every one is the same upright helix in the same sky-and-pink colours. Only the motion and the drawing style change. There ar"
+       },
+       {
+        "at": "2026-12-07T01:44:39.010Z",
+        "text": "**You get:** 🔣 ICONSETS (violet) has two new rounds on the board.\n- **Helix art style:** 20 still helix icons, A–T. They are the same upright helix in the same colours, drawn 20 different ways (flat ribbon, neon, pixel,"
+       }
+      ],
+      "log": [
+       {
+        "at": "2026-12-06T11:21:12.731Z",
+        "text": "Wrote gen2.py",
+        "kind": "edit"
+       },
+       {
+        "at": "2026-12-06T11:22:03.917Z",
+        "text": "Wrote claude-iconsets-pr-body.md",
+        "kind": "edit"
+       },
+       {
+        "at": "2026-12-06T22:02:17.699Z",
+        "text": "Wrote _make-helix-anim.mjs",
+        "kind": "edit"
+       },
+       {
+        "at": "2026-12-07T01:42:57.381Z",
+        "text": "Wrote mkart.py",
+        "kind": "edit"
+       },
+       {
+        "at": "2026-12-07T01:43:20.219Z",
+        "text": "Wrote _make-question-icons.mjs",
+        "kind": "edit"
+       },
+       {
+        "at": "2026-12-07T01:43:39.414Z",
+        "text": "Wrote round3.mjs",
+        "kind": "edit"
+       }
+      ],
+      "history": [
+       {
+        "at": "2026-12-06T10:35:28.801Z",
+        "text": "Started by coordinator 70."
+       },
+       {
+        "at": "2026-12-06T10:36:14.701Z",
+        "text": "Started with kit builder-lane."
+       }
+      ]
+     },
+     {
+      "id": "local_6ccb8119-fc68-476c-8569-aee7dd2342a2",
+      "name": "MCPANEL2",
+      "lane": "mcpanel2",
+      "code": "MCPANEL2",
+      "emoji": "📸",
+      "state": "work",
+      "lastSeen": "2026-12-06T23:38:02.973Z",
+      "note": "Started 6 Dec by coordinator 71.",
+      "kind": "lane",
+      "runBy": "local_f875b8d3-1f4a-4092-886f-22ad4791417c",
+      "turns": 1,
+      "model": "Sonnet 5.5",
+      "steps": 67,
+      "budget": 120,
+      "contextPct": 53.7,
+      "messages": [
+       {
+        "at": "2026-12-06T23:38:02.973Z",
+        "text": "- **You get:** 📸 MCPANEL2 (mod PR waits for your \"merge\").\n  - **F8** copies the screen to the clipboard as an image, saves no file, and opens a pen over the picture.\n  - **F7** freezes the world (single player) and ope"
+       }
+      ],
+      "log": [
+       {
+        "at": "2026-12-06T23:31:42.117Z",
+        "text": "Edited CoordBookScreen.java",
+        "kind": "edit"
+       },
+       {
+        "at": "2026-12-06T23:31:48.989Z",
+        "text": "Edited CameraMixin.java",
+        "kind": "edit"
+       },
+       {
+        "at": "2026-12-06T23:33:20.817Z",
+        "text": "Wrote rep.mjs",
+        "kind": "edit"
+       }
+      ],
+      "history": [
+       {
+        "at": "2026-12-06T23:27:48.467Z",
+        "text": "Started by coordinator 71."
+       },
+       {
+        "at": "2026-12-06T23:28:01.291Z",
+        "text": "Started with kit builder-lane."
+       }
+      ]
+     },
+     {
+      "id": "local_b647a750-7a29-4701-803a-e45a768dfc2b",
+      "name": "MODMOBS2",
+      "lane": "modmobs2",
+      "code": "MODMOBS2",
+      "emoji": "🦣",
+      "state": "work",
+      "lastSeen": "2026-12-06T23:55:00.996Z",
+      "note": "Started 6 Dec by coordinator 71.",
+      "kind": "lane",
+      "runBy": "local_f875b8d3-1f4a-4092-886f-22ad4791417c",
+      "turns": 0,
+      "model": "Sonnet 5.5",
+      "steps": 135,
+      "budget": 120,
+      "contextPct": 64,
+      "messages": [
+       {
+        "at": "2026-12-06T23:55:00.996Z",
+        "text": "🦣 MODMOBS2 (done, pushed; the merge request is written but not marked ready, so it waits for J's \"merge\")\n\n- **You get:** 12 new spawn eggs at the end of the creative Spawn Eggs tab, one per Lantern Ring mob that had no"
+       }
+      ],
+      "log": [
+       {
+        "at": "2026-12-06T23:41:54.134Z",
+        "text": "Edited glb_to_lmob.py",
+        "kind": "edit"
+       },
+       {
+        "at": "2026-12-06T23:41:57.932Z",
+        "text": "Edited glb_to_lmob.py",
+        "kind": "edit"
+       },
+       {
+        "at": "2026-12-06T23:41:58.217Z",
+        "text": "Edited glb_to_lmob.py",
+        "kind": "edit"
+       },
+       {
+        "at": "2026-12-06T23:42:26.704Z",
+        "text": "Wrote MammothTakesTest.java",
+        "kind": "edit"
+       },
+       {
+        "at": "2026-12-06T23:49:10.455Z",
+        "text": "Wrote crops.mjs",
+        "kind": "edit"
+       },
+       {
+        "at": "2026-12-06T23:50:49.385Z",
+        "text": "Wrote shot-colour.mjs",
+        "kind": "edit"
+       }
+      ],
+      "history": [
+       {
+        "at": "2026-12-06T23:28:05.598Z",
+        "text": "Started by coordinator 71."
+       },
+       {
+        "at": "2026-12-06T23:28:32.725Z",
+        "text": "Started with kit builder-lane."
+       }
+      ]
+     },
+     {
+      "id": "local_070647ef-a62d-4672-b1a5-fd611f4873a4",
+      "name": "SLIDESLAM2",
+      "lane": "slideslam2",
+      "code": "SLIDESLAM2",
+      "emoji": "🛝",
+      "state": "work",
+      "lastSeen": "2026-12-06T23:41:39.645Z",
+      "note": "Started 6 Dec by coordinator 71.",
+      "kind": "lane",
+      "runBy": "local_f875b8d3-1f4a-4092-886f-22ad4791417c",
+      "turns": 1,
+      "model": "Opus 5.5",
+      "steps": 82,
+      "budget": 120,
+      "contextPct": 50,
+      "messages": [
+       {
+        "at": "2026-12-06T23:41:39.645Z",
+        "text": "**You get:** 🛝 SLIDESLAM2 (blue) finished your slide. The view rolls a little, widens and drops low while you slide, easing in and out. Crouching starts a slide whenever you're going fast enough, not only when sprinting"
+       }
+      ],
+      "log": [
+       {
+        "at": "2026-12-06T23:40:34.775Z",
+        "text": "Commit, push, copy jar backup",
+        "kind": "run"
+       },
+       {
+        "at": "2026-12-06T23:40:42.328Z",
+        "text": "Move jar, read merge-request kit",
+        "kind": "run"
+       },
+       {
+        "at": "2026-12-06T23:40:58.170Z",
+        "text": "Wrote claude-slideslam2-pr-body.md",
+        "kind": "edit"
+       },
+       {
+        "at": "2026-12-06T23:41:22.896Z",
+        "text": "Wrote slideslam2-try.json",
+        "kind": "edit"
+       },
+       {
+        "at": "2026-12-06T23:41:23.212Z",
+        "text": "Wrote slideslam2.md",
+        "kind": "edit"
+       },
+       {
+        "at": "2026-12-06T23:41:26.981Z",
+        "text": "Write merge request, check lock and running",
+        "kind": "run"
+       }
+      ],
+      "history": [
+       {
+        "at": "2026-12-06T23:28:05.745Z",
+        "text": "Started by coordinator 71."
+       },
+       {
+        "at": "2026-12-06T23:28:35.524Z",
+        "text": "Started with kit builder-lane."
+       }
+      ]
+     },
+     {
+      "id": "local_f875b8d3-1f4a-4092-886f-22ad4791417c",
+      "name": "Coordinator 72",
+      "lane": "coordinator",
+      "code": "C72",
+      "emoji": "🧭",
+      "state": "work",
+      "lastSeen": "2026-12-07T01:46:18.589Z",
+      "kind": "coordinator",
+      "turns": 1,
+      "model": "Fable 5.2",
+      "steps": 121,
+      "budget": null,
+      "contextPct": 74.4,
+      "messages": [
+       {
+        "at": "2026-12-07T01:43:31.198Z",
+        "text": "Coordinator 72 (Fable) holds green, and every point of your message, your note and your 30 Builder sends is routed into a written brief. None of the 18 new chats has started: starting was refused because you are on Remot"
+       },
+       {
+        "at": "2026-12-07T01:46:18.589Z",
+        "text": "Four of the five are started and working; the fifth, 🕸 WEB3, hit the app's start cap and is a card above for you to press.\n\n**Since your last message**\n- **You get:** a new all-in jar, built from all nine mod branches ("
+       }
+      ],
+      "log": [
+       {
+        "at": "2026-12-07T01:45:10.194Z",
+        "text": "Started chat 🔄 JARSWAP: Newest Lantern Ring jar always in your game; reload without a restart",
+        "kind": "chat"
+       },
+       {
+        "at": "2026-12-07T01:45:14.953Z",
+        "text": "Started chat 🧱 SANDFIX2: Sandbox panels never overlap; prompt box full size; delete marks",
+        "kind": "chat"
+       },
+       {
+        "at": "2026-12-07T01:45:19.939Z",
+        "text": "Started chat 📟 MCPANEL3: In-game panel like your C-Panel: one chat, clickable, no book",
+        "kind": "chat"
+       },
+       {
+        "at": "2026-12-07T01:45:24.725Z",
+        "text": "Started chat 🏊 SAMEFEEL2: Swim and dive in Play; the game's controls; the game's lantern charge",
+        "kind": "chat"
+       },
+       {
+        "at": "2026-12-07T01:45:29.672Z",
+        "text": "Started chat 🕸 WEB3: Web-shooters as one finished item: wrist model, every state animated",
+        "kind": "chat"
+       },
+       {
+        "at": "2026-12-07T01:45:55.635Z",
+        "text": "Started chat 🕸 WEB3: Web-shooters as one finished item: wrist model, every state animated",
+        "kind": "chat"
+       }
+      ],
+      "history": []
+     },
+     {
+      "id": "local_35ca3692-397e-4b83-8d14-cebc93a41135",
+      "name": "JARSWAP",
+      "lane": "jarswap",
+      "code": "AUTOJAR",
+      "emoji": "📦",
+      "state": "work",
+      "note": "Started 6 Dec by coordinator 72.",
+      "kind": "lane",
+      "runBy": "local_f875b8d3-1f4a-4092-886f-22ad4791417c",
+      "turns": 0,
+      "model": "Sonnet 5.5",
+      "budget": 140,
+      "messages": [],
+      "log": [],
+      "history": [
+       {
+        "at": "2026-12-07T01:38:31.363Z",
+        "text": "Started by coordinator 72."
+       },
+       {
+        "at": "2026-12-07T01:45:37.868Z",
+        "text": "Started with kit harness-lane."
+       }
+      ]
+     },
+     {
+      "id": "local_b37ce92d-1faf-44bc-b6ad-fe1314f57042",
+      "name": "SANDFIX2",
+      "lane": "sandfix2",
+      "code": "SANDFIX2",
+      "emoji": "🧱",
+      "state": "work",
+      "note": "Started 6 Dec by coordinator 72.",
+      "kind": "lane",
+      "runBy": "local_f875b8d3-1f4a-4092-886f-22ad4791417c",
+      "turns": 0,
+      "model": "Sonnet 5.5",
+      "budget": 150,
+      "messages": [],
+      "log": [],
+      "history": [
+       {
+        "at": "2026-12-07T01:38:31.494Z",
+        "text": "Started by coordinator 72."
+       },
+       {
+        "at": "2026-12-07T01:45:38.281Z",
+        "text": "Started with kit builder-lane."
+       }
+      ]
+     },
+     {
+      "id": "local_40348b0f-b917-4c6e-9972-aa250f83a07c",
+      "name": "MCPANEL3",
+      "lane": "mcpanel3",
+      "code": "GAMEPANEL",
+      "emoji": "🎛",
+      "state": "work",
+      "note": "Started 6 Dec by coordinator 72.",
+      "kind": "lane",
+      "runBy": "local_f875b8d3-1f4a-4092-886f-22ad4791417c",
+      "turns": 0,
+      "model": "Sonnet 5.5",
+      "budget": 160,
+      "messages": [],
+      "log": [],
+      "history": [
+       {
+        "at": "2026-12-07T01:38:31.628Z",
+        "text": "Started by coordinator 72."
+       },
+       {
+        "at": "2026-12-07T01:45:39.303Z",
+        "text": "Started with kit builder-lane."
+       }
+      ]
+     },
+     {
+      "id": "local_dee115ef-78f1-4372-9210-2abdf14014f8",
+      "name": "SAMEFEEL2",
+      "lane": "samefeel2",
+      "code": "SAMEFEEL2",
+      "emoji": "🏊",
+      "state": "work",
+      "note": "Started 6 Dec by coordinator 72.",
+      "kind": "lane",
+      "runBy": "local_f875b8d3-1f4a-4092-886f-22ad4791417c",
+      "turns": 0,
+      "model": "Opus 5.5",
+      "budget": 150,
+      "messages": [],
+      "log": [
+       {
+        "at": "2026-12-07T01:45:44.641Z",
+        "text": "Read prior handovers",
+        "kind": "run"
+       },
+       {
+        "at": "2026-12-07T01:45:47.031Z",
+        "text": "Check existing samefeel checkouts",
+        "kind": "run"
+       },
+       {
+        "at": "2026-12-07T01:45:50.978Z",
+        "text": "Clone new checkout on base branch",
+        "kind": "run"
+       },
+       {
+        "at": "2026-12-07T01:46:01.467Z",
+        "text": "Make node_modules junction and set git identity",
+        "kind": "run"
+       }
+      ],
+      "history": [
+       {
+        "at": "2026-12-07T01:38:31.748Z",
+        "text": "Started by coordinator 72."
+       },
+       {
+        "at": "2026-12-07T01:45:39.214Z",
+        "text": "Started with kit builder-lane."
+       }
+      ]
+     },
+     {
+      "id": "pending:WEB3",
+      "name": "WEB3",
+      "lane": "web3",
+      "code": "WEB3",
+      "emoji": "🕸",
+      "state": "work",
+      "note": "Started 6 Dec by coordinator 72.",
+      "kind": "lane",
+      "runBy": "local_f875b8d3-1f4a-4092-886f-22ad4791417c",
+      "turns": 0,
+      "model": "Opus 5.5",
+      "budget": 180,
+      "messages": [],
+      "log": [],
+      "history": [
+       {
+        "at": "2026-12-07T01:38:31.870Z",
+        "text": "Started by coordinator 72."
+       }
+      ]
+     },
+     {
+      "id": "pending:SCHOOLS",
+      "name": "SCHOOLS",
+      "lane": "schools",
+      "code": "SCHOOLS",
+      "emoji": "🏫",
+      "state": "work",
+      "note": "Started 6 Dec by coordinator 72.",
+      "kind": "lane",
+      "runBy": "local_f875b8d3-1f4a-4092-886f-22ad4791417c",
+      "turns": 0,
+      "model": "Opus 5.5",
+      "budget": 160,
+      "messages": [],
+      "log": [],
+      "history": [
+       {
+        "at": "2026-12-07T01:38:57.238Z",
+        "text": "Started by coordinator 72."
+       }
+      ]
+     },
+     {
+      "id": "pending:TRAINMODEL",
+      "name": "TRAINMODEL",
+      "lane": "trainmodel",
+      "code": "TRAINMODEL",
+      "emoji": "🧬",
+      "state": "work",
+      "note": "Started 6 Dec by coordinator 72.",
+      "kind": "lane",
+      "runBy": "local_f875b8d3-1f4a-4092-886f-22ad4791417c",
+      "turns": 0,
+      "model": "Opus 5.5",
+      "budget": 90,
+      "messages": [],
+      "log": [],
+      "history": [
+       {
+        "at": "2026-12-07T01:38:57.387Z",
+        "text": "Started by coordinator 72."
+       }
+      ]
+     },
+     {
+      "id": "pending:VERDICT2",
+      "name": "VERDICT2",
+      "lane": "verdict2",
+      "code": "VERDICT2",
+      "emoji": "⚖",
+      "state": "work",
+      "note": "Started 6 Dec by coordinator 72.",
+      "kind": "lane",
+      "runBy": "local_f875b8d3-1f4a-4092-886f-22ad4791417c",
+      "turns": 0,
+      "model": "Sonnet 5.5",
+      "budget": 70,
+      "messages": [],
+      "log": [],
+      "history": [
+       {
+        "at": "2026-12-07T01:38:57.528Z",
+        "text": "Started by coordinator 72."
+       }
+      ]
+     },
+     {
+      "id": "pending:MAP2",
+      "name": "MAP2",
+      "lane": "map2",
+      "code": "MAP2",
+      "emoji": "🗺",
+      "state": "work",
+      "note": "Started 6 Dec by coordinator 72.",
+      "kind": "lane",
+      "runBy": "local_f875b8d3-1f4a-4092-886f-22ad4791417c",
+      "turns": 0,
+      "model": "Sonnet 5.5",
+      "budget": 120,
+      "messages": [],
+      "log": [],
+      "history": [
+       {
+        "at": "2026-12-07T01:38:57.708Z",
+        "text": "Started by coordinator 72."
+       }
+      ]
+     },
+     {
+      "id": "pending:PROMPTPICS",
+      "name": "PROMPTPICS",
+      "lane": "promptpics",
+      "code": "PROMPTPICS",
+      "emoji": "🖼",
+      "state": "work",
+      "note": "Started 6 Dec by coordinator 72.",
+      "kind": "lane",
+      "runBy": "local_f875b8d3-1f4a-4092-886f-22ad4791417c",
+      "turns": 0,
+      "model": "Sonnet 5.5",
+      "budget": 130,
+      "messages": [],
+      "log": [],
+      "history": [
+       {
+        "at": "2026-12-07T01:38:57.889Z",
+        "text": "Started by coordinator 72."
+       }
+      ]
+     },
+     {
+      "id": "pending:SESSIONS",
+      "name": "SESSIONS",
+      "lane": "sessions",
+      "code": "SESSIONS",
+      "emoji": "🎬",
+      "state": "work",
+      "note": "Started 6 Dec by coordinator 72.",
+      "kind": "lane",
+      "runBy": "local_f875b8d3-1f4a-4092-886f-22ad4791417c",
+      "turns": 0,
+      "model": "Sonnet 5.5",
+      "budget": 150,
+      "messages": [],
+      "log": [],
+      "history": [
+       {
+        "at": "2026-12-07T01:38:58.069Z",
+        "text": "Started by coordinator 72."
+       }
+      ]
+     },
+     {
+      "id": "pending:HUBPOLISH",
+      "name": "HUBPOLISH",
+      "lane": "hubpolish",
+      "code": "HUBPOLISH",
+      "emoji": "🏠",
+      "state": "work",
+      "note": "Started 6 Dec by coordinator 72.",
+      "kind": "lane",
+      "runBy": "local_f875b8d3-1f4a-4092-886f-22ad4791417c",
+      "turns": 0,
+      "model": "Sonnet 5.5",
+      "budget": 150,
+      "messages": [],
+      "log": [],
+      "history": [
+       {
+        "at": "2026-12-07T01:38:58.248Z",
+        "text": "Started by coordinator 72."
+       }
+      ]
+     },
+     {
+      "id": "pending:CREATURESIM",
+      "name": "CREATURESIM",
+      "lane": "creaturesim",
+      "code": "CREATURESIM",
+      "emoji": "🦑",
+      "state": "work",
+      "note": "Started 6 Dec by coordinator 72.",
+      "kind": "lane",
+      "runBy": "local_f875b8d3-1f4a-4092-886f-22ad4791417c",
+      "turns": 0,
+      "model": "Opus 5.5",
+      "budget": 170,
+      "messages": [],
+      "log": [],
+      "history": [
+       {
+        "at": "2026-12-07T01:38:58.405Z",
+        "text": "Started by coordinator 72."
+       }
+      ]
+     },
+     {
+      "id": "pending:SANDPERF",
+      "name": "SANDPERF",
+      "lane": "sandperf",
+      "code": "SANDPERF",
+      "emoji": "⚡",
+      "state": "work",
+      "note": "Started 6 Dec by coordinator 72.",
+      "kind": "lane",
+      "runBy": "local_f875b8d3-1f4a-4092-886f-22ad4791417c",
+      "turns": 0,
+      "model": "Opus 5.5",
+      "budget": 150,
+      "messages": [],
+      "log": [],
+      "history": [
+       {
+        "at": "2026-12-07T01:38:58.541Z",
+        "text": "Started by coordinator 72."
+       }
+      ]
+     },
+     {
+      "id": "pending:FEEL",
+      "name": "FEEL",
+      "lane": "feel",
+      "code": "FEEL",
+      "emoji": "🌬",
+      "state": "work",
+      "note": "Started 6 Dec by coordinator 72.",
+      "kind": "lane",
+      "runBy": "local_f875b8d3-1f4a-4092-886f-22ad4791417c",
+      "turns": 0,
+      "model": "Opus 5.5",
+      "budget": 160,
+      "messages": [],
+      "log": [],
+      "history": [
+       {
+        "at": "2026-12-07T01:38:58.678Z",
+        "text": "Started by coordinator 72."
+       }
+      ]
+     },
+     {
+      "id": "pending:CRAB6",
+      "name": "CRAB6",
+      "lane": "crab6",
+      "code": "CRAB6",
+      "emoji": "🦀",
+      "state": "work",
+      "note": "Started 6 Dec by coordinator 72.",
+      "kind": "lane",
+      "runBy": "local_f875b8d3-1f4a-4092-886f-22ad4791417c",
+      "turns": 0,
+      "model": "Sonnet 5.5",
+      "budget": 160,
+      "messages": [],
+      "log": [],
+      "history": [
+       {
+        "at": "2026-12-07T01:38:58.809Z",
+        "text": "Started by coordinator 72."
+       }
+      ]
+     },
+     {
+      "id": "pending:ROUNDS3",
+      "name": "ROUNDS3",
+      "lane": "rounds3",
+      "code": "ROUNDS3",
+      "emoji": "🎯",
+      "state": "work",
+      "note": "Started 6 Dec by coordinator 72.",
+      "kind": "lane",
+      "runBy": "local_f875b8d3-1f4a-4092-886f-22ad4791417c",
+      "turns": 0,
+      "model": "Sonnet 5.5",
+      "budget": 140,
+      "messages": [],
+      "log": [],
+      "history": [
+       {
+        "at": "2026-12-07T01:38:58.948Z",
+        "text": "Started by coordinator 72."
+       }
+      ]
+     },
+     {
+      "id": "pending:PAPERVIEW3",
+      "name": "PAPERVIEW3",
+      "lane": "paperview3",
+      "code": "PAPERVIEW3",
+      "emoji": "📄",
+      "state": "work",
+      "note": "Started 6 Dec by coordinator 72.",
+      "kind": "lane",
+      "runBy": "local_f875b8d3-1f4a-4092-886f-22ad4791417c",
+      "turns": 0,
+      "model": "Sonnet 5.5",
+      "budget": 80,
+      "messages": [],
+      "log": [],
+      "history": [
+       {
+        "at": "2026-12-07T01:42:53.389Z",
+        "text": "Started by coordinator 72."
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "local_b87eceab-8df3-4ef4-90b7-4b2840302e54",
+    "name": "Coordinator 2",
+    "note": "",
+    "chats": []
+   },
+   {
+    "id": "local_460d767e-c990-4fdb-919b-3b4ce1ed53e1",
+    "name": "Old coordinator #5 (Oct)",
+    "note": "",
+    "chats": []
+   },
+   {
+    "id": "local_e45af896-2f4c-4f7f-b4b3-8e84672f1b05",
+    "name": "Coordinator 58",
+    "note": "",
+    "chats": []
+   },
+   {
+    "id": "local_f6515677-1495-49a2-b3e0-61dd97a98680",
+    "name": "Coordinator 59",
+    "note": "Retired; coordinator 60 took over",
+    "chats": []
+   },
+   {
+    "id": "local_d7a54b34-02c1-4d79-b37b-ebca4f917fcf",
+    "name": "Coordinator 60",
+    "note": "Retired; coordinator 61 (local_f8618121) took over",
+    "chats": []
+   }
+  ]
+ },
+ "beats": [
+  {
+   "session": "1d306785-5747-4d6f-91db-1c81a72f5167",
+   "name": "samefeel2",
+   "at": 1796607961312
+  },
+  {
+   "session": "27d9cea6-0b02-4a21-a753-1309b0792683",
+   "name": "mcpanel3",
+   "at": 1796607983476
+  },
+  {
+   "session": "68c586c7-cdf2-4f8f-8889-ee1b6df55b2e",
+   "name": "iconsets",
+   "at": 1796607824899
+  },
+  {
+   "session": "77824d86-35a7-49a8-b674-a0a178a6c2e1",
+   "name": "jarswap",
+   "at": 1796607967821
+  },
+  {
+   "session": "ae48b205-f5c0-47ab-837c-324cacdc7cf2",
+   "name": "coordinator",
+   "at": 1796607968794
+  },
+  {
+   "session": "b14b3c15-8805-4851-acee-dd8f4ea7c9af",
+   "name": "cpanel6",
+   "at": 1796607837498
+  },
+  {
+   "session": "e75eadeb-3347-4a5b-814c-edef40a3da7f",
+   "name": "sandfix2",
+   "at": 1796607959726
+  }
+ ],
+ "now": 1796607989402
+}

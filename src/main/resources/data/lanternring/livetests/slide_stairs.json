@@ -1,0 +1,21 @@
+{
+ "title": "Slide down five stairs",
+ "lane": "slideslam2",
+ "ticks": 40,
+ "scene": [
+  { "from": [0, 0, 0], "to": [0, 5, 6], "block": "minecraft:stone" },
+  { "from": [1, 0, 0], "to": [1, 4, 6], "block": "minecraft:stone" },
+  { "from": [2, 0, 0], "to": [2, 3, 6], "block": "minecraft:stone" },
+  { "from": [3, 0, 0], "to": [3, 2, 6], "block": "minecraft:stone" },
+  { "from": [4, 0, 0], "to": [4, 1, 6], "block": "minecraft:stone" },
+  { "from": [5, 0, 0], "to": [9, 0, 6], "block": "minecraft:stone" }
+ ],
+ "standin": { "at": [0.5, 6.05, 3.5], "yaw": -90 },
+ "steps": [ { "from": 2, "to": 40, "do": "slide", "speed": 0.286, "until_x": 6.9 } ],
+ "checks": [
+  { "at": "end", "what": "never_blocked", "why": "going down a step never stops the slide" },
+  { "at": "end", "what": "max_air_ticks", "value": 1, "why": "never off the ground more than a tick" },
+  { "at": "end", "what": "x_at_least", "value": 6.9, "why": "reached the bottom" }
+ ],
+ "camera": { "at": [3.5, 5, -5], "look": [3.5, 2, 3.5] }
+}

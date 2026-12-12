@@ -1,0 +1,15 @@
+{
+ "title": "A mob from its spawn egg walks where it is sent (Rage Cat)",
+ "lane": "modmobs2",
+ "ticks": 120,
+ "scene": [ { "from": [0, 0, 0], "to": [7, 0, 7], "block": "minecraft:grass_block" } ],
+ "standin": { "at": [0.5, 1, 7.5], "yaw": 180, "mode": "creative" },
+ "mobs": [ { "name": "cat", "id": "lanternring:rage_cat", "at": [1.5, 1, 1.5], "egg": true } ],
+ "steps": [ { "from": 5, "to": 110, "do": "mob_walk", "mob": "cat", "target": [6.5, 1, 6.5], "speed": 1.0 } ],
+ "checks": [
+  { "at": 4, "what": "mob_alive", "mob": "cat", "why": "the egg made the mob" },
+  { "at": "end", "what": "mob_alive", "mob": "cat", "why": "it lives on" },
+  { "at": "end", "what": "mob_moved_at_least", "mob": "cat", "value": 3, "why": "it walks where it is sent" }
+ ],
+ "camera": { "at": [-4, 5, -4], "look": [4, 1, 4] }
+}

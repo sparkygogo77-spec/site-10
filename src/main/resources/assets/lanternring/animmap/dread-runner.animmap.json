@@ -1,0 +1,30 @@
+{
+  "id": "dread-runner",
+  "name": "Dread runner",
+  "project": "lanterns",
+  "kind": "dread-runner",
+  "partner": "yellow-lantern",
+  "fp": false,
+  "anims": [
+    { "id": "idle", "label": "Idle", "icon": "idle", "universal": true, "chain": [] },
+    { "id": "run", "label": "Sprint", "icon": "run", "universal": true, "chain": [
+      { "id": "runner-sprint", "role": "loop", "label": "The sprint", "seconds": 2 }
+    ] },
+    {
+      "id": "kill", "label": "Kill", "icon": "attack", "universal": false,
+      "explain": "The runner's four kills (Blender pass 420): pounce and pin, grab and hurl, the fear scream, rake through.",
+      "chain": [
+        { "id": "runner-sprint", "role": "enter", "label": "Runs in", "seconds": 1 },
+        { "id": "runner-kill", "role": "loop", "label": "The kill", "seconds": 2, "variants": [
+          { "id": "runner-k1", "label": "K1 pounce and pin" },
+          { "id": "runner-k2", "label": "K2 grab and hurl" },
+          { "id": "runner-k3", "label": "K3 fear scream" },
+          { "id": "runner-k4", "label": "K4 rake through" }
+        ] }
+      ]
+    }
+  ],
+  "links": [
+    { "from": "runner-sprint", "to": "kill", "type": "can-follow" }
+  ]
+}

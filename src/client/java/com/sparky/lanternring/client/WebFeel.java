@@ -72,7 +72,9 @@ public final class WebFeel {
 	private static void tick(Minecraft mc) {
 		LocalPlayer player = mc.player;
 		if (player == null) return;
-		double tension = WebShooterClient.tension();
+		// GAMEANIMMAP2: an animation map step sets both hands' state (and a stand-in pull) for its ticks.
+		WebState forced = AnimRehearsal.web();
+		double tension = forced != null ? AnimRehearsal.webTension() : WebShooterClient.tension();
 		// The rush: a fling's own, else the speed (zips and slams), 0..1.
 		float speed = (float) player.getDeltaMovement().length();
 		rush = Math.max(WebShooterClient.rush(1f), Mth.clamp((speed - 0.4f) / 1.2f, 0f, 1f));
@@ -80,7 +82,7 @@ public final class WebFeel {
 			Hand a = HANDS[h];
 			a.prevRoll = a.roll;
 			a.prevReach = a.reach;
-			WebState s = WebShooterClient.state(h);
+			WebState s = forced != null ? forced : WebShooterClient.state(h);
 			if (s != a.state) {
 				a.fromRoll = a.roll;
 				a.fromReach = a.reach;

@@ -92,6 +92,8 @@ public class LanternRing implements ModInitializer {
 		// Pass 442: Titanfall slide, speed slam, feet-first landings, pin kick, dizzy, body-type reactions.
 		com.sparky.lanternring.slide.SlideSlam.register();
 		com.sparky.lanternring.web.WebGrab.register();
+		// TESTVIEW: /lrtest <name> plays a test beside you in your own world; tests reload with /reload.
+		com.sparky.lanternring.testview.LiveTests.register();
 		Anvils.register();
 		HammerSlams.register();
 		Deluges.register();
