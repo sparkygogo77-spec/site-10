@@ -34,6 +34,10 @@ public class LiveScriptGameTest {
 				h.getLevel().getChunk(x, z);
 				return true;
 			});
+			// The test world is kept from run to run: an older run's walls may stand here.
+			net.minecraft.core.BlockPos from = net.minecraft.core.BlockPos.containing(at);
+			for (var p : net.minecraft.core.BlockPos.betweenClosed(from.offset(-6, 38, -6), from.offset(72, 52, 16)))
+				if (!h.getLevel().getBlockState(p).isAir()) h.getLevel().setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2 | 16);
 		}
 
 		private boolean chunks(java.util.function.BiPredicate<Integer, Integer> each) {
@@ -93,6 +97,12 @@ public class LiveScriptGameTest {
 		int[] t = {0};
 		h.onEachTick(() -> {
 			if (run.finished() || t[0] == 0 && !stage.ready()) return;
+			if (t[0] == 0) {
+				// On its mark again: the server may move a new player while the ground round it still loads.
+				Vec3 on = stage.abs(new Vec3(script.standIn[0], script.standIn[1], script.standIn[2]));
+				stage.standIn().snapTo(on.x, on.y, on.z, script.yaw, script.pitch);
+				stage.standIn().setYHeadRot(script.yaw);
+			}
 			int tick = ++t[0];
 			if (tick <= script.ticks) tick(h, name, script, run, tick);
 		});

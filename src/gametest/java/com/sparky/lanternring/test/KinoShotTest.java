@@ -39,6 +39,14 @@ public class KinoShotTest implements FabricClientGameTest {
 	}
 
 	/** Stands at a spot of the plan, looking: yaw 180 the stage, 0 the street, 90 west, -90 east. */
+	/** Nobody goes down while posing for pictures. */
+	private void safe() {
+		server((p, k) -> {
+			k.g.killAll(0);
+			k.g.gamer(p).ps.maxHp = k.g.gamer(p).ps.hp = 1e6;
+		});
+	}
+
 	private void stand(double x, double y, double z, float yaw, float pitch) {
 		server((p, k) -> p.teleportTo(k.level, k.o.getX() + x + 0.5, k.o.getY() + y, k.o.getZ() + z + 0.5, Set.of(), yaw, pitch, true));
 	}
@@ -119,7 +127,8 @@ public class KinoShotTest implements FabricClientGameTest {
 				k.g.gamer(p).points = 20000;
 				k.moveBox("box_lobby");
 			});
-			before("box_lobby", 2.3, 18);
+			safe();
+			before("box_lobby", 2.3, 12);
 			ctx.waitTicks(30);
 			ctx.takeScreenshot("04_box_shut");
 			ctx.getInput().pressKey(o -> o.keySwapOffhand);
@@ -154,6 +163,7 @@ public class KinoShotTest implements FabricClientGameTest {
 			ctx.waitTicks(50 + 42);
 			ctx.takeScreenshot("11_box_flies");
 
+			safe();
 			// Power, the machines, the screen with every perk.
 			server((p, k) -> {
 				k.g.killAll(0);

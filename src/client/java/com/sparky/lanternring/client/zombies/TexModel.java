@@ -243,7 +243,7 @@ public final class TexModel {
 		Vector3f v = new Vector3f();
 		for (int node = 0; node < n; node++) {
 			int m = meshOf[node];
-			if (m < 0 || names[node].contains("flash") || names[node].contains("casing") || Math.abs(world[node].determinant3x3()) < 1e-9f) continue;
+			if (m < 0 || names[node].contains("flash") || names[node].contains("casing") || Math.abs(world[node].determinant3x3()) < 1e-30f) continue;
 			for (int i = 0; i < pos[m].length; i += 3) {
 				world[node].transformPosition(v.set(pos[m][i], pos[m][i + 1], pos[m][i + 2]));
 				for (int k = 0; k < 3; k++) {
@@ -262,7 +262,7 @@ public final class TexModel {
 			if (m < 0) continue;
 			tmp.set(world[node]);
 			// A part sized to nothing (the muzzle flash between shots) is not drawn.
-			if (Math.abs(tmp.determinant3x3()) < 1e-9f) continue;
+			if (Math.abs(tmp.determinant3x3()) < 1e-30f) continue;
 			short[] ix = idx[m];
 			for (int t = 0; t < ix.length; t += 3) {
 				vertex(pose, vc, m, ix[t] & 0xFFFF, light, overlay, tint);

@@ -334,6 +334,24 @@ public class Rotwalker extends Monster {
 		Vec3 wc = Vec3.atBottomCenterOf(window);
 		Vec3 out = outside;
 		Vec3 front = wc.add(out.scale(0.95));
+		// 🧟 ZOMBIEFINISH: one at a time at a window (two side by side jammed in the frame for good); the rest stand behind it.
+		int ahead = 0;
+		for (Rotwalker o : game.zombies()) if (o != this && o.isAlive() && !o.inside && window.equals(o.window) && o.horizontal(wc) < 2.6 && o.getId() < getId()) ahead++;
+		if (ahead > 0 && horizontal(wc) < 3.4) {
+			double s = (ahead % 2 == 0 ? -1 : 1) * 0.75;
+			Vec3 wait = wc.add(out.scale(2.1 + ahead / 3 * 0.8)).add(out.z * s, 0, out.x * s);
+			tearTimer = 0;
+			if (horizontal(wait) > 0.45) {
+				setState(WALK);
+				goal = wait;
+				goalDirect = true;
+			} else {
+				goal = null;
+				faceToward(wc);
+				setState(IDLE);
+			}
+			return;
+		}
 		if (boards > 0) {
 			if (horizontal(front) > 0.3) {
 				setState(WALK);
