@@ -131,7 +131,12 @@ public final class WoundNet {
 		else if (!e.reset.isEmpty()) all.put(e.reset, (HitProfile) null);
 		if (!e.json.isEmpty()) all.merge(e.json);
 		all.save();
-		for (ServerPlayer o : p.level().getServer().getPlayerList().getPlayers()) send(o);
+		sendAll(p.level().getServer());
+	}
+
+	/** Everyone gets the numbers as they are now. */
+	public static void sendAll(MinecraftServer server) {
+		for (ServerPlayer o : server.getPlayerList().getPlayers()) send(o);
 	}
 
 	public static void send(ServerPlayer p) {

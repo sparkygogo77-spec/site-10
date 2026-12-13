@@ -13,22 +13,22 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /** 🩸 BULLETWOUND: J's guns as models: which clip one is playing now, and where its grip, sights, muzzle and front grip are, read off the model itself (metres, barrel along +x). */
-final class GunModels {
+public final class GunModels {
 	/** A gun's places: {@code grip} is the middle of where the hand goes, {@code fore} under the barrel where the other one does, {@code sights} how high its top is. */
-	record Places(TexModel model, Vector3f grip, Vector3f fore, float sights, float muzzle, float back, boolean rifle) {
+	public record Places(TexModel model, Vector3f grip, Vector3f fore, float sights, float muzzle, float bore, float back, boolean rifle) {
 	}
 
 	private static final Map<String, Places> PLACES = new HashMap<>();
 
 	/** The case in the model stays in the gun: the one that flies is a piece of its own (ShotFx). */
-	static final Rig.Mod CASE_FLIES = (node, name, trs) -> {
+	public static final Rig.Mod CASE_FLIES = (node, name, trs) -> {
 		if (name.equals("g_casing")) trs[7] = trs[8] = trs[9] = 0;
 	};
 
 	private GunModels() {
 	}
 
-	static Places of(GunSpec s) {
+	public static Places of(GunSpec s) {
 		return PLACES.computeIfAbsent(s.model, GunModels::measure);
 	}
 
@@ -54,11 +54,11 @@ final class GunModels {
 				world[i].transformPosition(v.set(p[k], p[k + 1], p[k + 2]));
 				top = Math.max(top, v.y);
 				back = Math.min(back, v.x);
-				if (!rig.names[i].startsWith("mag") && Math.abs(v.x - foreX) < 0.09f) under = Math.min(under, v.y);
+				if (!rig.names[i].startsWith("mag") && !rig.names[i].startsWith("own_") && Math.abs(v.x - foreX) < 0.09f) under = Math.min(under, v.y);
 			}
 		}
 		Vector3f grip = new Vector3f(trigger.x - 0.045f, trigger.y - 0.03f, 0), fore = new Vector3f(foreX, under > 8 ? muzzle.y - 0.03f : under, 0);
-		return new Places(m, grip, fore, top, muzzle.x, back, muzzle.x > 0.4f);
+		return new Places(m, grip, fore, top, muzzle.x, muzzle.y, back, muzzle.x > 0.4f);
 	}
 
 	/** Game time now, with the part of a tick. */
@@ -67,16 +67,16 @@ final class GunModels {
 		return mc.level == null ? 0 : mc.level.getGameTime() % 1_000_000 + mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
 	}
 
-	static GunAnim anim(ItemStack stack) {
+	public static GunAnim anim(ItemStack stack) {
 		return stack.getOrDefault(ModComponents.GUN_ANIM, GunAnim.NONE);
 	}
 
-	static int rounds(ItemStack stack) {
+	public static int rounds(ItemStack stack) {
 		return stack.getOrDefault(ModComponents.ROUNDS, 1);
 	}
 
 	/** How far through its clip it is (0 to 1), or -1 when none is playing. Reloads and the look-over are stretched to their ticks. */
-	static float through(TexModel m, GunAnim a) {
+	public static float through(TexModel m, GunAnim a) {
 		if (a.clip() <= GunAnim.IDLE || a.clip() >= GunAnim.CLIPS.length || a.clip() == GunAnim.EMPTY) return -1;
 		float t = now() - a.start() % 1_000_000, len = m.seconds(GunAnim.CLIPS[a.clip()]);
 		if (t < -2 || len <= 0) return -1;
@@ -85,7 +85,7 @@ final class GunModels {
 	}
 
 	/** What the model plays now: its clip; after it the slide stays back on an empty magazine, else it rests. */
-	static Rig.Play play(TexModel m, GunAnim a, int rounds) {
+	public static Rig.Play play(TexModel m, GunAnim a, int rounds) {
 		float f = through(m, a);
 		if (f >= 0) return Rig.Play.of(GunAnim.CLIPS[a.clip()], f * m.seconds(GunAnim.CLIPS[a.clip()]), false);
 		return rounds <= 0 ? Rig.Play.of("g_empty", 0, true) : Rig.Play.of("g_idle", now() / 20, true);

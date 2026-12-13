@@ -25,8 +25,8 @@ public final class Cut {
 	private static final int W = 8;
 
 	/** Corners four by four, ready to draw. */
-	record Quads(float[] v) {
-		void draw(Matrix4f at, PoseStack.Pose pose, VertexConsumer vc, int light, int overlay, int tint) {
+	public static record Quads(float[] v) {
+		public void draw(Matrix4f at, PoseStack.Pose pose, VertexConsumer vc, int light, int overlay, int tint) {
 			Vector3f p = new Vector3f(), n = new Vector3f();
 			for (int i = 0; i < v.length; i += W) {
 				p.set(v[i], v[i + 1], v[i + 2]);
@@ -486,7 +486,7 @@ public final class Cut {
 	}
 
 	/** A little box with one pixel of a tile all over it (a splinter, a chip, a drop, a case). */
-	static Quads box(float x, float y, float z, int tile, int seed) {
+	public static Quads box(float x, float y, float z, int tile, int seed) {
 		float[][] n = {{-1, 0, 0}, {1, 0, 0}, {0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}};
 		List<float[]> out = new ArrayList<>();
 		float[] h = {x / 2, y / 2, z / 2};

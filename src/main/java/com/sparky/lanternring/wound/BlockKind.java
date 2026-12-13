@@ -22,7 +22,7 @@ public enum BlockKind {
 		if (has(n, "glass", "amethyst", "froglight", "shroomlight")) return GLASS;
 		if (has(n, "wool", "snow", "moss_carpet", "sponge", "slime", "honey", "cobweb", "sculk")) return CLOTH;
 		if (has(n, "leaves", "crop", "vine", "roots", "azalea", "sprouts", "fungus", "petals", "bush", "shrub", "litter", "dripleaf")) return LEAVES;
-		if (has(n, "wood", "bamboo", "ladder", "scaffolding", "stem", "hanging_sign", "shelf", "creaking")) return WOOD;
+		if (has(n, "shooting_target", "gun_bench", "wood", "bamboo", "ladder", "scaffolding", "stem", "hanging_sign", "shelf", "creaking")) return WOOD;
 		if (has(n, "metal", "iron", "anvil", "copper", "chain", "lantern", "netherite_block", "lodestone", "heavy_core", "spawner", "vault")) return METAL;
 		if (has(n, "sandstone", "mud_bricks", "gravel_brick")) return STONE;
 		if (has(n, "sand", "gravel", "soul")) return SAND;

@@ -1,6 +1,7 @@
 package com.sparky.lanternring.zombies;
 
 import com.sparky.lanternring.ModComponents;
+import com.sparky.lanternring.gunbench.GunTuner;
 import com.sparky.lanternring.wound.Ballistics;
 import com.sparky.lanternring.wound.HitSettings;
 import java.util.ArrayList;
@@ -52,6 +53,8 @@ public final class ZombieGun {
 		public int mag, reserve, reloadLeft, reloadTotal, shots;
 		/** Ticks until it can fire again, fractions kept, so 900 a minute is 900 a minute. */
 		public double refire;
+		/** 🔧 GUNBENCH: shots still felt from just before: each opens the spread until the gun settles. */
+		public double heat;
 		public boolean slideLocked, upgraded;
 		public List<String> plan = new ArrayList<>();
 		public final List<String> clipsPlayed = new ArrayList<>();
@@ -95,7 +98,7 @@ public final class ZombieGun {
 	/** The trigger goes down or up, R, or inspect. */
 	public static void input(ServerPlayer p, int what) {
 		ItemStack stack = p.getMainHandItem();
-		GunSpec s = Guns.of(stack);
+		GunSpec s = GunTuner.of(stack);
 		if (what == UP || s == null) {
 			Finger f = FINGERS.get(p.getUUID());
 			if (f != null) f.down = false;
@@ -118,7 +121,7 @@ public final class ZombieGun {
 	/** R: reloads the gun in hand, in a game or out of one. False when no gun is held. */
 	public static boolean reloadHeld(ServerPlayer p) {
 		ItemStack stack = p.getMainHandItem();
-		GunSpec s = Guns.of(stack);
+		GunSpec s = GunTuner.of(stack);
 		if (s == null) return false;
 		ZombieGame g = ZombieGame.of(p);
 		startReload(g, g == null ? free(p, s, stack) : g.gamer(p).gun(s.id), s, p, stack);
@@ -129,7 +132,7 @@ public final class ZombieGun {
 	static void tickServer(MinecraftServer server) {
 		for (ServerPlayer p : server.getPlayerList().getPlayers()) {
 			ItemStack stack = p.getMainHandItem();
-			GunSpec s = Guns.of(stack);
+			GunSpec s = GunTuner.of(stack);
 			ZombieGame g = ZombieGame.of(p);
 			if (g == null && s != null && FREE.containsKey(p.getUUID())) step(null, FREE.get(p.getUUID()).get(s.id), s, p, stack);
 			Finger f = FINGERS.get(p.getUUID());
@@ -139,7 +142,7 @@ public final class ZombieGun {
 				continue;
 			}
 			// 🩸 One shot a pull, a burst a pull, or as long as it is held: as J set this gun (HitSettings.rate).
-			int mode = HitSettings.SERVER.rate(s).mode;
+			int mode = s.mode;
 			if (f.fresh && mode == HitSettings.BURST && f.burst == 0) f.burst = s.burst;
 			boolean burst = mode == HitSettings.BURST && f.burst > 0;
 			if (f.fresh || burst || f.down && mode == HitSettings.AUTO) {
@@ -168,7 +171,7 @@ public final class ZombieGun {
 
 	/** Pulls the trigger; true when the pull was spent (a shot still cooling down keeps it for the next tick). */
 	private static boolean pull(ServerPlayer p, ItemStack stack, InteractionHand hand, boolean fresh) {
-		GunSpec s = Guns.of(stack);
+		GunSpec s = GunTuner.of(stack);
 		if (s == null) return true;
 		ZombieGame g = ZombieGame.of(p);
 		ZombieGame.Gamer m = g == null ? null : g.gamer(p);
@@ -176,6 +179,8 @@ public final class ZombieGun {
 		GunState st = g == null ? free(p, s, stack) : m.gun(s.id);
 		if (st.reloadLeft > 0) return true;
 		if (st.refire > 0) return false;
+		// A smaller magazine was put in.
+		st.mag = Math.min(st.mag, s.magazine(st.upgraded));
 		if (st.mag <= 0) {
 			if (!fresh) return true;
 			// An empty pull clicks, then reloads.
@@ -192,7 +197,7 @@ public final class ZombieGun {
 		ServerLevel level = p.level();
 		st.mag--;
 		st.shots++;
-		st.refire = Math.max(st.refire, -1) + HitSettings.SERVER.refireTicks(s) * (m != null && m.has(Perk.TWIN_SHOT) ? 0.75 : 1);
+		st.refire = Math.max(st.refire, -1) + GunTuner.refire(s) * (m != null && m.has(Perk.TWIN_SHOT) ? 0.75 : 1);
 		if (st.mag == 0) {
 			st.slideLocked = true;
 			level.playSound(null, p.blockPosition(), SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.PLAYERS, 0.5f, 2.0f);
@@ -201,7 +206,8 @@ public final class ZombieGun {
 		sync(stack, st);
 		double x = (st.upgraded ? Guns.upgrade().damage_x : 1) * (m != null && m.has(Perk.TWIN_SHOT) ? 1.5 : 1);
 		// 🩸 The round leaves the barrel and flies; its flash, smoke, case, sound and kick are the client's (client wound/ShotFx).
-		Ballistics.fire(p, s, st.upgraded, x);
+		Ballistics.fire(p, s, st.upgraded, x, GunTuner.spread(p, s, GunTuner.aimed(p, s), st.heat));
+		st.heat = Math.min(GunTuner.HOT, st.heat + 1);
 		if (g != null) {
 			g.noise(p.position(), s.sound_range_blocks);
 			g.hud(p, m);
@@ -235,7 +241,7 @@ public final class ZombieGun {
 		if (st.reloadLeft > 0 || st.mag >= size || st.reserve <= 0) return;
 		ZombieGame.Gamer m = g == null ? null : g.gamer(p);
 		st.plan = ZombieRules.reloadClips(st.slideLocked, ZombieNumbers.get());
-		double seconds = (g == null && s.id.equals(Guns.M1911) ? com.sparky.lanternring.RingTuning.PISTOL_RELOAD.ticks() / 20.0 : st.slideLocked ? s.reload_empty_s : s.reload_s) * (m != null && m.has(Perk.QUICK_HANDS) ? 0.5 : 1);
+		double seconds = (g == null && s.id.equals(Guns.M1911) ? com.sparky.lanternring.RingTuning.PISTOL_RELOAD.ticks() / 20.0 * (st.slideLocked ? s.reload_empty_s / Guns.byId(s.id).reload_empty_s : s.reload_s / Guns.byId(s.id).reload_s) : st.slideLocked ? s.reload_empty_s : s.reload_s) * (m != null && m.has(Perk.QUICK_HANDS) ? 0.5 : 1);
 		st.reloadTotal = Math.max(1, (int) Math.round(seconds * 20));
 		st.reloadLeft = st.reloadTotal;
 		st.clipsPlayed.clear();
@@ -248,19 +254,20 @@ public final class ZombieGun {
 		ItemStack stack = p.getMainHandItem();
 		GunSpec held = Guns.of(stack);
 		for (GunState st : m.guns()) {
-			GunSpec s = Guns.byId(st.id);
+			GunSpec s = held != null && held.id.equals(st.id) ? GunTuner.of(stack) : Guns.byId(st.id);
 			// Another gun in hand: this one's reload is dropped (the stand-in of a test may hold none at all).
 			if (st.reloadLeft > 0 && held != null && !held.id.equals(st.id)) {
 				st.reloadLeft = 0;
 				continue;
 			}
-			step(g, st, s, p, held == s ? stack : ItemStack.EMPTY);
+			step(g, st, s, p, held != null && held.id.equals(st.id) ? stack : ItemStack.EMPTY);
 		}
 	}
 
 	private static void step(ZombieGame g, GunState st, GunSpec s, ServerPlayer p, ItemStack stack) {
 		if (st == null) return;
 		if (st.refire > -1) st.refire--;
+		st.heat = GunTuner.cool(s, st.heat);
 		if (st.reloadLeft <= 0) return;
 		st.reloadLeft--;
 		int done = st.reloadTotal - st.reloadLeft, next = st.clipsPlayed.size();

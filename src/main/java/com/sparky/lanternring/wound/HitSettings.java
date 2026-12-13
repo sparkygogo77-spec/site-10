@@ -3,8 +3,11 @@ package com.sparky.lanternring.wound;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
+import com.mojang.serialization.JsonOps;
 import com.sparky.lanternring.LanternRing;
 import com.sparky.lanternring.corps.CorpsVillager;
+import com.sparky.lanternring.gunbench.GunBuild;
+import com.sparky.lanternring.gunbench.GunNum;
 import com.sparky.lanternring.zombies.GunSpec;
 import com.sparky.lanternring.zombies.Guns;
 import com.sparky.lanternring.zombies.Rotwalker;
@@ -51,6 +54,11 @@ public final class HitSettings {
 
 	private final Map<String, HitProfile> profiles = new TreeMap<>();
 	private final Map<String, Rate> rates = new TreeMap<>();
+	/** 🔧 GUNBENCH: per gun, what J set differently from its start numbers (all but the rate, which is above), and his named builds. */
+	private final Map<String, Map<String, Double>> feel = new TreeMap<>();
+	private final Map<String, Map<String, GunBuild>> presets = new TreeMap<>();
+	/** Goes up with every change, so what is worked out from these numbers knows when to do it again. */
+	public int version;
 	/** Glass breaks and holes are left in blocks. */
 	public boolean blockHoles = true;
 	/** 🩹 WOUNDSALL: J's one switch for all blood, whoever it is from. */
@@ -115,6 +123,7 @@ public final class HitSettings {
 
 	/** Sets a profile; null puts it back to the start numbers (a single creature: back to its kind's). */
 	public void put(String key, HitProfile p) {
+		version++;
 		HitProfile.Kind k = kindOfKey(key);
 		if (p == null || (k != null ? p.same(HitProfile.fresh(k)) : KIND.containsKey(key) && p.same(start(key, KIND.get(key))))) profiles.remove(key);
 		else profiles.put(key, p.copy());
@@ -122,7 +131,8 @@ public final class HitSettings {
 
 	/* ---------------- rates of fire ---------------- */
 
-	public static Rate freshRate(GunSpec s) {
+	public static Rate freshRate(GunSpec gun) {
+		GunSpec s = Guns.byId(gun.id);
 		return new Rate(s.rpm_max, s.auto ? AUTO : SINGLE);
 	}
 
@@ -132,18 +142,91 @@ public final class HitSettings {
 	}
 
 	public void put(String gun, Rate r) {
+		version++;
 		GunSpec s = Guns.byId(gun);
 		if (s == null) return;
 		Rate f = freshRate(s);
 		if (r == null || r.rpm == f.rpm && r.mode == f.mode) rates.remove(gun);
-		else rates.put(gun, new Rate(Math.max(20, Math.min(1200, r.rpm)), allows(s, r.mode) ? r.mode : f.mode));
+		else rates.put(gun, new Rate(Math.max(20, Math.min(1200, r.rpm)), r.mode == SINGLE || r.rpm >= 100 ? r.mode : f.mode));
 	}
 
-	/** Which ways of firing a gun has: bolt rifles one shot at a time, the pistols also a burst, the rest all three. */
+	/* ---------------- 🔧 GUNBENCH: the other numbers, and presets ---------------- */
+
+	/** What J set for every gun of this kind, by {@link GunNum} key; without its rate. */
+	public Map<String, Double> feel(String gun) {
+		return feel.getOrDefault(gun, Map.of());
+	}
+
+	/** Sets one number for every gun of a kind. */
+	public void put(String gun, GunNum n, double v) {
+		GunSpec s = Guns.byId(gun);
+		if (s == null) return;
+		Rate r = rate(s);
+		if (n == GunNum.RPM) put(gun, new Rate(v, r.mode));
+		else if (n == GunNum.MODE) put(gun, new Rate(r.rpm, (int) v));
+		else {
+			version++;
+			Map<String, Double> m = feel.computeIfAbsent(gun, k -> new TreeMap<>());
+			if (Math.abs(n.clean(v) - n.get(s)) < 1e-6) m.remove(n.key);
+			else m.put(n.key, n.clean(v));
+			if (m.isEmpty()) feel.remove(gun);
+		}
+	}
+
+	/** Every number of a kind of gun back to what it started with. */
+	public void resetFeel(String gun) {
+		version++;
+		feel.remove(gun);
+		rates.remove(gun);
+	}
+
+	public static final int PRESETS = 24, NAME = 24;
+
+	/** J's named builds of a gun, by name. */
+	public Map<String, GunBuild> presets(String gun) {
+		return java.util.Collections.unmodifiableMap(presets.getOrDefault(gun, Map.of()));
+	}
+
+	public void preset(String gun, String name, GunBuild b) {
+		if (Guns.byId(gun) == null || name.isBlank() || name.length() > NAME) return;
+		Map<String, GunBuild> m = presets.computeIfAbsent(gun, k -> new TreeMap<>());
+		if (b == null) m.remove(name);
+		else if (m.containsKey(name) || m.size() < PRESETS) m.put(name, b.named(name));
+		if (m.isEmpty()) presets.remove(gun);
+	}
+
+	/** One gun's numbers and presets as a text {@link #merge} takes whole. */
+	public String gun(String gun) {
+		return TIGHT.toJson(gunJson(gun));
+	}
+
+	private JsonObject gunJson(String gun) {
+		JsonObject o = new JsonObject(), root = new JsonObject(), g = new JsonObject();
+		JsonObject n = new JsonObject(), ps = new JsonObject();
+		feel(gun).forEach(n::addProperty);
+		presets(gun).forEach((k, b) -> GunBuild.CODEC.encodeStart(JsonOps.INSTANCE, b).result().ifPresent(j -> ps.add(k, j)));
+		g.add("numbers", n);
+		g.add("presets", ps);
+		o.add(gun, g);
+		root.add("bench", o);
+		return root;
+	}
+
+	private void readGun(String gun, JsonObject o) {
+		if (Guns.byId(gun) == null) return;
+		feel.remove(gun);
+		presets.remove(gun);
+		if (o.has("numbers")) for (var e : o.getAsJsonObject("numbers").entrySet()) {
+			GunNum n = GunNum.byKey(e.getKey());
+			if (n != null && n != GunNum.RPM && n != GunNum.MODE) put(gun, n, e.getValue().getAsDouble());
+		}
+		if (o.has("presets")) for (var e : o.getAsJsonObject("presets").entrySet())
+			GunBuild.CODEC.parse(JsonOps.INSTANCE, e.getValue()).result().ifPresent(b -> preset(gun, e.getKey(), b));
+	}
+
+	/** Which ways of firing a gun has: one slower than 100 a minute one shot at a time, every other all three (🔧 GUNBENCH: J's 1911 may be an automatic). */
 	public static boolean allows(GunSpec s, int mode) {
-		if (mode == SINGLE) return true;
-		if (s.rpm_max < 100) return false;
-		return mode == BURST || s.auto;
+		return mode == SINGLE || s.rpm_max >= 100;
 	}
 
 	/** Ticks between two shots, fractions and all: 900 a minute is 1.33, so some ticks fire two-in-three. */
@@ -208,6 +291,11 @@ public final class HitSettings {
 		});
 		root.add("bodies", ps);
 		root.add("guns", rs);
+		JsonObject bench = new JsonObject();
+		java.util.Set<String> set = new java.util.TreeSet<>(feel.keySet());
+		set.addAll(presets.keySet());
+		for (String gun : set) bench.add(gun, gunJson(gun).getAsJsonObject("bench").get(gun));
+		root.add("bench", bench);
 		root.addProperty("block_holes", blockHoles);
 		root.addProperty("blood", blood);
 		return root;
@@ -217,6 +305,8 @@ public final class HitSettings {
 	public void read(String text) {
 		profiles.clear();
 		rates.clear();
+		feel.clear();
+		presets.clear();
 		blockHoles = true;
 		blood = true;
 		merge(text);
@@ -232,6 +322,7 @@ public final class HitSettings {
 			return;
 		}
 		if (root == null) return;
+		version++;
 		if (root.has("block_holes")) blockHoles = root.get("block_holes").getAsBoolean();
 		if (root.has("blood")) blood = root.get("blood").getAsBoolean();
 		if (root.has("bodies")) for (var e : root.getAsJsonObject("bodies").entrySet()) {
@@ -239,6 +330,13 @@ public final class HitSettings {
 				put(e.getKey(), profile(e.getKey(), e.getValue().getAsJsonObject()));
 			} catch (RuntimeException ex) {
 				LanternRing.LOGGER.warn("hitboxes of {} not read: {}", e.getKey(), ex.toString());
+			}
+		}
+		if (root.has("bench")) for (var e : root.getAsJsonObject("bench").entrySet()) {
+			try {
+				readGun(e.getKey(), e.getValue().getAsJsonObject());
+			} catch (RuntimeException ex) {
+				LanternRing.LOGGER.warn("bench numbers of {} not read: {}", e.getKey(), ex.toString());
 			}
 		}
 		if (root.has("guns")) for (var e : root.getAsJsonObject("guns").entrySet()) {

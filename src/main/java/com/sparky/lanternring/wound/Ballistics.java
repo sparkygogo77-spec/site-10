@@ -92,6 +92,11 @@ public final class Ballistics {
 
 	/** Out of the barrel of the gun in this player's hand, toward what is under the crosshair. */
 	public static void fire(ServerPlayer p, GunSpec gun, boolean upgraded, double damageX) {
+		fire(p, gun, upgraded, damageX, 0);
+	}
+
+	/** 🔧 GUNBENCH: the same, missing the crosshair by up to {@code spread} degrees any way. */
+	public static void fire(ServerPlayer p, GunSpec gun, boolean upgraded, double damageX, double spread) {
 		ServerLevel level = p.level();
 		Vec3 eye = p.getEyePosition(), look = p.getLookAngle(), far = eye.add(look.scale(160));
 		// The gun is beside the head: the round crosses the crosshair at whatever is under it.
@@ -102,7 +107,15 @@ public final class Ballistics {
 			if (!h.isEmpty()) d = Math.min(d, h.get(0).in().distanceTo(eye));
 		}
 		Vec3 barrel = d < 2.2 ? eye.add(look.scale(0.2)) : barrel(p, eye, look);
-		fire(level, p, gun, upgraded, damageX, barrel, eye.add(look.scale(Math.max(d, 0.8))).subtract(barrel).normalize());
+		fire(level, p, gun, upgraded, damageX, barrel, stray(level.getRandom(), eye.add(look.scale(Math.max(d, 0.8))).subtract(barrel).normalize(), spread));
+	}
+
+	/** Off by up to {@code degrees}, evenly over the circle that makes. */
+	public static Vec3 stray(net.minecraft.util.RandomSource r, Vec3 dir, double degrees) {
+		if (degrees <= 0) return dir;
+		Vec3 side = dir.cross(Math.abs(dir.y) > 0.95 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize(), up = side.cross(dir);
+		double off = Math.tan(Math.toRadians(degrees)) * Math.sqrt(r.nextDouble()), a = r.nextDouble() * Math.PI * 2;
+		return dir.add(side.scale(Math.cos(a) * off)).add(up.scale(Math.sin(a) * off)).normalize();
 	}
 
 	private static Vec3 barrel(ServerPlayer p, Vec3 eye, Vec3 look) {
@@ -253,6 +266,7 @@ public final class Ballistics {
 		double cost = Math.max(0.02, out.distanceTo(in)) * kind.stops;
 		boolean holes = HitSettings.SERVER.blockHoles, breaks = false;
 		sound(b.level, kind, s, in);
+		if (s.getBlock() instanceof com.sparky.lanternring.gunbench.TargetBlock) com.sparky.lanternring.gunbench.TargetBlock.hit(b.level, b.shooter, pos, s, h.getDirection(), in, b.gun, b.damageX, b.flown + in.distanceTo(b.pos));
 		float hard = s.getDestroySpeed(b.level, pos);
 		if (kind == BlockKind.GLASS && holes && hard >= 0 && hard < 1 && (b.shooter == null || b.level.mayInteract(b.shooter, pos))) {
 			GlobalPos key = GlobalPos.of(b.level.dimension(), pos);

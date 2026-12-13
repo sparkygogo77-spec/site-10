@@ -59,13 +59,13 @@ public class GunItem extends Item {
 	@Override
 	public boolean isBarVisible(ItemStack stack) {
 		GunSpec s = Guns.of(stack);
-		return s != null && stack.getOrDefault(ModComponents.ROUNDS, 0) < s.magazine;
+		return s != null && stack.getOrDefault(ModComponents.ROUNDS, 0) < com.sparky.lanternring.gunbench.GunTuner.of(stack, com.sparky.lanternring.gunbench.GunTuner.view).magazine;
 	}
 
 	@Override
 	public int getBarWidth(ItemStack stack) {
 		GunSpec s = Guns.of(stack);
-		return s == null ? 0 : (int) Math.round(Math.min(1, stack.getOrDefault(ModComponents.ROUNDS, 0) / s.magazine) * 13);
+		return s == null ? 0 : (int) Math.round(Math.min(1, stack.getOrDefault(ModComponents.ROUNDS, 0) / com.sparky.lanternring.gunbench.GunTuner.of(stack, com.sparky.lanternring.gunbench.GunTuner.view).magazine) * 13);
 	}
 
 	@Override
@@ -77,6 +77,7 @@ public class GunItem extends Item {
 	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag) {
 		GunSpec s = Guns.of(stack);
 		if (s == null) return;
+		s = com.sparky.lanternring.gunbench.GunTuner.of(stack, com.sparky.lanternring.gunbench.GunTuner.view);
 		tooltip.accept(Component.translatable("tooltip.lanternring.gun", (int) s.magazine, (int) s.damage, (int) s.rpm_max).withStyle(ChatFormatting.GRAY));
 		tooltip.accept(Component.translatable("tooltip.lanternring.gun_keys").withStyle(ChatFormatting.DARK_GRAY));
 	}

@@ -89,6 +89,10 @@ public final class ModComponents {
 	public static final DataComponentType<Boolean> UPGRADED = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
 			LanternRing.id("upgraded"),
 			DataComponentType.<Boolean>builder().persistent(Codec.BOOL).networkSynchronized(ByteBufCodecs.BOOL).build());
+	/** 🔧 GUNBENCH: the parts on a gun and its own numbers (see gunbench/GunBuild). */
+	public static final DataComponentType<com.sparky.lanternring.gunbench.GunBuild> GUN_BUILD = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+			LanternRing.id("gun_build"),
+			DataComponentType.<com.sparky.lanternring.gunbench.GunBuild>builder().persistent(com.sparky.lanternring.gunbench.GunBuild.CODEC).networkSynchronized(com.sparky.lanternring.gunbench.GunBuild.STREAM_CODEC).build());
 	/** When a construct weapon from the Fear Nuke's gas fades (game time; see corps/FearFrenzy). */
 	public static final DataComponentType<Long> FADES_AT = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
 			LanternRing.id("fades_at"),

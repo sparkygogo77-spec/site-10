@@ -94,8 +94,13 @@ public final class ZombieGame {
 		/** Magazine and reserve full again. */
 		public void fill(ServerPlayer p, GunSpec s) {
 			ZombieGun.GunState st = gun(s.id);
+			// 🔧 As big as the magazine that is on it.
+			for (ItemStack k : p.getInventory()) if (Guns.of(k) == Guns.byId(s.id)) {
+				s = com.sparky.lanternring.gunbench.GunTuner.of(k);
+				break;
+			}
 			st.fill(s);
-			for (ItemStack k : p.getInventory()) if (Guns.of(k) == s) ZombieGun.sync(k, st);
+			for (ItemStack k : p.getInventory()) if (Guns.of(k) == Guns.byId(s.id)) ZombieGun.sync(k, st);
 		}
 	}
 

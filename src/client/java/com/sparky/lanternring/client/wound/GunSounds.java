@@ -3,7 +3,6 @@ package com.sparky.lanternring.client.wound;
 import com.sparky.lanternring.wound.WoundNet;
 import com.sparky.lanternring.wound.WoundSounds;
 import com.sparky.lanternring.zombies.GunSpec;
-import com.sparky.lanternring.zombies.Guns;
 import java.util.ArrayDeque;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -58,14 +57,16 @@ public final class GunSounds {
 	public static void shot(WoundNet.Shot s) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null || mc.player == null) return;
-		GunSpec gun = Guns.byId(s.gun());
+		// 🔧 What is on its muzzle changes what it sounds like.
+		var held = com.sparky.lanternring.client.gunbench.GunClient.of(mc.level.getEntity(s.shooter()), s.gun());
+		GunSpec gun = held == null ? null : held.spec();
 		String kind = gun == null ? "pistol" : gun.sound;
-		float loud = gun == null ? 1 : (float) Math.sqrt(Mth.clamp(gun.sound_volume, 0.1, 1));
+		float loud = gun == null ? 1 : (float) Math.sqrt(Mth.clamp(gun.sound_volume, 0.05, 1.5));
 		float quiet = kind.equals("silenced") ? 0.3f : kind.equals("silenced_heavy") ? 0.45f : 1;
 		Vec3 at = s.from(), ear = mc.player.getEyePosition();
 		double far = at.distanceTo(ear);
 		int late = (int) (far / SOUND);
-		float wobble = 0.965f + mc.level.getRandom().nextFloat() * 0.07f;
+		float wobble = (0.965f + mc.level.getRandom().nextFloat() * 0.07f) * (gun == null ? 1 : (float) gun.pitch);
 		if (mc.player.isUnderWater() || mc.level.getFluidState(BlockPos.containing(at)).is(FluidTags.WATER)) {
 			play(mc, WoundSounds.WATER, at, 0.9f * loud * Math.max(quiet, 0.5f), 0.85f * wobble, late);
 			return;

@@ -43,8 +43,14 @@ public class Pistol1911Item extends Item {
 		super(properties);
 	}
 
+	/** 🔧 GUNBENCH: how many the magazine on it holds. */
+	public static int magazine(ItemStack stack) {
+		var s = com.sparky.lanternring.gunbench.GunTuner.of(stack, com.sparky.lanternring.gunbench.GunTuner.view);
+		return s == null ? MAGAZINE : s.magazine(false);
+	}
+
 	public static int rounds(ItemStack stack) {
-		return Mth.clamp(stack.getOrDefault(ModComponents.ROUNDS, MAGAZINE), 0, MAGAZINE);
+		return Mth.clamp(stack.getOrDefault(ModComponents.ROUNDS, MAGAZINE), 0, magazine(stack));
 	}
 
 	@Override
@@ -82,12 +88,12 @@ public class Pistol1911Item extends Item {
 
 	@Override
 	public boolean isBarVisible(ItemStack stack) {
-		return rounds(stack) < MAGAZINE;
+		return rounds(stack) < magazine(stack);
 	}
 
 	@Override
 	public int getBarWidth(ItemStack stack) {
-		return Math.round(13f * rounds(stack) / MAGAZINE);
+		return Math.round(13f * rounds(stack) / magazine(stack));
 	}
 
 	@Override
@@ -97,7 +103,7 @@ public class Pistol1911Item extends Item {
 
 	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag) {
-		tooltip.accept(Component.translatable("message.lanternring.pistol_rounds", rounds(stack), MAGAZINE).withStyle(ChatFormatting.GRAY));
+		tooltip.accept(Component.translatable("message.lanternring.pistol_rounds", rounds(stack), magazine(stack)).withStyle(ChatFormatting.GRAY));
 		tooltip.accept(Component.translatable("item.lanternring.pistol_1911.desc").withStyle(ChatFormatting.DARK_GRAY));
 	}
 }

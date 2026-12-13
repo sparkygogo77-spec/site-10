@@ -6,9 +6,9 @@ import com.sparky.lanternring.wound.Wounds;
 import net.minecraft.resources.Identifier;
 
 /** 🩸 BULLETWOUND: the one picture every wound, hole and chip is cut from: 32 tiles of 16 x 16 pixels, four across ({@code tools/wound_textures.py} draws them). */
-final class WoundTex {
-	static final Identifier ID = LanternRing.id("textures/entity/wounds.png");
-	static final int FLESH = 0, FRESH = 1, BONE = 2, BRAIN = 3, HOLE_DRY = 4, HOLE_BLOOD = 5, HOLE_HARD = 6, SPLAT = 7,
+public final class WoundTex {
+	public static final Identifier ID = LanternRing.id("textures/entity/wounds.png");
+	public static final int FLESH = 0, FRESH = 1, BONE = 2, BRAIN = 3, HOLE_DRY = 4, HOLE_BLOOD = 5, HOLE_HARD = 6, SPLAT = 7,
 			WOOD = 8, STONE = 9, GLASS = 10, DIRT = 11, METAL = 12, CLOTH = 13, BRASS = 14, WHITE = 15,
 			PALE_FRESH = 16, PALE_HOLE = 17, PALE_SPLAT = 18, GRAZE = 19, HOLE_LIGHT = 20, HOLE_SLIME = 21, HOLE_SHELL = 22, HOLE_BONE = 23, SHELL = 24, SPARK = 25;
 	private static final int RED = 0x9C1410;

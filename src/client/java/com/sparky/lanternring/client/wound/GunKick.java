@@ -1,11 +1,14 @@
 package com.sparky.lanternring.client.wound;
 
 import com.sparky.lanternring.client.feel.Feel;
+import com.sparky.lanternring.client.gunbench.GunClient;
+import com.sparky.lanternring.client.gunbench.KickSprings;
+import com.sparky.lanternring.client.zombies.GunInput;
+import com.sparky.lanternring.gunbench.GunTuner;
 import com.sparky.lanternring.zombies.GunSpec;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
 
 /**
  * 🩸 BULLETWOUND: the kick of your own gun as damped springs, not a snap: it jumps back and up with a little roll, comes down
@@ -13,33 +16,15 @@ import net.minecraft.util.RandomSource;
  * Firing fast climbs: each shot lifts your aim a hair and the next comes before it is back; waiting lets it down again.
  */
 public final class GunKick {
-	/** How quick (radians a second) and how soft the springs are: the top of the kick after 0.055 s, level after 0.165, a sixth past it, still after 0.35. */
-	private static final float FAST = 22, SOFT = 0.5f;
-	/** A push of 1 that a spring of this kind turns into a top of 1. */
-	private static final float PUSH = FAST / 0.546f;
-	/** Degrees the view rises for each {@code kick_deg}: 0.9 for a 1911. */
-	private static final float VIEW = 0.18f, CLIMB = 0.06f, CLIMB_MOST = 3.2f;
-
-	/** One spring: where it is and how fast it goes. */
-	private static final class Spring {
-		float x, v;
-
-		void step(float dt) {
-			v += (-FAST * FAST * x - 2 * SOFT * FAST * v) * dt;
-			x += v * dt;
-		}
-
-		void push(float top) {
-			v += top * PUSH;
-		}
-	}
-
-	private static final Spring BACK = new Spring(), UP = new Spring(), ROLL = new Spring(), SIDE = new Spring(), VIEW_UP = new Spring(), VIEW_SIDE = new Spring();
-	private static final Spring[] ALL = {BACK, UP, ROLL, SIDE, VIEW_UP, VIEW_SIDE};
-	private static final RandomSource R = RandomSource.create();
+	/** The most degrees fast fire lifts the aim by. */
+	private static final float CLIMB_MOST = 6;
+	/** 🔧 GUNBENCH: the springs go by the gun's own numbers. */
+	private static final KickSprings SPRINGS = new KickSprings();
 	private static double last = Double.NaN, shotAt = -99;
 	/** How far the climb still has to lift the aim, and how much of it is there to be let down again. */
-	private static float toClimb, climbed;
+	private static float toClimb, climbed, settle = 0.36f, swayX, swayY;
+	/** Shots still felt, as the server counts them: they open the crosshair. */
+	private static double heat;
 
 	private GunKick() {
 	}
@@ -47,17 +32,21 @@ public final class GunKick {
 	/** Your gun went off. */
 	static void shot(GunSpec s) {
 		LocalPlayer p = Minecraft.getInstance().player;
-		float k = (float) s.kick_deg, steady = p != null && p.isUsingItem() ? 0.72f : p != null && p.isCrouching() ? 0.85f : 1;
-		float side = (R.nextFloat() - 0.4f) * 0.5f;
-		BACK.push((float) s.push * 1.3f * steady);
-		UP.push(k * 1.9f * steady);
-		ROLL.push(k * (R.nextBoolean() ? 0.5f : -0.4f) * steady);
-		SIDE.push(k * side * steady);
-		float view = VIEW * k * steady * Feel.shakeScale();
-		VIEW_UP.push(view);
-		VIEW_SIDE.push(view * side * 0.6f);
-		toClimb = Math.min(toClimb + CLIMB * k * steady * Feel.shakeScale(), Math.max(0, CLIMB_MOST - climbed));
+		float steady = p != null && p.isUsingItem() ? 0.72f : p != null && p.isCrouching() ? 0.85f : 1;
+		SPRINGS.shot(s, steady, Feel.shakeScale());
+		toClimb = Math.min(toClimb + (float) s.climb * steady * Feel.shakeScale(), Math.max(0, CLIMB_MOST - climbed));
+		settle = (float) s.settle;
+		heat = Math.min(GunTuner.HOT, heat + 1);
 		shotAt = now();
+	}
+
+	/** Each tick the gun cools as on the server. */
+	static void tick(GunSpec s) {
+		heat = s == null ? 0 : GunTuner.cool(s, heat);
+	}
+
+	public static double heat() {
+		return heat;
 	}
 
 	private static double now() {
@@ -72,15 +61,15 @@ public final class GunKick {
 		last = t;
 		if (Float.isNaN(dt) || dt <= 0) return;
 		if (dt > 1) {
-			for (Spring s : ALL) s.x = s.v = 0;
+			SPRINGS.clear();
 			toClimb = climbed = 0;
 			return;
 		}
-		int n = Math.max(1, Mth.ceil(dt / 0.004f));
-		for (int i = 0; i < n; i++) for (Spring s : ALL) s.step(dt / n);
+		SPRINGS.step(dt);
 		LocalPlayer p = Minecraft.getInstance().player;
+		if (p != null) sway(p, t);
 		if (p == null || toClimb <= 0 && climbed <= 0) return;
-		float up = toClimb * (1 - (float) Math.exp(-dt * 30)), down = t - shotAt > 0.16 ? climbed * (1 - (float) Math.exp(-dt * 7)) : 0;
+		float up = toClimb * (1 - (float) Math.exp(-dt * 30)), down = t - shotAt > 0.16 ? climbed * (1 - (float) Math.exp(-dt * 2.5 / Math.max(0.1, settle))) : 0;
 		if (toClimb < 0.002f) {
 			up = toClimb;
 			toClimb = 0;
@@ -92,40 +81,64 @@ public final class GunKick {
 		p.xRotO += turn;
 	}
 
+	/** Aiming, the sights swim a little; crouched, half as much. It really turns you, so the round goes where the sight is. */
+	private static void sway(LocalPlayer p, double t) {
+		GunSpec s = GunClient.spec(p.getMainHandItem());
+		float aim = GunInput.aim(1), big = s == null ? 0 : (float) s.sway * aim * 0.14f * (p.isCrouching() ? 0.5f : 1) * (p.getDeltaMovement().horizontalDistance() > 0.05 ? 1.8f : 1);
+		float x = (float) (Math.sin(t * 1.3) + 0.5 * Math.sin(t * 2.9 + 1)) * big, y = (float) (Math.sin(t * 1.9 + 2) + 0.4 * Math.sin(t * 3.7)) * big * 0.7f;
+		if (x == swayX && y == swayY) return;
+		p.setYRot(p.getYRot() + x - swayX);
+		p.yRotO += x - swayX;
+		p.setXRot(Mth.clamp(p.getXRot() + y - swayY, -90, 90));
+		p.xRotO += y - swayY;
+		swayX = x;
+		swayY = y;
+	}
+
 	/* ---------------- where things are now ---------------- */
 
 	/** The gun itself: blocks back, degrees up, degrees of roll and to the side. */
 	static float back() {
-		return BACK.x;
+		return SPRINGS.back();
 	}
 
 	static float up() {
-		return UP.x;
+		return SPRINGS.up();
 	}
 
 	static float roll() {
-		return ROLL.x;
+		return SPRINGS.roll();
 	}
 
 	static float side() {
-		return SIDE.x;
+		return SPRINGS.side();
 	}
 
 	/** Degrees to add to the view: up is negative. */
 	public static float viewPitch() {
-		return -VIEW_UP.x;
+		return -SPRINGS.viewUp();
 	}
 
 	public static float viewYaw() {
-		return VIEW_SIDE.x;
+		return SPRINGS.viewSide();
 	}
 
 	public static float viewRoll() {
-		return -VIEW_SIDE.x * 0.8f;
+		return -SPRINGS.viewSide() * 0.8f;
+	}
+
+	/** How the kick throws a scope's picture off the eye. */
+	public static float upward() {
+		return SPRINGS.up();
+	}
+
+	public static float sideways() {
+		return SPRINGS.side();
 	}
 
 	static void clear() {
-		for (Spring s : ALL) s.x = s.v = 0;
+		SPRINGS.clear();
+		heat = 0;
 		toClimb = climbed = 0;
 		last = Double.NaN;
 	}

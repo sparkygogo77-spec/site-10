@@ -2,7 +2,6 @@ package com.sparky.lanternring.client.zombies;
 
 import com.sparky.lanternring.net.GunInputPayload;
 import com.sparky.lanternring.zombies.GunSpec;
-import com.sparky.lanternring.zombies.Guns;
 import com.sparky.lanternring.zombies.ZombieGun;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
@@ -21,7 +20,7 @@ public final class GunInput {
 	}
 
 	private static GunSpec held(Minecraft mc) {
-		return mc.player == null || mc.player.isSpectator() ? null : Guns.of(mc.player.getMainHandItem());
+		return mc.player == null || mc.player.isSpectator() ? null : com.sparky.lanternring.client.gunbench.GunClient.spec(mc.player.getMainHandItem());
 	}
 
 	/** A gun is in hand: left click is its trigger. */
@@ -46,7 +45,10 @@ public final class GunInput {
 		}
 		aimO = aim;
 		boolean aims = gun && mc.player.isUsingItem() && mc.player.getUsedItemHand() == InteractionHand.MAIN_HAND;
-		aim = Mth.clamp(aim + (aims ? 0.25f : -0.25f), 0, 1);
+		// 🔧 As quick as this gun comes up with what is on it.
+		GunSpec s = held(mc);
+		float step = s == null ? 0.25f : (float) (1 / Math.max(1, s.aim_s * 20));
+		aim = Mth.clamp(aim + (aims ? step : -Math.max(step, 0.2f)), 0, 1);
 	}
 
 	private static void send(int what) {
@@ -63,6 +65,8 @@ public final class GunInput {
 	public static float fov() {
 		if (aim <= 0) return 1;
 		GunSpec s = held(Minecraft.getInstance());
-		return s == null ? 1 : 1 / Mth.lerp(aim(1), 1, (float) Math.max(1, s.zoom));
+		// From outside a scope does not bring things nearer.
+		double zoom = s == null ? 1 : Minecraft.getInstance().options.getCameraType().isFirstPerson() ? s.zoom : Math.min(1.25, s.zoom);
+		return 1 / Mth.lerp(aim(1), 1, (float) Math.max(1, zoom));
 	}
 }

@@ -55,6 +55,7 @@ public final class Guns {
 	/** Reads the numbers again ({@code /lrzombies reload}). */
 	public static void load() {
 		SPECS.clear();
+		com.sparky.lanternring.gunbench.GunTuner.forget();
 		ZombieNumbers.StartGun a = ZombieNumbers.get().start_gun;
 		GunSpec m = new GunSpec();
 		m.id = M1911;
@@ -69,7 +70,18 @@ public final class Guns {
 		m.sound_range_blocks = a.sound_range_blocks;
 		m.rpm_max = a.rpm_max;
 		m.reload_s = m.reload_empty_s = a.reload_s;
+		// 🔧 GUNBENCH: a .45's slow shove: up, a moment past level, still in 0.42 s.
 		m.kick_deg = 5;
+		m.push = 0.07;
+		m.settle = 0.42;
+		m.bounce = 0.18;
+		m.view = 0.9;
+		m.climb = 0.3;
+		m.spread_hip = 0.95;
+		m.spread_aim = 0.13;
+		m.spread_grow = 0.4;
+		m.aim_s = 0.19;
+		m.sway = 0.5;
 		SPECS.put(M1911, m);
 		try (InputStream in = Guns.class.getResourceAsStream(PATH)) {
 			if (in == null) throw new IllegalStateException("missing " + PATH);
@@ -112,7 +124,7 @@ public final class Guns {
 	public static ItemStack stack(String id) {
 		ItemStack s = new ItemStack(item(id));
 		GunSpec g = byId(id);
-		s.set(ModComponents.ROUNDS, g.magazine(false));
+		s.set(ModComponents.ROUNDS, com.sparky.lanternring.gunbench.GunTuner.of(s).magazine(false));
 		s.set(ModComponents.RESERVE, g.reserve(false));
 		return s;
 	}

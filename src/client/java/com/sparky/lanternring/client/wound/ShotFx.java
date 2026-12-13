@@ -5,7 +5,6 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.sparky.lanternring.client.IrisIds;
 import com.sparky.lanternring.wound.WoundNet;
 import com.sparky.lanternring.zombies.GunSpec;
-import com.sparky.lanternring.zombies.Guns;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -50,6 +49,7 @@ public final class ShotFx {
 	/** A barrel that still smokes, and a bolt that has yet to throw its case ({@code caseIn} ticks, 0 thrown). */
 	private static final class Barrel {
 		int shooter, left, caseIn;
+		double smoke = 1;
 		GunSpec gun;
 	}
 
@@ -90,15 +90,17 @@ public final class ShotFx {
 		r.upgraded = s.upgraded();
 		AIR.add(r);
 		while (AIR.size() > 120) AIR.remove(0);
-		GunSpec gun = Guns.byId(s.gun());
-		if (gun == null) return;
+		var held = com.sparky.lanternring.client.gunbench.GunClient.of(mc.level.getEntity(s.shooter()), s.gun());
+		if (held == null) return;
+		GunSpec gun = held.spec();
 		if (s.shooter() == mc.player.getId()) GunKick.shot(gun);
-		light(mc, s.from());
+		if (gun.flash > 0.25) light(mc, s.from());
 		if (!(mc.level.getEntity(s.shooter()) instanceof LivingEntity)) return;
 		BARRELS.removeIf(b -> b.shooter == s.shooter() && b.caseIn == 0);
 		Barrel b = new Barrel();
 		b.shooter = s.shooter();
 		b.gun = gun;
+		b.smoke = gun.smoke;
 		b.left = 18;
 		// A bolt gun throws its case when the bolt is drawn, the others at once.
 		b.caseIn = gun.rpm_max < 100 ? 16 : 0;
@@ -179,11 +181,11 @@ public final class ShotFx {
 			if (b.left >= 16) {
 				// The puff the shot pushes out.
 				Vec3 d = e.getLookAngle();
-				for (int i = 0; i < 2; i++) puff(mc, at.add(d.scale(0.25)), new Vec3(d.x * 0.09 + (R.nextFloat() - 0.5) * 0.03, d.y * 0.09 + 0.01, d.z * 0.09 + (R.nextFloat() - 0.5) * 0.03), 0.4f);
-			} else if (b.left % 3 == 0) {
+				for (int i = 0; i < Math.round(2 * b.smoke); i++) puff(mc, at.add(d.scale(0.25)), new Vec3(d.x * 0.09 + (R.nextFloat() - 0.5) * 0.03, d.y * 0.09 + 0.01, d.z * 0.09 + (R.nextFloat() - 0.5) * 0.03), 0.4f);
+			} else if (b.left % 3 == 0 && b.smoke > 0.1) {
 				// What curls up from it after: round and round as it climbs.
 				double a = b.left * 0.9;
-				puff(mc, at, new Vec3(Math.cos(a) * 0.01, 0.022, Math.sin(a) * 0.01), 0.22f);
+				puff(mc, at, new Vec3(Math.cos(a) * 0.01, 0.022, Math.sin(a) * 0.01), (float) (0.22 * Math.sqrt(b.smoke)));
 			}
 		}
 	}

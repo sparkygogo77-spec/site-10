@@ -43,6 +43,9 @@ public final class WoundClient {
 		LevelRenderEvents.COLLECT_SUBMITS.register(Drops::render);
 		LevelRenderEvents.COLLECT_SUBMITS.register(Gibs::render);
 		LevelRenderEvents.COLLECT_SUBMITS.register(ShotFx::render);
+		LevelRenderEvents.COLLECT_SUBMITS.register(com.sparky.lanternring.client.gunbench.GunLights::render);
+		com.sparky.lanternring.client.gunbench.SightView.register();
+		com.sparky.lanternring.gunbench.GunTuner.view = HitClient.settings;
 	}
 
 	/** Clears away what lies and flies (a new world; a test between two pictures). */
@@ -67,6 +70,8 @@ public final class WoundClient {
 		}
 		if (mc.level == null || mc.player == null || mc.isPaused()) return;
 		Flinch.tick(mc.level);
+		GunKick.tick(com.sparky.lanternring.client.gunbench.SightView.held(mc));
+		com.sparky.lanternring.client.gunbench.GunLights.tick(mc);
 		Gibs.tick(mc.level);
 		Holes.tick(mc.level);
 		Drops.tick(mc);

@@ -80,6 +80,7 @@ public class LanternRing implements ModInitializer {
 		RingFlight.register();
 		// 🩸 BULLETWOUND: rounds in the air, wounds, J's hitboxes and rates of fire.
 		com.sparky.lanternring.wound.Ballistics.register();
+		com.sparky.lanternring.gunbench.BenchNet.register();
 		RingSlot.register();
 		SuperJumps.register();
 		OmegaBeams.register();
@@ -149,6 +150,8 @@ public class LanternRing implements ModInitializer {
 			output.accept(ModRegistry.POWER_RING);
 			output.accept(ModRegistry.POWER_BATTERY_ITEM);
 			output.accept(ModRegistry.RING_FORGE_ITEM);
+			output.accept(ModRegistry.GUN_BENCH_ITEM);
+			output.accept(ModRegistry.SHOOTING_TARGET_ITEM);
 			output.accept(ModRegistry.GREAT_BATTERY_ITEM);
 			output.accept(ModRegistry.LAVA_FONT_ITEM);
 			// The other Lantern Corps (see Corps).

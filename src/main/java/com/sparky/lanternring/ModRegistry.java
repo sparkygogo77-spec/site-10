@@ -64,6 +64,14 @@ public final class ModRegistry {
 	public static final BlockEntityType<RingForgeBlockEntity> RING_FORGE_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
 			LanternRing.id("ring_forge"), new BlockEntityType<>(RingForgeBlockEntity::new, Set.of(RING_FORGE)));
 
+	/** 🔧 GUNBENCH: the gun bench and the targets of its firing lane (see gunbench/GunBenchBlock). */
+	public static final Block GUN_BENCH = block("gun_bench", com.sparky.lanternring.gunbench.GunBenchBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.WOOD).strength(2.5f, 6f).sound(SoundType.WOOD).noOcclusion().pushReaction(PushReaction.IMMOVEABLE));
+	public static final BlockEntityType<com.sparky.lanternring.gunbench.GunBenchBlockEntity> GUN_BENCH_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			LanternRing.id("gun_bench"), new BlockEntityType<>(com.sparky.lanternring.gunbench.GunBenchBlockEntity::new, Set.of(GUN_BENCH)));
+	public static final Block SHOOTING_TARGET = block("shooting_target", com.sparky.lanternring.gunbench.TargetBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.TERRACOTTA_WHITE).strength(1f, 3f).sound(SoundType.WOOD).lightLevel(s -> s.getValue(com.sparky.lanternring.gunbench.TargetBlock.LIT) ? 12 : 0));
+
 	public static final Block LIGHT_CONSTRUCT = block("light_construct", LightConstructBlock::new, BlockBehaviour.Properties.of()
 			.mapColor(MapColor.EMERALD)
 			.strength(-1f, 3600000f)
@@ -154,6 +162,9 @@ public final class ModRegistry {
 			new Item.Properties().rarity(Rarity.EPIC).useBlockDescriptionPrefix());
 	public static final Item LAVA_FONT_ITEM = item("lava_font", props -> new BlockItem(LAVA_FONT, props),
 			new Item.Properties().rarity(Rarity.EPIC).useBlockDescriptionPrefix());
+
+	public static final Item GUN_BENCH_ITEM = item("gun_bench", props -> new BlockItem(GUN_BENCH, props), new Item.Properties().useBlockDescriptionPrefix());
+	public static final Item SHOOTING_TARGET_ITEM = item("shooting_target", props -> new BlockItem(SHOOTING_TARGET, props), new Item.Properties().useBlockDescriptionPrefix());
 
 	/** The 1911 pistol (J, 2026-10-13): a 7-round magazine, right-click to fire, sneak + right-click or R to reload. */
 	public static final Item PISTOL_1911 = item("pistol_1911", com.sparky.lanternring.item.Pistol1911Item::new, new Item.Properties()
