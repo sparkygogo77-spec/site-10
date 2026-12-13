@@ -33,7 +33,8 @@
 		"ModelFeatureRendererMixin",
 		"WoundedRendererMixin",
 		"EnderDragonRendererMixin",
-		"AvatarHandMixin"
+		"AvatarHandMixin",
+		"GuiGraphicsAccessor"
 	],
 	"injectors": {
 		"defaultRequire": 1

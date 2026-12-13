@@ -23,7 +23,7 @@ public final class HitboxLayout {
 			return px >= x && py >= y && px < right() && py < bottom();
 		}
 
-		boolean meets(Box o) {
+		public boolean meets(Box o) {
 			return x < o.right() && o.x < right() && y < o.bottom() && o.y < bottom();
 		}
 	}

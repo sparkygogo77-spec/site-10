@@ -42,6 +42,7 @@ public final class HitClient {
 		})));
 		ClientTickEvents.END_CLIENT_TICK.register(HitClient::tick);
 		WoundHud.register();
+		com.sparky.lanternring.client.gunbench.BenchClient.register(category);
 	}
 
 	private static void tick(Minecraft mc) {

@@ -1,0 +1,24 @@
+{
+	"type": "minecraft:block",
+	"pools": [
+		{
+			"rolls": 1,
+			"condition": {
+				"type": "minecraft:survives_explosion"
+			},
+			"entries": [
+				{
+					"type": "minecraft:item",
+					"name": "lanternring:gun_bench",
+					"condition": {
+						"type": "minecraft:match_block",
+						"blocks": "lanternring:gun_bench",
+						"state": {
+							"main": "true"
+						}
+					}
+				}
+			]
+		}
+	]
+}

@@ -1,0 +1,34 @@
+{
+	"variants": {
+		"facing=north,main=true": {
+			"model": "lanternring:block/gun_bench_left"
+		},
+		"facing=north,main=false": {
+			"model": "lanternring:block/gun_bench_right"
+		},
+		"facing=east,main=true": {
+			"model": "lanternring:block/gun_bench_left",
+			"y": 90
+		},
+		"facing=east,main=false": {
+			"model": "lanternring:block/gun_bench_right",
+			"y": 90
+		},
+		"facing=south,main=true": {
+			"model": "lanternring:block/gun_bench_left",
+			"y": 180
+		},
+		"facing=south,main=false": {
+			"model": "lanternring:block/gun_bench_right",
+			"y": 180
+		},
+		"facing=west,main=true": {
+			"model": "lanternring:block/gun_bench_left",
+			"y": 270
+		},
+		"facing=west,main=false": {
+			"model": "lanternring:block/gun_bench_right",
+			"y": 270
+		}
+	}
+}

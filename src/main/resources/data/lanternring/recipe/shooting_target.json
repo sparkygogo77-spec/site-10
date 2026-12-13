@@ -1,0 +1,18 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"pattern": [
+		"PWP",
+		"WRW",
+		"PWP"
+	],
+	"key": {
+		"P": "#minecraft:planks",
+		"W": "minecraft:white_wool",
+		"R": "minecraft:red_dye"
+	},
+	"result": {
+		"id": "lanternring:shooting_target",
+		"count": 2
+	}
+}

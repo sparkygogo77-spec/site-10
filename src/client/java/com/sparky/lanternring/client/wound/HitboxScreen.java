@@ -297,7 +297,7 @@ public class HitboxScreen extends Screen {
 	}
 
 	/** The gun's own name where the game has one, else what it is in plain words. */
-	private static Component gunName(GunSpec s) {
+	public static Component gunName(GunSpec s) {
 		String item = Guns.item(s.id).getDescriptionId();
 		return Language.getInstance().has(item) ? Component.translatable(item) : say("gun." + s.id);
 	}
@@ -342,9 +342,9 @@ public class HitboxScreen extends Screen {
 	}
 
 	/** Text in the middle of a box, smaller when it would not fit. */
-	private static void fit(GuiGraphicsExtractor g, Font font, Component text, int x, int y, int w, int h, int colour, boolean left) {
+	public static void fit(GuiGraphicsExtractor g, Font font, Component text, int x, int y, int w, int h, int colour, boolean left) {
 		int tw = Math.max(1, font.width(text));
-		float k = Math.min(1, w / (float) tw);
+		float k = Math.min(1, Math.min(w / (float) tw, h / 8f));
 		g.pose().pushMatrix();
 		g.pose().translate(left ? x : x + (w - tw * k) / 2f, y + (h - 8 * k) / 2f);
 		g.pose().scale(k, k);
@@ -353,7 +353,7 @@ public class HitboxScreen extends Screen {
 	}
 
 	/** Text over as many lines as it needs, small enough to stay in its box. */
-	private static void wrapped(GuiGraphicsExtractor g, Font font, Component text, HitboxLayout.Box b, int colour) {
+	public static void wrapped(GuiGraphicsExtractor g, Font font, Component text, HitboxLayout.Box b, int colour) {
 		float k = 1;
 		List<FormattedCharSequence> lines = font.split(text, b.w());
 		while (lines.size() * 9 * k > b.h() + 1 && k > 0.5f) {
@@ -367,19 +367,19 @@ public class HitboxScreen extends Screen {
 		g.pose().popMatrix();
 	}
 
-	private static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h, int fill, int edge) {
+	public static void panel(GuiGraphicsExtractor g, int x, int y, int w, int h, int fill, int edge) {
 		g.fill(x, y, x + w, y + h, fill);
 		g.outline(x, y, w, h, edge);
 	}
 
-	private static final class Flat extends AbstractButton {
+	public static final class Flat extends AbstractButton {
 		private final Supplier<Component> words;
 		private final BooleanSupplier on, can;
 		private final Runnable press;
 		/** Shows a box that is ticked when it is on. */
 		boolean tick;
 
-		Flat(HitboxLayout.Box b, Supplier<Component> words, BooleanSupplier on, BooleanSupplier can, Runnable press) {
+		public Flat(HitboxLayout.Box b, Supplier<Component> words, BooleanSupplier on, BooleanSupplier can, Runnable press) {
 			super(b.x(), b.y(), b.w(), b.h(), words.get());
 			this.words = words;
 			this.on = on;
@@ -418,15 +418,17 @@ public class HitboxScreen extends Screen {
 		}
 	}
 
-	private static final class Slide extends AbstractSliderButton {
+	public static final class Slide extends AbstractSliderButton {
 		private final DoubleSupplier now;
 		private final java.util.function.DoubleUnaryOperator snap;
 		private final DoubleFunction<Component> words;
 		private final BooleanSupplier can;
 		private final java.util.function.DoubleConsumer set;
 		private boolean held;
+		/** Told the value while it is dragged, before it is set. */
+		public java.util.function.DoubleConsumer drag;
 
-		Slide(HitboxLayout.Box b, DoubleSupplier now, java.util.function.DoubleUnaryOperator snap, DoubleFunction<Component> words, BooleanSupplier can,
+		public Slide(HitboxLayout.Box b, DoubleSupplier now, java.util.function.DoubleUnaryOperator snap, DoubleFunction<Component> words, BooleanSupplier can,
 				java.util.function.DoubleConsumer set) {
 			super(b.x(), b.y(), b.w(), b.h(), Component.empty(), now.getAsDouble());
 			this.now = now;
@@ -445,6 +447,7 @@ public class HitboxScreen extends Screen {
 
 		@Override
 		protected void applyValue() {
+			if (held && drag != null) drag.accept(snap.applyAsDouble(value));
 		}
 
 		@Override

@@ -126,6 +126,43 @@ public final class GunDraw {
 		};
 	}
 
+	private static final Map<String, float[]> BOUNDS = new HashMap<>();
+
+	/** The box round a gun and all that is on it, at rest: least x, y, z, most x, y, z. */
+	public static float[] bounds(GunSpec s, GunBuild b) {
+		return BOUNDS.computeIfAbsent(s.id + b.parts(), k -> {
+			TexModel gun = GunModels.of(s).model();
+			float[] out = {9e9f, 9e9f, 9e9f, -9e9f, -9e9f, -9e9f};
+			Matrix4f[] world = gun.rig.frames();
+			gun.rig.pose(null, null, world);
+			for (int i = 0; i < gun.rig.n; i++) {
+				String name = gun.rig.names[i];
+				if (gun.rig.meshOf[i] < 0 || name.contains("flash") || name.contains("casing")) continue;
+				if (name.startsWith("own_")) {
+					String what = name.substring(4, name.indexOf('_', 4));
+					if (!GunParts.asCame(b, what.equals("glass") ? "sight" : what)) continue;
+				}
+				float[] p = gun.rig.mesh[gun.rig.meshOf[i]].pos();
+				for (int v = 0; v < p.length; v += 3) grow(out, world[i].transformPosition(new Vector3f(p[v], p[v + 1], p[v + 2])));
+			}
+			for (String slot : GunParts.SLOTS) {
+				GunParts.Part p = GunParts.byId(b.parts().getOrDefault(slot, ""));
+				if (p == null) continue;
+				float[] x = model(s, p).bounds();
+				Matrix4f m = mount(s, b, p);
+				for (int i = 0; i < 8; i++) grow(out, m.transformPosition(new Vector3f(x[(i & 1) * 3], x[1 + (i >> 1 & 1) * 3], x[2 + (i >> 2 & 1) * 3])));
+			}
+			return out;
+		});
+	}
+
+	private static void grow(float[] b, Vector3f p) {
+		for (int k = 0; k < 3; k++) {
+			b[k] = Math.min(b[k], p.get(k));
+			b[k + 3] = Math.max(b[k + 3], p.get(k));
+		}
+	}
+
 	/**
 	 * Draws it posed for {@code play}. {@code through}: the eye is at the sight, so glass is not in the way and the scope's tube
 	 * is left to SightView. {@code moves} may be null.
@@ -143,7 +180,7 @@ public final class GunDraw {
 			if (o == null) continue;
 			boolean home = GunParts.asCame(b, slot);
 			if (home) {
-				if (moves != null && moves.on(slot) < 1) own.put(slot, way(s, slot, moves.on(slot)));
+				if (moves != null && moves.on(slot) < 1) own.put(slot, moves.on(slot) <= 0.001f ? GONE : way(s, slot, moves.on(slot)));
 			} else own.put(slot, moves != null && moves.leaving(slot) != null && moves.leavingOwn(slot) ? way(s, slot, moves.off(slot)) : GONE);
 		}
 		boolean scope = through && sight(s, b).scope();

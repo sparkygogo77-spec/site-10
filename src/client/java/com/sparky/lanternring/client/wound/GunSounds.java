@@ -59,11 +59,20 @@ public final class GunSounds {
 		if (mc.level == null || mc.player == null) return;
 		// 🔧 What is on its muzzle changes what it sounds like.
 		var held = com.sparky.lanternring.client.gunbench.GunClient.of(mc.level.getEntity(s.shooter()), s.gun());
-		GunSpec gun = held == null ? null : held.spec();
+		fire(mc, held == null ? null : held.spec(), s.from(), mc.level.getEntity(s.shooter()));
+	}
+
+	/** 🔧 GUNBENCH: the same shot fired on the bench's screen: heard where you stand, with what the place answers. */
+	public static void bench(GunSpec gun) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.level != null && mc.player != null) fire(mc, gun, mc.player.getEyePosition().add(mc.player.getLookAngle()), mc.player);
+	}
+
+	private static void fire(Minecraft mc, GunSpec gun, Vec3 at, Entity shooter) {
 		String kind = gun == null ? "pistol" : gun.sound;
 		float loud = gun == null ? 1 : (float) Math.sqrt(Mth.clamp(gun.sound_volume, 0.05, 1.5));
 		float quiet = kind.equals("silenced") ? 0.3f : kind.equals("silenced_heavy") ? 0.45f : 1;
-		Vec3 at = s.from(), ear = mc.player.getEyePosition();
+		Vec3 ear = mc.player.getEyePosition();
 		double far = at.distanceTo(ear);
 		int late = (int) (far / SOUND);
 		float wobble = (0.965f + mc.level.getRandom().nextFloat() * 0.07f) * (gun == null ? 1 : (float) gun.pitch);
@@ -73,7 +82,6 @@ public final class GunSounds {
 		}
 		float away = (float) Mth.clamp((far - 12) / 70, 0, 1);
 		play(mc, WoundSounds.crack(kind), at, loud * (1 - 0.6f * away), wobble * (1 - 0.1f * away), late);
-		Entity shooter = mc.level.getEntity(s.shooter());
 		Space here = space(mc.level, shooter == null ? at : shooter.getEyePosition());
 		float tail = loud * quiet * (0.42f + 0.55f * away);
 		// The walls of a room answer at once; a hall and the open a moment later.
