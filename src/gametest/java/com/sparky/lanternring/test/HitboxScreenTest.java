@@ -165,7 +165,7 @@ public class HitboxScreenTest implements FabricClientGameTest {
 			ctx.waitTicks(5);
 			server(ctx, () -> HitSettings.SERVER.of(HitProfile.Kind.ANIMAL).bleeds && HitSettings.SERVER.write().contains("\"bleeds\":false"), "one animal no longer bleeds, the others do");
 			press(ctx, "reset_all", 0.5);
-			must(HitSettings.SERVER.write().contains("\"bleeds\":true"), "Reset all asks first");
+			must(HitSettings.SERVER.write().contains("\"bleeds\":false"), "Reset all asks first");
 			press(ctx, "reset_all", 0.5);
 			ctx.waitTicks(5);
 			server(ctx, () -> !HitSettings.SERVER.write().contains("\"bleeds\":true"), "and then does it");
