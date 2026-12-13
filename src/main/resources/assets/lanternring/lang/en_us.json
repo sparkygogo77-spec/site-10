@@ -1073,7 +1073,6 @@
 	"item.lanternring.rage_warden_spawn_egg": "Rage Warden Spawn Egg",
 	"item.lanternring.rage_cat_spawn_egg": "Rage Cat Spawn Egg",
 	"item.lanternring.blue_ravager_spawn_egg": "Blue Ravager Spawn Egg",
-<<<<<<< HEAD
 	"entity.lanternring.rotwalker": "Rotwalker",
 	"item.lanternring.rotwalker_spawn_egg": "Rotwalker Spawn Egg",
 	"block.lanternring.zm_window": "Boarded Window",
@@ -1242,8 +1241,7 @@
 	"hud.lanternring.rounds": "Rounds in the air: %s",
 	"subtitles.lanternring.gun_shot": "Gunshot",
 	"subtitles.lanternring.gun_case": "Case lands",
-	"subtitles.lanternring.gun_water": "Gunshot under water"
-=======
+	"subtitles.lanternring.gun_water": "Gunshot under water",
 	"block.lanternring.black_sand": "Black Sand",
 	"block.lanternring.lantern_crystal": "Lantern Crystal",
 	"block.lanternring.vent_rock": "Vent Rock",
@@ -1261,5 +1259,4 @@
 	"biome.lanternring.glow_marsh": "Glow Marsh",
 	"biome.lanternring.shard_fields": "Shard Fields",
 	"generator.lanternring.vanilla_seas": "Vanilla seas (no Lantern Ring land)"
->>>>>>> origin/claude/mergeall5
 }

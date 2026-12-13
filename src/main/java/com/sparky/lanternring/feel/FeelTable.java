@@ -40,10 +40,7 @@ public final class FeelTable {
 			"web_fired", "web_attached", "web_swinging", "web_pulling", "web_armed", "web_launched", "web_zip", "web_slam",
 			"web_grab", "web_throw",
 			"lasso_cast", "lasso_taut", "lasso_throw", "lasso_release",
-<<<<<<< HEAD
 			"zm_power", "zm_door", "zm_swipe", "zm_box", "zm_perk", "zm_raise", "zm_teleport", "gun_fire",
-			"carriage_board", "carriage_start", "carriage_stop", "carriage_bump", "carriage_canter");
-=======
 			"carriage_board", "carriage_start", "carriage_stop", "carriage_bump", "carriage_canter",
 			// 💚 Every ring power (client PowerFeel).
 			"power_aim", "wall_rise", "bridge_lay", "dome_raise", "dome_drop", "shield_raise", "shield_drop",
@@ -52,7 +49,6 @@ public final class FeelTable {
 			"deluge_burst", "deluge_recall", "portal_open", "portal_pass", "golem_call", "blackhole_open", "blackhole_pull",
 			"blackhole_end", "build_set", "ally_form", "ally_hit", "hammer_leap", "hammer_smash", "saw_form",
 			"saw_cut", "tools_take", "tools_back", "ultimate_rise");
->>>>>>> origin/claude/mergeall5
 
 	private final JsonObject root;
 	private final Map<String, Response> events = new HashMap<>();
