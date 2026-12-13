@@ -4,7 +4,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.sparky.lanternring.Corps;
-import com.sparky.lanternring.LanternRing;
 import com.sparky.lanternring.RingMode;
 import com.sparky.lanternring.ShieldReflect;
 import com.sparky.lanternring.item.PowerRingItem;
@@ -19,7 +18,6 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -30,15 +28,14 @@ import org.joml.Matrix4f;
 
 /**
  * The Shield construct: a riot shield of hard light in the ring's corps colour (see ShieldReflect
- * for its outline and what it reflects). It is a see-through slab with smoke swirling inside (the
- * Shockwave's animated glass sheet), bright edges and a slight thickness. Holding right-click
+ * for its outline and what it reflects). It is a see-through slab of the picked construct look
+ * ({@link HardLight}), neon edges and a slight thickness. Holding right-click
  * raises it like a vanilla shield: the ring arm swings up across the body and the shield grows out
  * of the ring as it's pulled in for cover, then drops away when you let go. Third person draws it
  * on the arm (see {@link #submitOnArm} and {@link #pose}), first person in front of the fist (see
  * {@link #submitFirstPerson}). Every client tracks every bearer's raise, so it needs no packets.
  */
 public final class RiotShields {
-	private static final Identifier GLASS = LanternRing.id("textures/entity/shockwave_glass.png");
 	private static final int FULL_BRIGHT = 0xF000F0;
 	/** Half the slab's thickness, in outline units. */
 	private static final float HALF_THICK = 0.06f;
@@ -52,12 +49,7 @@ public final class RiotShields {
 	/** Your own shield, seen from behind in first person, is fainter so you can aim past it. */
 	private static final float FIRST_PERSON_FACE_ALPHA = 0.28f;
 	private static final float RIM_ALPHA = 0.95f;
-	private static final float[] JADE = {0.80f, 1f, 0.85f};
-	private static final float[] EDGE = {0.85f, 1f, 0.9f};
-	/** Smoke animation, as ShockwaveDomes: 64 frames in an 8x8 grid, 3 ticks each. */
-	private static final int FRAMES = 64;
-	private static final int GRID = 8;
-	private static final int FRAME_TICKS = 3;
+	private static final int GRID = HardLight.GRID;
 	private static final float INSET = 0.5f / 1024f;
 	/** One smoke frame spans this many blocks of shield, so it isn't stretched. */
 	private static final float TILE = 2.7f;
@@ -77,6 +69,9 @@ public final class RiotShields {
 		float raise, prevRaise;
 		InteractionHand hand = InteractionHand.MAIN_HAND;
 		Corps corps = Corps.GREEN;
+		/** Ticks since it last turned a shot, and where on its face that was (across, up from the feet). */
+		int hit = 99;
+		float hitX, hitY;
 	}
 
 	private static final Int2ObjectMap<Track> TRACKS = new Int2ObjectOpenHashMap<>();
@@ -110,6 +105,7 @@ public final class RiotShields {
 				TRACKS.put(player.getId(), t);
 			}
 			t.prevRaise = t.raise;
+			t.hit++;
 			if (rehearsed) {
 				t.hand = InteractionHand.MAIN_HAND;
 				t.corps = Corps.of(com.sparky.lanternring.RingSlot.ring(player));
@@ -124,6 +120,31 @@ public final class RiotShields {
 		}
 		TRACKS.int2ObjectEntrySet().removeIf(e -> e.getValue().raise <= 0 && e.getValue().prevRaise <= 0
 				|| !(mc.level.getEntity(e.getIntKey()) instanceof Player));
+	}
+
+	/** A shot was turned at {@code at}: the shield there is knocked back for a moment and a ring of light runs out from the spot. */
+	static void hit(net.minecraft.world.phys.Vec3 at) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.level == null) return;
+		Track best = null;
+		Player holder = null;
+		for (Int2ObjectMap.Entry<Track> e : TRACKS.int2ObjectEntrySet()) {
+			if (e.getValue().raise <= 0 || !(mc.level.getEntity(e.getIntKey()) instanceof Player p)) continue;
+			if (p.position().add(0, 1.2, 0).distanceTo(at) > 4 || holder != null && holder.distanceToSqr(at) < p.distanceToSqr(at)) continue;
+			best = e.getValue();
+			holder = p;
+		}
+		if (best == null) return;
+		net.minecraft.world.phys.Vec3 n = ShieldReflect.facing(holder.getYRot()), rel = at.subtract(holder.position());
+		best.hit = 0;
+		best.hitX = (float) Mth.clamp(rel.x * n.z - rel.z * n.x, -0.5, 0.5);
+		best.hitY = (float) Mth.clamp(rel.y, 0.5, 2.2);
+	}
+
+	/** How far it is knocked back right now: 1 as the shot lands, gone in about 8 ticks. */
+	private static float recoil(Track t, float partial) {
+		float age = t.hit + partial;
+		return age > 10 ? 0f : (float) Math.exp(-age / 2.4f) * Mth.clamp(age / 0.8f, 0f, 1f);
 	}
 
 	/** 0 = lowered (or no shield), 1 = fully raised for cover, eased so it snaps up and settles. */
@@ -180,11 +201,13 @@ public final class RiotShields {
 		// Undo the blocking pose's turn, then flip model space (y down, front -z) to the mesh's (y up, front +z).
 		pose.mulPose(new Matrix4f().rotationX(-BLOCK_X).rotateY(right ? BLOCK_Y : -BLOCK_Y).rotateX(Mth.PI));
 		// Out in front of the arm and in across the chest, grown out of the ring as it comes up.
-		pose.translate(f * 0.22f, 0f, 0.3f);
+		float back = recoil(t, partial);
+		pose.translate(f * 0.22f, 0f, 0.3f - 0.16f * back);
+		pose.rotateDegrees(Axis.XP, -9f * back);
 		float size = ARM_SCALE * (0.35f + 0.65f * r);
 		pose.scale(size, size, size);
 		pose.translate(0f, -MIDDLE, 0f);
-		submit(pose, collector, t.corps, r, FACE_ALPHA, player);
+		submit(pose, collector, t, partial, r, FACE_ALPHA, player);
 		pose.popPose();
 	}
 
@@ -205,30 +228,39 @@ public final class RiotShields {
 		pose.rotateDegrees(Axis.YP, f * Mth.lerp(r, 40f, 8f));
 		pose.rotateDegrees(Axis.XP, Mth.lerp(r, -70f, 0f));
 		pose.rotateDegrees(Axis.ZP, f * Mth.lerp(r, -25f, 0f));
+		float back = recoil(t, partial);
+		pose.translate(0f, 0.03f * back, 0.2f * back);
+		pose.rotateDegrees(Axis.XP, 10f * back);
 		// The mesh's front (+z) faces away from you.
 		pose.rotateDegrees(Axis.YP, 180f);
 		float size = VIEW_SCALE * (0.35f + 0.65f * r);
 		pose.scale(size, size, size);
 		pose.translate(0f, -MIDDLE, 0f);
-		submit(pose, collector, t.corps, r, FIRST_PERSON_FACE_ALPHA, player);
+		submit(pose, collector, t, partial, r, FIRST_PERSON_FACE_ALPHA, player);
 		pose.popPose();
 	}
 
-	private static void submit(PoseStack pose, SubmitNodeCollector collector, Corps corps, float r, float faceAlpha, Player player) {
+	private static void submit(PoseStack pose, SubmitNodeCollector collector, Track t, float partial, float r, float faceAlpha, Player player) {
+		Corps corps = t.corps;
+		float age = t.hit + partial, hx = t.hitX, hy = t.hitY;
 		float now = player.tickCount + Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
-		int frame = Math.floorMod((int) (now / FRAME_TICKS), FRAMES);
+		int frame = HardLight.frame(now);
 		float alpha = 0.4f + 0.6f * r;
-		float[] face = CorpsTint.apply(corps, JADE[0], JADE[1], JADE[2]);
-		float[] edge = CorpsTint.apply(corps, EDGE[0], EDGE[1], EDGE[2]);
-		RenderType glass = RenderTypes.entityTranslucentEmissive(CorpsTint.texture(GLASS, corps));
-		collector.submitCustomGeometry(pose, glass, (p, vc) -> mesh(p, vc, frame, alpha, faceAlpha, face, edge));
+		float[] face = HardLight.face(corps), edge = HardLight.edge(corps);
+		RenderType glass = RenderTypes.entityTranslucentEmissive(HardLight.glass(corps));
+		// The whole face lights for a moment as it takes a shot.
+		float lit = Math.min(1f, faceAlpha + 0.45f * recoil(t, partial));
+		collector.submitCustomGeometry(pose, glass, (p, vc) -> {
+			mesh(p, vc, frame, alpha, lit, face, edge);
+			if (age < RIPPLE) ripple(p, vc, hx, hy, age / RIPPLE, edge);
+		});
 	}
 
 	private static void mesh(PoseStack.Pose pose, VertexConsumer vc, int frame, float alpha, float faceAlpha, float[] jade, float[] edge) {
 		double[][] o = ShieldReflect.OUTLINE;
 		float cell = 1f / GRID;
 		float fu = (frame % GRID) * cell, fv = (frame / GRID) * cell;
-		float[] smoke = {fu, fv, cell};
+		float[] smoke = {fu, fv, cell}, solid = null;
 		for (int i = 1; i < o.length; i++) {
 			float y0 = (float) o[i - 1][0], w0 = (float) o[i - 1][1];
 			float y1 = (float) o[i][0], w1 = (float) o[i][1];
@@ -241,10 +273,10 @@ public final class RiotShields {
 			// The bright rim on both faces, down each side.
 			for (int s = -1; s <= 1; s += 2) {
 				for (float z : new float[] {HALF_THICK, -HALF_THICK}) {
-					quad(pose, vc, smoke, s * jw0, iy0, s * w0, y0, s * w1, y1, s * jw1, iy1, z, edge, alpha * RIM_ALPHA);
+					quad(pose, vc, solid, s * jw0, iy0, s * w0, y0, s * w1, y1, s * jw1, iy1, z, edge, alpha * RIM_ALPHA);
 				}
 				// The slab's side wall, joining front and back.
-				wall(pose, vc, smoke, s * w0, y0, s * w1, y1, edge, alpha * RIM_ALPHA);
+				wall(pose, vc, solid, s * w0, y0, s * w1, y1, edge, alpha * RIM_ALPHA);
 			}
 		}
 		// Bottom and top: a rim band across each face, and the end walls.
@@ -254,9 +286,29 @@ public final class RiotShields {
 			float in = end == bottom ? y + RIM : y - RIM;
 			float iw = (float) ShieldReflect.halfWidth(in) - RIM;
 			for (float z : new float[] {HALF_THICK, -HALF_THICK}) {
-				quad(pose, vc, smoke, -w, y, w, y, iw, in, -iw, in, z, edge, alpha * RIM_ALPHA);
+				quad(pose, vc, solid, -w, y, w, y, iw, in, -iw, in, z, edge, alpha * RIM_ALPHA);
 			}
-			wall(pose, vc, smoke, -w, y, w, y, edge, alpha * RIM_ALPHA);
+			wall(pose, vc, solid, -w, y, w, y, edge, alpha * RIM_ALPHA);
+		}
+	}
+
+	/** Ticks the ring of light takes to run out across the face from where a shot landed. */
+	private static final float RIPPLE = 9f;
+
+	private static void ripple(PoseStack.Pose pose, VertexConsumer vc, float x, float y, float t, float[] edge) {
+		float alpha = 0.9f * (1 - t) * (1 - t);
+		if (alpha < 0.1f) return;
+		float out = 0.12f + 1.5f * t, in = out - 0.09f * (1 - 0.5f * t);
+		double[][] o = ShieldReflect.OUTLINE;
+		for (int i = 0; i < 32; i++) {
+			double a = i * Math.PI / 16, b = (i + 1) * Math.PI / 16;
+			float x0 = x + out * (float) Math.cos(a), y0 = y + out * (float) Math.sin(a), x1 = x + out * (float) Math.cos(b), y1 = y + out * (float) Math.sin(b);
+			// Only where the shield is.
+			if (Math.abs(x0) > ShieldReflect.halfWidth(y0) || Math.abs(x1) > ShieldReflect.halfWidth(y1)) continue;
+			for (float z : new float[] {HALF_THICK + 0.01f, -HALF_THICK - 0.01f}) {
+				quad(pose, vc, null, x + in * (float) Math.cos(a), y + in * (float) Math.sin(a), x0, y0, x1, y1,
+						x + in * (float) Math.cos(b), y + in * (float) Math.sin(b), z, edge, alpha);
+			}
 		}
 	}
 
@@ -295,10 +347,13 @@ public final class RiotShields {
 
 	private static void vertex(PoseStack.Pose pose, VertexConsumer vc, float[] smoke, float x, float y, float z,
 			float[] tint, float alpha, float nx, float ny, float nz) {
-		// The smoke frame is mapped flat across the shield by position, centred on it.
-		float span = smoke[2] - 2 * INSET;
-		float u = smoke[0] + INSET + span * Mth.clamp(0.5f + x / TILE, 0f, 1f);
-		float v = smoke[1] + INSET + span * Mth.clamp(1f - y / TILE, 0f, 1f);
+		// The frame is mapped flat across the shield by position, centred on it; edges (null) take the sheet's plain cell.
+		float u = HardLight.SOLID, v = HardLight.SOLID;
+		if (smoke != null) {
+			float span = smoke[2] - 2 * INSET;
+			u = smoke[0] + INSET + span * Mth.clamp(0.5f + x / TILE, 0f, 1f);
+			v = smoke[1] + INSET + span * Mth.clamp(1f - y / TILE, 0f, 1f);
+		}
 		vc.addVertex(pose, x, y, z)
 				.setColor(tint[0], tint[1], tint[2], alpha)
 				.setUv(u, v)

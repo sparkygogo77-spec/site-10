@@ -47,6 +47,7 @@ public class LanternRing implements ModInitializer {
 		ModParticles.init();
 		ModRegistry.init();
 		ModFluids.init();
+		com.sparky.lanternring.worldgen.ModWorldgen.init();
 		ModEntities.init();
 		com.sparky.lanternring.mob.ModMobs.init();
 		com.sparky.lanternring.corps.CorpsMobs.init();

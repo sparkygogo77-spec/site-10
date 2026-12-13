@@ -58,6 +58,7 @@ public class LanternRingClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		BbModel.warmUp();
 		RingSlotScreens.register();
 		flightKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.lanternring.flight",
 				InputConstants.Type.KEYBOARD, InputConstants.KEY_V, CATEGORY));
@@ -209,6 +210,7 @@ public class LanternRingClient implements ClientModInitializer {
 			if (payload.bearer() >= 0 && aimed) FlightPoses.shotBy(payload.bearer());
 			LabFx.handle(payload);
 			RingShake.shot(payload);
+			com.sparky.lanternring.client.feel.PowerFeel.effect(payload);
 			if (payload.bearer() < 0 && kind != RingFxPayload.Kind.CHARGE && kind != RingFxPayload.Kind.MODE_CHANGE
 					&& kind != RingFxPayload.Kind.ANVIL_MARK && kind != RingFxPayload.Kind.ANVIL_IMPACT && kind != RingFxPayload.Kind.LASSO_SLAM
 					&& kind != RingFxPayload.Kind.DELUGE_MARK && kind != RingFxPayload.Kind.DELUGE_SPLASH
@@ -225,6 +227,8 @@ public class LanternRingClient implements ClientModInitializer {
 		ClientPlayNetworking.registerGlobalReceiver(com.sparky.lanternring.net.CraterLiningPayload.TYPE, (payload, context) -> SuperLandConstruct.crater(payload));
 		ClientPlayNetworking.registerGlobalReceiver(PortalPayload.TYPE, (payload, context) -> PortalFx.handle(payload));
 		ClientPlayNetworking.registerGlobalReceiver(GolemPayload.TYPE, (payload, context) -> GolemFx.handle(payload));
+		AimLines.register();
+		HardLight.register();
 		LevelRenderEvents.COLLECT_SUBMITS.register(PortalFx::render);
 		LevelRenderEvents.COLLECT_SUBMITS.register(GolemFx::render);
 		LevelRenderEvents.COLLECT_SUBMITS.register(LassoFx::render);

@@ -53,6 +53,7 @@ public final class Feel {
 				(ResourceManagerReloadListener) Feel::reload);
 		ClientTickEvents.END_CLIENT_TICK.register(Feel::tick);
 		FeelWatch.register();
+		PowerFeel.register();
 		WindStreaks.register();
 		WaterRings.register();
 	}

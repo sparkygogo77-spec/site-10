@@ -60,7 +60,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class FlierHighway {
 	public static final EntityType<DivingHawk> DIVING_HAWK = register("diving_hawk",
-			EntityType.Builder.<DivingHawk>of(DivingHawk::new, MobCategory.MISC).sized(1.4f, 1.3f).eyeHeight(1.35f)
+			EntityType.Builder.<DivingHawk>of(DivingHawk::new, MobCategory.MISC).sized(1.4f, 1.7f).eyeHeight(1.35f)
 					.passengerAttachments(1.45f).clientTrackingRange(10));
 	public static final Item DIVING_HAWK_EGG = egg("diving_hawk_spawn_egg", DIVING_HAWK);
 	/** Calls your tamed hawk to you (sold by Blue villagers in a city with flier ports). */

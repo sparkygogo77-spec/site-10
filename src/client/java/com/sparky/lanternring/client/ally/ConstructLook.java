@@ -9,10 +9,10 @@ final class ConstructLook {
 	private ConstructLook() {
 	}
 
-	/** Solid while it has charge to spare; flickers as the last of it runs out. */
+	/** Solid while it has charge to spare; breathes, slower than a heartbeat, as the last of it runs out (it used to flicker). */
 	static int tint(float life, float age) {
 		float alpha = 1f;
-		if (life < 0.15f) alpha = 0.45f + 0.55f * Math.abs(Mth.sin(age * (0.25f + (0.15f - life) * 4f)));
+		if (life < 0.15f) alpha = 0.78f + 0.22f * Mth.cos(age * 0.16f);
 		return Math.round(alpha * 255) << 24 | 0xFFFFFF;
 	}
 }

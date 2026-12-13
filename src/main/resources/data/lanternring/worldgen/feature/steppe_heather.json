@@ -1,0 +1,23 @@
+{
+	"type": "minecraft:simple_block",
+	"to_place": {
+		"type": "minecraft:weighted",
+		"entries": [
+			{
+				"data": {
+					"id": "lanternring:heather",
+					"properties": {
+						"waterlogged": "false"
+					}
+				},
+				"weight": 8
+			},
+			{
+				"data": {
+					"id": "minecraft:short_grass"
+				},
+				"weight": 1
+			}
+		]
+	}
+}

@@ -15,6 +15,7 @@
 		"MineshaftStructureMixin",
 		"StructurePiecesBuilderAccessor",
 		"ChunkGeneratorMixin",
+		"WorldDimensionsMixin",
 		"WebbedBowArmMixin",
 		"WebbedMouthMixin",
 		"WebbedSightMixin"
