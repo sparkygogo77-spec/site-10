@@ -234,6 +234,8 @@ public class GunBenchServerTest {
 			for (int z = -32; z <= 32; z += 16) up &= h.getLevel().isPositionEntityTicking(o.offset(0, 0, z));
 			if (up && ++t[0] > 3) {
 				t[0] = -1;
+				// What an earlier run dropped here only shows once the chunks tick.
+				h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(o).inflate(30)).forEach(e -> e.discard());
 				test.run();
 			}
 		});
@@ -276,6 +278,22 @@ public class GunBenchServerTest {
 			h.runAfterDelay(3, () -> {
 				check(h, level.getBlockState(o).isAir(), "half a bench stands");
 				check(h, level.getEntitiesOfClass(ItemEntity.class, new AABB(o).inflate(3)).stream().anyMatch(i -> Guns.of(i.getItem()) != null), "the gun is gone with the bench");
+				h.succeed();
+			});
+		});
+	}
+
+	@GameTest(maxTicks = 300)
+	public void bench_broken_in_creative_drops_only_the_gun(GameTestHelper h) {
+		BlockPos o = ground(h);
+		ready(h, o, () -> {
+			bench(h, o).put(Guns.stack("awm"));
+			ServerPlayer p = player(h, o.offset(0, 0, 2));
+			p.gameMode.destroyBlock(o.relative(Direction.EAST));
+			h.runAfterDelay(3, () -> {
+				List<ItemEntity> on = h.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(o).inflate(3));
+				check(h, h.getLevel().getBlockState(o).isAir() && h.getLevel().getBlockState(o.relative(Direction.EAST)).isAir(), "half a bench stands");
+				check(h, on.size() == 1 && Guns.of(on.get(0).getItem()) != null, "it dropped " + on.stream().map(i -> i.getItem().toString()).toList());
 				h.succeed();
 			});
 		});

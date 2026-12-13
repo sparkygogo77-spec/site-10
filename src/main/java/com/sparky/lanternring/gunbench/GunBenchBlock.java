@@ -83,6 +83,16 @@ public class GunBenchBlock extends BaseEntityBlock {
 	}
 
 	@Override
+	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+		// In creative no bench drops, whichever half is broken (the gun on it still does).
+		if (!level.isClientSide() && player.preventsBlockDrops() && !state.getValue(MAIN)) {
+			BlockPos main = main(pos, state);
+			if (level.getBlockState(main).is(this)) level.setBlock(main, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL | Block.UPDATE_SUPPRESS_DROPS);
+		}
+		return super.playerWillDestroy(level, pos, state, player);
+	}
+
+	@Override
 	public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
 		return state.getValue(MAIN) ? new GunBenchBlockEntity(pos, state) : null;
 	}
