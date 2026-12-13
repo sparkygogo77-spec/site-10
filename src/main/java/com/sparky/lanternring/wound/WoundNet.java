@@ -62,7 +62,9 @@ public final class WoundNet {
 		}
 	}
 
-	public static final int BLEEDS = 1, KILLED = 2, BRAIN = 4, HELMET = 8;
+	public static final int BLEEDS = 1, KILLED = 2, BRAIN = 4, HELMET = 8,
+			/** The round did not get through the hide. */
+			STOPPED = 16;
 
 	/** A body took a round: the part, where and which way, the head's blocks before and after, the limbs that just came off. */
 	public record BodyHit(int entity, int part, Vec3 at, Vec3 dir, long headWas, long headNow, int cameOff, int flags, float power) implements CustomPacketPayload {

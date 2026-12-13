@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import com.sparky.lanternring.LanternRing;
 import com.sparky.lanternring.wound.BodyMap;
 import com.sparky.lanternring.wound.BodyPart;
+import com.sparky.lanternring.wound.Creatures;
 import com.sparky.lanternring.wound.HitProfile;
 import com.sparky.lanternring.wound.HitSettings;
 import com.sparky.lanternring.zombies.GunSpec;
@@ -56,7 +57,7 @@ public class HitboxScreen extends Screen {
 	private static final float MOST = 20;
 
 	// Where the screen was left, for the next time it opens.
-	private static boolean guns;
+	private static boolean guns, whole;
 	private static HitProfile.Kind kind = HitProfile.Kind.ZOMBIE;
 	private static EntityType<?> one;
 	private static BodyPart part = BodyPart.HEAD_LEFT;
@@ -123,7 +124,8 @@ public class HitboxScreen extends Screen {
 		body.yaw = yaw;
 		body.pitch = pitch;
 		body.zoom = body.toward = zoom;
-		if (BodyMap.shape(e) == BodyMap.Shape.OTHER && (part.side() || part.arm() || part.leg())) part = BodyPart.CHEST;
+		var has = BodyMap.parts(e).keySet();
+		if (!has.contains(part) && !has.isEmpty()) part = has.contains(BodyPart.CHEST) ? BodyPart.CHEST : has.iterator().next();
 	}
 
 	private static String key() {
@@ -132,7 +134,7 @@ public class HitboxScreen extends Screen {
 
 	private static HitProfile profile() {
 		HitProfile own = one == null ? null : HitClient.settings.saved(key());
-		return own != null ? own : HitClient.settings.of(kind);
+		return own != null ? own : one != null ? HitClient.settings.start(key(), kind) : HitClient.settings.of(kind);
 	}
 
 	private interface Change {
@@ -167,9 +169,14 @@ public class HitboxScreen extends Screen {
 	}
 
 	private Component name(BodyPart b) {
-		String four = "part4." + b.key();
-		boolean legs = body != null && BodyMap.shape(body.creature) == BodyMap.Shape.FOUR_LEGS && Language.getInstance().has("hitbox.lanternring." + four);
-		return say(legs ? four : "part." + b.key());
+		if (body == null) return say("part." + b.key());
+		// Front legs are not arms, a fish has fins, a squid has arms under it.
+		String own = switch (Creatures.of(body.creature).plan()) {
+			case QUAD, SPIDER, FLYER -> "part4.";
+			case FISH -> "partsea.";
+			default -> "part.";
+		} + b.key();
+		return say(Language.getInstance().has("hitbox.lanternring." + own) ? own : "part." + b.key());
 	}
 
 	private static Component hearts(double h) {
@@ -187,7 +194,7 @@ public class HitboxScreen extends Screen {
 		widgets.clear();
 		sure = false;
 		List<GunSpec> all = gunList();
-		at = guns ? HitboxLayout.guns(width, height, all.size()) : HitboxLayout.bodies(width, height);
+		at = guns ? HitboxLayout.guns(width, height, all.size()) : HitboxLayout.bodies(width, height, whole);
 		button("tab.bodies", () -> say("bodies"), () -> !guns, () -> true, () -> page(false));
 		button("tab.guns", () -> say("guns"), () -> guns, () -> true, () -> page(true));
 		if (guns) gunPage(all);
@@ -209,22 +216,49 @@ public class HitboxScreen extends Screen {
 		button("zoom", () -> say(body.toward > 0.5f ? "zoom.body" : "zoom.head"), () -> false, () -> true, () -> body.toward = body.toward > 0.5f ? 0 : 1);
 
 		BooleanSupplier may = () -> HitClient.mayEdit;
+		button("side.part", () -> say("side.part"), () -> !whole, () -> true, () -> side(false));
+		button("side.whole", () -> say("side.whole"), () -> whole, () -> true, () -> side(true));
+		button("reset", () -> say("reset"), () -> false, () -> HitClient.mayEdit && ownNumbers(), () -> HitClient.resetBody(key()));
+		if (whole) {
+			wholePage(may);
+			return;
+		}
 		button("brain", () -> say(profile().brain == part ? "brain.here" : "brain.put"), () -> profile().brain == part, may,
 				() -> change(p -> p.brain = p.brain == part ? null : part));
 		slider("hearts", () -> Math.min(MOST, profile().hearts(part)) / MOST, v -> Math.round(v * MOST * 2) / 2.0, HitboxScreen::hearts,
 				() -> HitClient.mayEdit && profile().brain != part, v -> change(p -> p.hearts[part.ordinal()] = (float) v));
-		for (int i = 0; i < 4; i++) {
+		for (int i = 0; i < HitProfile.EFFECTS.length; i++) {
 			int fx = HitProfile.EFFECTS[i];
-			button("add." + i, () -> say("add." + HitProfile.EFFECT_KEYS[Integer.numberOfTrailingZeros(fx)]), () -> profile().has(part, fx), may,
+			button("add." + i, () -> say(((fx == HitProfile.ARM_DROP || fx == HitProfile.LIMP) && kind == HitProfile.Kind.PLAYER ? "add.sway." : "add.") + HitProfile.EFFECT_KEYS[Integer.numberOfTrailingZeros(fx)]), () -> profile().has(part, fx), may,
 					() -> change(p -> p.effects[part.ordinal()] ^= fx)).tick = true;
 		}
 		button("mirror", () -> say("mirror"), () -> false, () -> HitClient.mayEdit && part.mirror() != part, () -> change(p -> {
 			p.hearts[part.mirror().ordinal()] = p.hearts(part);
 			p.effects[part.mirror().ordinal()] = p.effects[part.ordinal()];
 		}));
+	}
+
+	private void side(boolean toWhole) {
+		whole = toWhole;
+		rebuildWidgets();
+	}
+
+	/** 🩹 WOUNDSALL: what holds for the whole creature. */
+	private void wholePage(BooleanSupplier may) {
+		slider("hide", () -> Math.sqrt(profile().hide / HitProfile.MAX_HIDE), v -> Math.round(v * v * HitProfile.MAX_HIDE * 10) / 10.0, HitboxScreen::hide, may, v -> change(p -> p.hide = (float) v));
+		slider("flinch", () -> Math.sqrt(profile().flinch / 2), v -> v * v * 2 < 0.1 ? Math.round(v * v * 200) / 100.0 : Math.round(v * v * 20) / 10.0, v -> say(v == 0 ? "flinch.none" : "flinch", (int) Math.round(v * 100)), may, v -> change(p -> p.flinch = (float) v));
+		for (int i = 0; i < HitProfile.MOODS.length; i++) {
+			int m = HitProfile.MOODS[i];
+			button("mood." + i, () -> say("mood." + HitProfile.MOOD_KEYS[Integer.numberOfTrailingZeros(m)]), () -> profile().mood(m), may, () -> change(p -> p.moods ^= m)).tick = true;
+		}
+		button("blood", () -> say(HitClient.settings.blood ? "blood.on" : "blood.off"), () -> HitClient.settings.blood, may, () -> HitClient.blood(!HitClient.settings.blood)).tick = true;
 		button("bleeds", () -> say("bleeds"), () -> profile().bleeds, may, () -> change(p -> p.bleeds = !p.bleeds)).tick = true;
 		button("apart", () -> say("apart"), () -> profile().comesApart, may, () -> change(p -> p.comesApart = !p.comesApart)).tick = true;
-		button("reset", () -> say("reset"), () -> false, () -> HitClient.mayEdit && ownNumbers(), () -> HitClient.resetBody(key()));
+	}
+
+	/** A hide in words: which guns still get through it. */
+	private static Component hide(double v) {
+		return say(v <= 0.05 ? "hide.none" : v < 1 ? "hide.thin" : v < 2.4 ? "hide.pistol" : v < 3.5 ? "hide.rifle" : "hide.sniper", String.format(java.util.Locale.ROOT, "%.1f", v));
 	}
 
 	private static boolean ownNumbers() {
@@ -493,6 +527,7 @@ public class HitboxScreen extends Screen {
 			if (p != null) {
 				part = p;
 				AbstractWidget.playButtonClickSound(minecraft.getSoundManager());
+				if (whole) side(false);
 			}
 		}
 		turned = false;
@@ -505,6 +540,10 @@ public class HitboxScreen extends Screen {
 			int was = gunScroll, most = gunList().size() - HitboxLayout.gunRows(width, height, gunList().size());
 			gunScroll = Math.clamp(gunScroll - (int) Math.signum(sy), 0, most);
 			if (was != gunScroll) rebuildWidgets();
+			return true;
+		}
+		if (x < at.get("body").x() && !creatures(minecraft).get(kind).isEmpty()) {
+			step(sy > 0 ? -1 : 1);
 			return true;
 		}
 		if (!at.get("body").has(x, y)) return super.mouseScrolled(x, y, sx, sy);
@@ -545,11 +584,13 @@ public class HitboxScreen extends Screen {
 			}
 		} else {
 			HitProfile p = profile();
-			AbstractWidget brain = widgets.get("brain");
-			brain.visible = part.head();
 			drawBody(g, p, mouseX, mouseY);
-			wrapped(g, font, name(part), at.get("part"), WHITE);
-			if (!brain.visible) wrapped(g, font, say(BodyMap.shape(body.creature) == BodyMap.Shape.OTHER ? "note.other" : "note"), at.get("brain"), GREY);
+			if (!whole) {
+				AbstractWidget brain = widgets.get("brain");
+				brain.visible = part.head();
+				wrapped(g, font, name(part), at.get("part"), WHITE);
+				if (!brain.visible) wrapped(g, font, say("note"), at.get("brain"), GREY);
+			}
 			HitboxLayout.Box c = at.get("creature"), n = at.get("which");
 			int most = creatures(minecraft).get(kind).size(), i = creatures(minecraft).get(kind).indexOf(one) + 1;
 			fit(g, font, one == null ? say("all") : one.getDescription(), c.x(), c.y(), c.w(), c.h(), one != null && ownNumbers() ? GREEN : WHITE, false);
@@ -615,6 +656,13 @@ public class HitboxScreen extends Screen {
 	/** Where on the screen a click picks this part now, or null when it is turned away. */
 	public double[] spot(BodyPart p) {
 		return body.spot(p);
+	}
+
+	/** Puts this creature on the table. */
+	public void show(EntityType<?> t, HitProfile.Kind k) {
+		kind = k;
+		one = t;
+		bring();
 	}
 
 	public BodyPart picked() {

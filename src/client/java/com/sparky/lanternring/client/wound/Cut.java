@@ -20,7 +20,7 @@ import org.joml.Vector3f;
  * game's own ones alike: both become flat pieces with the skin's picture on them, cut along planes, so every pixel stays
  * where it was.
  */
-final class Cut {
+public final class Cut {
 	/** Floats a corner has: place 3, picture 2, normal 3. */
 	private static final int W = 8;
 
@@ -50,7 +50,17 @@ final class Cut {
 	/* ---------------- the pieces ---------------- */
 
 	/** A part's skin as flat pieces, each its corners' floats one after the other. {@code flip}: the game's own models hang upside down (y down, left on +x). */
-	record Skin(List<float[]> polys, float[] box, boolean flip) {
+	public record Skin(List<float[]> polys, float[] box, boolean flip) {
+	}
+
+	/** A skin from pieces of any model: corners of place 3, picture 2, normal 3 each; its box goes round them all. */
+	public static Skin skin(List<float[]> polys) {
+		float[] b = {9e9f, 9e9f, 9e9f, -9e9f, -9e9f, -9e9f};
+		for (float[] p : polys) for (int i = 0; i < p.length; i += W) for (int k = 0; k < 3; k++) {
+			b[k] = Math.min(b[k], p[i + k]);
+			b[3 + k] = Math.max(b[3 + k], p[i + k]);
+		}
+		return new Skin(polys, b, false);
 	}
 
 	static Skin of(Rig rig, int node, boolean mainBox) {
@@ -74,7 +84,7 @@ final class Cut {
 	 * A game model's part in blocks, with what hangs on it and shows (a hat, a sleeve, a nose); its box is its own biggest one.
 	 * {@code brim}: its hat too (a hole goes on the head under it: most hats are clear pixels). Null when it has no boxes.
 	 */
-	static Skin of(ModelPart part, boolean brim) {
+	public static Skin of(ModelPart part, boolean brim) {
 		List<float[]> out = new ArrayList<>();
 		float[] box = boxes(part, null, out);
 		if (box == null) return null;
@@ -90,6 +100,14 @@ final class Cut {
 			boxes(c, m, out);
 			hanging(c, m, brim, out);
 		});
+	}
+
+	/** Every box of a part and of all below it, as the part stands at rest, moved by {@code at}. */
+	public static void all(ModelPart part, Matrix4f at, List<float[]> out) {
+		PartPose p = part.getInitialPose();
+		Matrix4f m = new Matrix4f(at).translate(part.x / 16, part.y / 16, part.z / 16).rotateZYX(p.zRot(), p.yRot(), p.xRot());
+		boxes(part, m, out);
+		for (ModelPart c : ((ModelPartAccessor) (Object) part).lanternring$children().values()) all(c, m, out);
 	}
 
 	/** Adds a part's own boxes, moved by {@code at}; gives the biggest one. */

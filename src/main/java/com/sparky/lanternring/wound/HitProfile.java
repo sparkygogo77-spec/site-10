@@ -9,9 +9,15 @@ import java.util.Arrays;
  */
 public final class HitProfile {
 	/** What a wound adds. */
-	public static final int SLOW = 1, STAGGER = 2, LIMP = 4, ARM_DROP = 8;
-	public static final int[] EFFECTS = {SLOW, STAGGER, LIMP, ARM_DROP};
-	public static final String[] EFFECT_KEYS = {"slow", "stagger", "limp", "arm_drop"};
+	public static final int SLOW = 1, STAGGER = 2, LIMP = 4, ARM_DROP = 8, GROUND = 16;
+	public static final int[] EFFECTS = {SLOW, STAGGER, LIMP, ARM_DROP, GROUND};
+	public static final String[] EFFECT_KEYS = {"slow", "stagger", "limp", "arm_drop", "ground"};
+
+	/** 🩹 WOUNDSALL: what a shot creature does about it. */
+	public static final int TURN = 1, FLEE = 2, PACK = 4, HERD = 8, YELP = 16, BLINK = 32;
+	public static final int[] MOODS = {TURN, FLEE, PACK, HERD, YELP, BLINK};
+	public static final String[] MOOD_KEYS = {"turn", "flee", "pack", "herd", "yelp", "blink"};
+	public static final float MAX_HIDE = 8;
 
 	/** The kinds of body, each with its own numbers. */
 	public enum Kind {
@@ -25,6 +31,11 @@ public final class HitProfile {
 	/** The brain's piece, or null for none. */
 	public BodyPart brain;
 	public boolean bleeds, comesApart;
+	/** The force a round needs to go in (a 1911 up close is 1); below it, it stops in the skin. */
+	public float hide;
+	/** How far a round throws it: 1 a person, 0 not at all. */
+	public float flinch = 1;
+	public int moods;
 	public final float[] hearts = new float[BodyPart.ALL.length];
 	public final int[] effects = new int[BodyPart.ALL.length];
 
@@ -34,6 +45,42 @@ public final class HitProfile {
 
 	public boolean has(BodyPart p, int effect) {
 		return (effects[p.ordinal()] & effect) != 0;
+	}
+
+	public boolean mood(int m) {
+		return (moods & m) != 0;
+	}
+
+	/** How thick the hide is on this part: soft under the belly, at the jaw and on a trunk, nothing on a wing. */
+	public float hide(BodyPart p) {
+		return hide * switch (p) {
+			case JAW, TRUNK -> 0.45f;
+			case BELLY, NECK -> 0.6f;
+			case WING_LEFT, WING_RIGHT -> 0;
+			case SHELL -> 2;
+			case CHEST, SIDE_LEFT, SIDE_RIGHT, HORN, CROWN, FOREHEAD -> 1;
+			default -> 0.75f;
+		};
+	}
+
+	/**
+	 * These numbers with what J changed for the whole kind laid over them: each one of {@code kind} that is not as it starts
+	 * ({@code was}) wins, the rest stays this creature's own.
+	 */
+	public HitProfile under(HitProfile kind, HitProfile was) {
+		HitProfile c = copy();
+		if (kind.brain != was.brain) c.brain = kind.brain;
+		if (kind.bleeds != was.bleeds) c.bleeds = kind.bleeds;
+		if (kind.comesApart != was.comesApart) c.comesApart = kind.comesApart;
+		if (kind.hide != was.hide) c.hide = kind.hide;
+		if (kind.flinch != was.flinch) c.flinch = kind.flinch;
+		c.moods = c.moods & ~(kind.moods ^ was.moods) | kind.moods & (kind.moods ^ was.moods);
+		for (int i = 0; i < hearts.length; i++) {
+			if (kind.hearts[i] != was.hearts[i]) c.hearts[i] = kind.hearts[i];
+			int d = kind.effects[i] ^ was.effects[i];
+			c.effects[i] = c.effects[i] & ~d | kind.effects[i] & d;
+		}
+		return c;
 	}
 
 	public HitProfile copy() {
@@ -46,12 +93,15 @@ public final class HitProfile {
 		brain = o.brain;
 		bleeds = o.bleeds;
 		comesApart = o.comesApart;
+		hide = o.hide;
+		flinch = o.flinch;
+		moods = o.moods;
 		System.arraycopy(o.hearts, 0, hearts, 0, hearts.length);
 		System.arraycopy(o.effects, 0, effects, 0, effects.length);
 	}
 
 	public boolean same(HitProfile o) {
-		return brain == o.brain && bleeds == o.bleeds && comesApart == o.comesApart && Arrays.equals(hearts, o.hearts) && Arrays.equals(effects, o.effects);
+		return brain == o.brain && bleeds == o.bleeds && comesApart == o.comesApart && hide == o.hide && flinch == o.flinch && moods == o.moods && Arrays.equals(hearts, o.hearts) && Arrays.equals(effects, o.effects);
 	}
 
 	private HitProfile put(float h, int e, BodyPart... parts) {
@@ -72,13 +122,40 @@ public final class HitProfile {
 		p.put(1, ARM_DROP, BodyPart.HAND_LEFT, BodyPart.HAND_RIGHT);
 		p.put(2.5f, LIMP, BodyPart.UPPER_LEG_LEFT, BodyPart.UPPER_LEG_RIGHT, BodyPart.LOWER_LEG_LEFT, BodyPart.LOWER_LEG_RIGHT);
 		p.put(1.5f, LIMP, BodyPart.FOOT_LEFT, BodyPart.FOOT_RIGHT);
+		p.put(1, 0, BodyPart.TAIL).put(1.5f, GROUND, BodyPart.WING_LEFT, BodyPart.WING_RIGHT).put(2, STAGGER, BodyPart.TRUNK).put(0.5f, 0, BodyPart.HORN).put(2, 0, BodyPart.SHELL);
 		p.brain = BodyPart.HEAD_LEFT;
 		p.comesApart = kind == Kind.ZOMBIE;
-		p.bleeds = kind == Kind.PLAYER || kind == Kind.VILLAGER;
+		p.bleeds = kind == Kind.PLAYER || kind == Kind.VILLAGER || kind == Kind.ANIMAL;
 		if (kind == Kind.PLAYER) {
-			// A player keeps his legs: hurt and bleeding, not crippled, unless J turns it on.
-			Arrays.fill(p.effects, 0);
+			// 🩹 WOUNDSALL: a leg slows a player and an arm sways the aim; nothing freezes or throws him about, and no round kills him at once.
+			for (int i = 0; i < p.effects.length; i++) p.effects[i] &= BodyPart.ALL[i].side() ? 0 : LIMP | ARM_DROP;
 			p.brain = null;
+		}
+		return p;
+	}
+
+	/** 🩹 WOUNDSALL: the numbers one creature starts with: its kind's, then what it is itself. */
+	public static HitProfile fresh(Kind kind, Creatures.Creature c) {
+		HitProfile p = fresh(kind);
+		p.bleeds = c.bleeds();
+		p.comesApart = kind == Kind.ZOMBIE || c.stuff() == Creatures.Stuff.BONE && c.plan() == Creatures.Plan.PERSON;
+		p.hide = c.hide();
+		p.flinch = c.flinch();
+		p.moods = c.moods();
+		if (!c.brain()) p.brain = null;
+		if (c.plan() == Creatures.Plan.PERSON) return p;
+		for (BodyPart b : BodyPart.ALL) {
+			int i = b.ordinal();
+			if (b.side()) p.effects[i] = STAGGER | SLOW;
+			// What are arms on a person are its front legs.
+			if (b.arm() && c.plan() != Creatures.Plan.GIANT) {
+				BodyPart leg = BodyPart.ALL[i - BodyPart.UPPER_ARM_LEFT.ordinal() + BodyPart.UPPER_LEG_LEFT.ordinal()];
+				p.hearts[i] = p.hearts[leg.ordinal()];
+				p.effects[i] = p.effects[leg.ordinal()];
+			}
+			if (b == BodyPart.TAIL && c.plan() == Creatures.Plan.FISH) p.effects[i] = SLOW | LIMP;
+			if (b.wing() && c.plan() == Creatures.Plan.FISH) p.effects[i] = LIMP;
+			if (b.wing() && c.plan() == Creatures.Plan.BIRD) p.effects[i] = STAGGER;
 		}
 		return p;
 	}

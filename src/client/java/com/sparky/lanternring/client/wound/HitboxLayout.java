@@ -49,6 +49,11 @@ public final class HitboxLayout {
 	}
 
 	public static Map<String, Box> bodies(int w, int h) {
+		return bodies(w, h, false);
+	}
+
+	/** {@code whole}: the right side sets the whole creature (its hide, what it does about a shot), not the picked part. */
+	public static Map<String, Box> bodies(int w, int h, boolean whole) {
 		Map<String, Box> m = frame(w, h, false);
 		Box a = m.remove("area");
 		int lw = Math.clamp(a.w * 25 / 100, 80, 150), rw = Math.clamp(a.w * 33 / 100, 118, 200);
@@ -64,27 +69,47 @@ public final class HitboxLayout {
 		m.put("next", new Box(a.x + lw - arrow, y, arrow, row));
 		y += row + GAP + 4;
 		m.put("zoom", new Box(a.x, y, lw, row));
-		// Right: the picked part, then the whole body's two switches.
-		int rx = a.right() - rw;
-		row = Math.clamp((a.h - 20 - 22 - 9 * GAP - 4) / 8, 9, 20);
+		// Right: the picked part, or the whole creature.
+		int rx = a.right() - rw, half = (rw - GAP) / 2;
+		int turn = Math.clamp(a.h / 12, 10, 18);
 		y = a.y;
+		m.put("side.part", new Box(rx, y, half, turn));
+		m.put("side.whole", new Box(rx + rw - half, y, half, turn));
+		y += turn + GAP + 2;
+		if (whole) {
+			row = Math.clamp((a.bottom() - y - 6 - 11 * GAP) / 12, 8, 20);
+			for (String s : new String[] {"hide", "flinch"}) {
+				m.put(s, new Box(rx, y, rw, row));
+				y += row + GAP;
+			}
+			y += 3;
+			for (int i = 0; i < 6; i++, y += row + GAP) m.put("mood." + i, new Box(rx, y, rw, row));
+			y += 3;
+			for (String s : new String[] {"bleeds", "apart", "blood"}) {
+				m.put(s, new Box(rx, y, rw, row));
+				y += row + GAP;
+			}
+			middle(m, a, lw, rw);
+			return m;
+		}
+		row = Math.clamp((a.bottom() - y - 20 - 22 - 9 * GAP) / 7, 8, 20);
 		m.put("part", new Box(rx, y, rw, 20));
 		y += 20 + GAP;
 		m.put("brain", new Box(rx, y, rw, 22));
 		y += 22 + GAP;
 		m.put("hearts", new Box(rx, y, rw, row));
 		y += row + GAP;
-		for (int i = 0; i < 4; i++, y += row + GAP) m.put("add." + i, new Box(rx, y, rw, row));
+		for (int i = 0; i < 5; i++, y += row + GAP) m.put("add." + i, new Box(rx, y, rw, row));
 		m.put("mirror", new Box(rx, y, rw, row));
-		y += row + GAP + 4;
-		m.put("bleeds", new Box(rx, y, rw, row));
-		y += row + GAP;
-		m.put("apart", new Box(rx, y, rw, row));
+		middle(m, a, lw, rw);
+		return m;
+	}
+
+	private static void middle(Map<String, Box> m, Box a, int lw, int rw) {
 		// The middle: the body, and under it what the colours mean.
 		int bx = a.x + lw + PAD, bw = a.w - lw - rw - 2 * PAD;
 		m.put("body", new Box(bx, a.y, bw, a.h - 12));
 		m.put("colours", new Box(bx, a.bottom() - 10, bw, 10));
-		return m;
 	}
 
 	/** How many gun rows fit at once; the wheel brings the rest. */

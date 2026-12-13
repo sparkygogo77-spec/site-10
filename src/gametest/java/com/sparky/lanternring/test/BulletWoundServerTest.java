@@ -146,10 +146,12 @@ public class BulletWoundServerTest {
 		ready(h, o, () -> {
 			HitProfile set = HitProfile.fresh(HitProfile.Kind.ZOMBIE);
 			set.brain = null;
+			// What people do not have (wings, a tail) is WoundsAllServerTest's.
+			List<BodyPart> people = java.util.Arrays.stream(BodyPart.ALL).filter(x -> x.ordinal() <= BodyPart.FOOT_RIGHT.ordinal()).toList();
 			for (BodyPart part : BodyPart.ALL) set.hearts[part.ordinal()] = 0.5f + part.ordinal() * 0.25f;
 			HitSettings.SERVER.put("minecraft:drowned", set);
 			List<String> wrong = new ArrayList<>();
-			for (BodyPart part : BodyPart.ALL) {
+			for (BodyPart part : people) {
 				Mob e = stand(h, EntityTypes.DROWNED, o);
 				e.setHealth(e.getMaxHealth());
 				Vec3 way = switch (part) {

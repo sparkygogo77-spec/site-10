@@ -21,7 +21,9 @@ import net.minecraft.world.entity.Entity;
 public final class Wounds {
 	/** Holes kept on one body; the oldest goes first. */
 	public static final int MAX_HOLES = 14;
-	public static final int DRY = 0, BLOOD = 1, HARD = 2;
+	public static final int DRY = 0, BLOOD = 1, HARD = 2,
+			/** Too weak to go in: a dent in the hide. */
+			GRAZE = 3;
 
 	/**
 	 * One hole. On a body whose skeleton both sides know ({@code node} 0 and up) the place is in that node's own space. Else
@@ -47,6 +49,10 @@ public final class Wounds {
 	public int armL, armR;
 	/** A leg: 0 sound, 1 limps, 2 its knee is gone. */
 	public int legL, legR;
+	/** 🩹 WOUNDSALL. A front leg, as {@link #legL}; a wing or fin: 1 torn, 2 useless; a tail or trunk that hangs. */
+	public int foreL, foreR, wingL, wingR, tail, trunk;
+	/** It walks on four legs. A player never drags himself. */
+	public boolean four, stands;
 	/** The head lolls: 0 or 1. */
 	public int neck;
 	/** How badly it bleeds (0 to 1) and until which game tick it drips. */
@@ -65,7 +71,7 @@ public final class Wounds {
 	}
 
 	public boolean none() {
-		return head == 0 && off == 0 && dentL == 0 && dentR == 0 && armL == 0 && armR == 0 && legL == 0 && legR == 0 && neck == 0 && bleed == 0 && holes.isEmpty();
+		return head == 0 && off == 0 && dentL == 0 && dentR == 0 && armL == 0 && armR == 0 && legL == 0 && legR == 0 && neck == 0 && foreL + foreR + wingL + wingR + tail + trunk == 0 && bleed == 0 && holes.isEmpty();
 	}
 
 	public Wounds copy() {
@@ -79,6 +85,7 @@ public final class Wounds {
 		w.legL = legL;
 		w.legR = legR;
 		w.neck = neck;
+		w.more(more());
 		w.bleed = bleed;
 		w.dripsUntil = dripsUntil;
 		w.holes = new ArrayList<>(holes);
@@ -100,23 +107,61 @@ public final class Wounds {
 
 	/** A knee gone, or both sides shot: it goes down and drags itself. */
 	public boolean drags() {
+		if (stands) return false;
+		if (four) return lame() >= 2;
 		return legL == 2 || legR == 2 || dentL > 0 && dentR > 0 && legL > 0 && legR > 0;
+	}
+
+	/** Of four legs, how many no longer carry it. */
+	public int lame() {
+		return (foreL == 2 ? 1 : 0) + (foreR == 2 ? 1 : 0) + (legL == 2 ? 1 : 0) + (legR == 2 ? 1 : 0);
+	}
+
+	/** Too torn to fly. */
+	public boolean grounded() {
+		return wingL == 2 || wingR == 2 || wingL + wingR >= 2;
 	}
 
 	/** It moves changed at all. */
 	public boolean moves() {
-		return dentL + dentR + armL + armR + legL + legR + neck > 0;
+		return dentL + dentR + armL + armR + legL + legR + neck + foreL + foreR + wingL + wingR + tail + trunk > 0;
+	}
+
+	private int more() {
+		return foreL | foreR << 2 | wingL << 4 | wingR << 6 | tail << 8 | trunk << 10 | (four ? 1 << 12 : 0) | (stands ? 1 << 13 : 0);
+	}
+
+	private void more(int s) {
+		foreL = s & 3;
+		foreR = s >> 2 & 3;
+		wingL = s >> 4 & 3;
+		wingR = s >> 6 & 3;
+		tail = s >> 8 & 3;
+		trunk = s >> 10 & 3;
+		four = (s >> 12 & 1) != 0;
+		stands = (s >> 13 & 1) != 0;
 	}
 
 	/** How fast it still goes (1 is whole). */
 	public double speed() {
+		if (four) {
+			if (drags()) return 0.16;
+			double s = 1;
+			for (int l : new int[] {foreL, foreR, legL, legR}) s *= l == 0 ? 1 : l == 1 ? 0.8 : 0.6;
+			return s * swim();
+		}
 		if (drags()) return dentL > 0 && dentR > 0 ? 0.24 : 0.32;
 		double s = 1;
 		if (legL > 0) s *= 0.68;
 		if (legR > 0) s *= 0.68;
 		if (dentL > 0) s *= 0.92;
 		if (dentR > 0) s *= 0.92;
-		return s;
+		return s * swim();
+	}
+
+	/** Torn wings and fins and a shot tail slow what flies and swims. */
+	private double swim() {
+		return (1 - 0.18 * wingL) * (1 - 0.18 * wingR) * (tail > 0 ? 0.8 : 1);
 	}
 
 	/** Arms it can still reach with. */
@@ -130,6 +175,7 @@ public final class Wounds {
 		b.writeLong(head);
 		b.writeInt(off);
 		b.writeShort(dentL | dentR << 2 | armL << 4 | armR << 5 | legL << 6 | legR << 8 | neck << 10);
+		b.writeShort(more());
 		b.writeFloat(bleed);
 		b.writeLong(dripsUntil);
 		b.writeByte(holes.size());
@@ -153,6 +199,7 @@ public final class Wounds {
 		w.legL = s >> 6 & 3;
 		w.legR = s >> 8 & 3;
 		w.neck = s >> 10 & 1;
+		w.more(b.readShort());
 		w.bleed = b.readFloat();
 		w.dripsUntil = b.readLong();
 		int n = b.readUnsignedByte();

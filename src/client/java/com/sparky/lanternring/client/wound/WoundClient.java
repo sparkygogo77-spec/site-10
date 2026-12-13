@@ -19,6 +19,7 @@ public final class WoundClient {
 
 	public static void register() {
 		GunItemRenderer.register();
+		OwnWounds.register();
 		ClientPlayNetworking.registerGlobalReceiver(WoundNet.Shot.TYPE, (p, ctx) -> ShotFx.shot(p));
 		ClientPlayNetworking.registerGlobalReceiver(WoundNet.Stop.TYPE, (p, ctx) -> ShotFx.stop(p));
 		ClientPlayNetworking.registerGlobalReceiver(WoundNet.Hole.TYPE, (p, ctx) -> {
@@ -28,9 +29,13 @@ public final class WoundClient {
 			ClientLevel in = ctx.client().level;
 			if (in == null) return;
 			Drops.hit(p, in);
-			if (!(in.getEntity(p.entity()) instanceof LivingEntity e)) return;
+			if (!(in.getEntity(p.entity()) instanceof LivingEntity e)) {
+				if (in.getEntity(p.entity()) != null) Gibs.crumbs(p, in.getEntity(p.entity()), 0, false);
+				return;
+			}
 			Flinch.add(e, BodyPart.ALL[Math.floorMod(p.part(), BodyPart.ALL.length)], p.dir(), p.power());
 			Gibs.hit(p, e);
+			if (e == ctx.client().player) OwnWounds.hit(p, ctx.client().player);
 		});
 		ClientTickEvents.START_CLIENT_TICK.register(GunInput::startTick);
 		ClientTickEvents.END_CLIENT_TICK.register(WoundClient::tick);
@@ -42,6 +47,7 @@ public final class WoundClient {
 
 	/** Clears away what lies and flies (a new world; a test between two pictures). */
 	public static void sweep() {
+		BodyHoles.clear();
 		Gibs.clear();
 		Holes.clear();
 		Drops.clear();
@@ -55,6 +61,7 @@ public final class WoundClient {
 			sweep();
 			Flinch.clear();
 			GunKick.clear();
+			OwnWounds.clear();
 			WoundedModel.clear();
 			WoundDraw.clear();
 		}

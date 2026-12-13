@@ -53,10 +53,18 @@ public final class HitSettings {
 	private final Map<String, Rate> rates = new TreeMap<>();
 	/** Glass breaks and holes are left in blocks. */
 	public boolean blockHoles = true;
+	/** 🩹 WOUNDSALL: J's one switch for all blood, whoever it is from. */
+	public boolean blood = true;
+	private static final Map<String, HitProfile.Kind> KIND = new java.util.concurrent.ConcurrentHashMap<>();
+	private static final Map<String, HitProfile> FRESH = new java.util.concurrent.ConcurrentHashMap<>();
 
 	/* ---------------- who is what ---------------- */
 
 	public static HitProfile.Kind kind(LivingEntity e) {
+		return KIND.computeIfAbsent(key(e.getType()), k -> sort(e));
+	}
+
+	private static HitProfile.Kind sort(LivingEntity e) {
 		if (e instanceof Rotwalker || e instanceof Zombie) return HitProfile.Kind.ZOMBIE;
 		if (e instanceof Player) return HitProfile.Kind.PLAYER;
 		if (e instanceof AbstractVillager || e instanceof CorpsVillager) return HitProfile.Kind.VILLAGER;
@@ -81,7 +89,18 @@ public final class HitSettings {
 	/** The numbers for this body: its own when J set them, else its kind's. */
 	public HitProfile of(LivingEntity e) {
 		HitProfile own = profiles.get(key(e.getType()));
-		return own != null ? own : of(kind(e));
+		return own != null ? own : start(key(e.getType()), kind(e));
+	}
+
+	/** What a creature has until J changes it for itself alone: its own start numbers under what he changed for its kind. */
+	public HitProfile start(String key, HitProfile.Kind kind) {
+		HitProfile fresh = fresh(key, kind), all = profiles.get(key(kind));
+		return all == null ? fresh : fresh.under(all, HitProfile.fresh(kind));
+	}
+
+	/** The numbers one creature starts with (a shared copy: do not change it). */
+	public static HitProfile fresh(String key, HitProfile.Kind kind) {
+		return FRESH.computeIfAbsent(key, k -> HitProfile.fresh(kind, Creatures.of(k)));
 	}
 
 	public HitProfile of(HitProfile.Kind kind) {
@@ -97,7 +116,7 @@ public final class HitSettings {
 	/** Sets a profile; null puts it back to the start numbers (a single creature: back to its kind's). */
 	public void put(String key, HitProfile p) {
 		HitProfile.Kind k = kindOfKey(key);
-		if (p == null || k != null && p.same(HitProfile.fresh(k))) profiles.remove(key);
+		if (p == null || (k != null ? p.same(HitProfile.fresh(k)) : KIND.containsKey(key) && p.same(start(key, KIND.get(key))))) profiles.remove(key);
 		else profiles.put(key, p.copy());
 	}
 
@@ -138,13 +157,20 @@ public final class HitSettings {
 	public static String one(String key, HitProfile p) {
 		HitSettings s = new HitSettings();
 		s.profiles.put(key, p);
-		return TIGHT.toJson(s.json());
+		return TIGHT.toJson(only(s.json(), "bodies"));
 	}
 
 	public static String one(String gun, Rate r) {
 		HitSettings s = new HitSettings();
 		s.rates.put(gun, r);
-		return TIGHT.toJson(s.json());
+		return TIGHT.toJson(only(s.json(), "guns"));
+	}
+
+	/** One change must not carry the switches along with it. */
+	private static JsonObject only(JsonObject all, String what) {
+		JsonObject o = new JsonObject();
+		o.add(what, all.get(what));
+		return o;
 	}
 
 	public String write() {
@@ -158,6 +184,11 @@ public final class HitSettings {
 			o.addProperty("brain", p.brain == null ? "none" : p.brain.key());
 			o.addProperty("bleeds", p.bleeds);
 			o.addProperty("comes_apart", p.comesApart);
+			o.addProperty("hide", p.hide);
+			o.addProperty("flinch", p.flinch);
+			com.google.gson.JsonArray moods = new com.google.gson.JsonArray();
+			for (int i = 0; i < HitProfile.MOODS.length; i++) if (p.mood(HitProfile.MOODS[i])) moods.add(HitProfile.MOOD_KEYS[i]);
+			o.add("moods", moods);
 			for (BodyPart b : BodyPart.ALL) {
 				JsonObject v = new JsonObject();
 				v.addProperty("hearts", p.hearts(b));
@@ -178,6 +209,7 @@ public final class HitSettings {
 		root.add("bodies", ps);
 		root.add("guns", rs);
 		root.addProperty("block_holes", blockHoles);
+		root.addProperty("blood", blood);
 		return root;
 	}
 
@@ -186,6 +218,7 @@ public final class HitSettings {
 		profiles.clear();
 		rates.clear();
 		blockHoles = true;
+		blood = true;
 		merge(text);
 	}
 
@@ -200,6 +233,7 @@ public final class HitSettings {
 		}
 		if (root == null) return;
 		if (root.has("block_holes")) blockHoles = root.get("block_holes").getAsBoolean();
+		if (root.has("blood")) blood = root.get("blood").getAsBoolean();
 		if (root.has("bodies")) for (var e : root.getAsJsonObject("bodies").entrySet()) {
 			try {
 				put(e.getKey(), profile(e.getKey(), e.getValue().getAsJsonObject()));
@@ -217,14 +251,24 @@ public final class HitSettings {
 		}
 	}
 
+	private static float clean(float v, float most) {
+		return Float.isFinite(v) ? Math.max(0, Math.min(most, v)) : 0;
+	}
+
 	private static HitProfile profile(String key, JsonObject o) {
 		HitProfile.Kind k = kindOfKey(key);
 		if (k == null && !BuiltInRegistries.ENTITY_TYPE.containsKey(Identifier.parse(key))) throw new IllegalArgumentException("no such creature");
-		HitProfile p = HitProfile.fresh(k == null ? HitProfile.Kind.OTHER : k);
+		HitProfile p = k == null ? fresh(key, KIND.getOrDefault(key, HitProfile.Kind.OTHER)).copy() : HitProfile.fresh(k);
 		p.brain = BodyPart.byKey(o.get("brain").getAsString());
 		if (p.brain != null && !p.brain.head()) p.brain = null;
 		p.bleeds = o.get("bleeds").getAsBoolean();
 		p.comesApart = o.get("comes_apart").getAsBoolean();
+		if (o.has("hide")) p.hide = clean(o.get("hide").getAsFloat(), HitProfile.MAX_HIDE);
+		if (o.has("flinch")) p.flinch = clean(o.get("flinch").getAsFloat(), 2);
+		if (o.has("moods")) {
+			p.moods = 0;
+			for (var a : o.getAsJsonArray("moods")) for (int i = 0; i < HitProfile.MOODS.length; i++) if (HitProfile.MOOD_KEYS[i].equals(a.getAsString())) p.moods |= HitProfile.MOODS[i];
+		}
 		JsonObject parts = o.getAsJsonObject("parts");
 		for (BodyPart b : BodyPart.ALL) {
 			if (!parts.has(b.key())) continue;

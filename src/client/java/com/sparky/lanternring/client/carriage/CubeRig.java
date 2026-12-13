@@ -216,6 +216,41 @@ public final class CubeRig {
 		}
 	}
 
+	private final Map<Integer, com.sparky.lanternring.client.wound.Cut.Skin> skins = new HashMap<>();
+
+	/** 🩹 WOUNDSALL: every bone that wears boxes, in this pose, for bullets and their holes. */
+	public List<com.sparky.lanternring.client.wound.Carved.Placed> placed(float[][] pose) {
+		List<com.sparky.lanternring.client.wound.Carved.Placed> out = new ArrayList<>();
+		org.joml.Matrix4f[] at = new org.joml.Matrix4f[bones.size()];
+		float u = scale / 16;
+		for (int i = 0; i < bones.size(); i++) {
+			Bone b = bones.get(i), up = b.parent < 0 ? null : bones.get(b.parent);
+			float[] p = pose[i];
+			at[i] = (up == null ? new org.joml.Matrix4f() : new org.joml.Matrix4f(at[b.parent]))
+					.translate((b.x - (up == null ? 0 : up.x) + p[3]) * u, (b.y - (up == null ? 0 : up.y) + p[4]) * u, (b.z - (up == null ? 0 : up.z) + p[5]) * u).rotate(turn(p));
+			int bone = i;
+			var skin = skins.computeIfAbsent(i, k -> {
+				List<float[]> polys = new ArrayList<>();
+				for (Part part : parts) if (part.bone == bone && part.group.isEmpty()) for (int q = 0; q < part.quads.length; q += QUAD) {
+					float[] f = new float[32];
+					for (int c = 0; c < 4; c++) {
+						int from = q + 4 + (3 - c) * 5;
+						f[c * 8] = (part.quads[from] - b.x) * u;
+						f[c * 8 + 1] = (part.quads[from + 1] - b.y) * u;
+						f[c * 8 + 2] = (part.quads[from + 2] - b.z) * u;
+						f[c * 8 + 3] = part.quads[from + 3];
+						f[c * 8 + 4] = part.quads[from + 4];
+						System.arraycopy(part.quads, q, f, c * 8 + 5, 3);
+					}
+					polys.add(f);
+				}
+				return com.sparky.lanternring.client.wound.Cut.skin(polys);
+			});
+			if (!skin.polys().isEmpty()) out.add(new com.sparky.lanternring.client.wound.Carved.Placed(skin, b.name, skin, at[i]));
+		}
+		return out;
+	}
+
 	/** The overlay of a hurt (red) or whole entity. */
 	public static int overlay(boolean hurt) {
 		return OverlayTexture.pack(OverlayTexture.u(0f), OverlayTexture.v(hurt));

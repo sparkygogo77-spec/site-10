@@ -186,6 +186,7 @@ public final class ModRegistry {
 
 	static void init() {
 		com.sparky.lanternring.item.ConstructTools.register();
+		com.sparky.lanternring.item.BandageItem.register();
 	}
 
 	private ModRegistry() {

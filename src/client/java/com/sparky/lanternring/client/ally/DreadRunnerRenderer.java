@@ -43,7 +43,7 @@ import org.joml.Vector3f;
  * Blockbench -X, Y about Z and Z about Y. Blockbench space, scaled down from pixels, is the
  * runner's own space here, facing +Z.
  */
-public class DreadRunnerRenderer extends EntityRenderer<DreadRunner, DreadRunnerRenderer.State> {
+public class DreadRunnerRenderer extends EntityRenderer<DreadRunner, DreadRunnerRenderer.State> implements com.sparky.lanternring.client.wound.Carved {
 	private static final float FADE_IN = 6f;
 	/** Ticks a stride takes when the rig doesn't say. */
 	private static final float STRIDE_TICKS = 10f;
@@ -57,6 +57,7 @@ public class DreadRunnerRenderer extends EntityRenderer<DreadRunner, DreadRunner
 		float frame;
 		/** The kill clip playing (RunnerKills order), or -1 for the sprint. */
 		int clip = -1;
+		com.sparky.lanternring.client.wound.BodyHoles.Hurt hurt;
 		/** Where in the kill clip it is, in frames. */
 		float clipFrame;
 	}
@@ -226,9 +227,50 @@ public class DreadRunnerRenderer extends EntityRenderer<DreadRunner, DreadRunner
 				if (parts.get(i).parent < 0) draw(i, null, a, b, t, drop, poseStack, collector, tint, light);
 			}
 			poseStack.popPose();
+			if (state.hurt != null) {
+				poseStack.pushPose();
+				poseStack.rotateDegrees(Axis.YP, 180 - state.yaw);
+				com.sparky.lanternring.client.wound.BodyHoles.submit(poseStack, collector, placed(state), state.hurt, light);
+				poseStack.popPose();
+			}
 		}
 		super.submit(state, poseStack, collector, camera);
 	}
+
+	/** 🩹 WOUNDSALL: its parts in this moment of the stride (or of a kill). */
+	@Override
+	public List<Placed> placed(EntityRenderState st) {
+		State state = (State) st;
+		List<Placed> out = new ArrayList<>();
+		if (parts.isEmpty() || frames.isEmpty()) return out;
+		boolean kill = state.clip >= 0 && state.clip < clipFrames.size();
+		List<float[][]> fs = kill ? clipFrames.get(state.clip) : frames;
+		List<Float> ds = kill ? clipDrops.get(state.clip) : drops;
+		float at = kill ? state.clipFrame : state.frame, t = at - Mth.floor(at);
+		int n = fs.size(), f0 = Mth.floor(at) % n, f1 = kill ? Math.min(f0 + 1, n - 1) : (f0 + 1) % n;
+		int fp = kill ? Math.max(f0 - 1, 0) : (f0 + n - 1) % n, fn = kill ? Math.min(f1 + 1, n - 1) : (f1 + 1) % n;
+		float[][] a = smooth(fs.get(fp), fs.get(f0), fs.get(f1), fs.get(fn), t);
+		float drop = catmull(ds.get(fp), ds.get(f0), ds.get(f1), ds.get(fn), t);
+		if (kill) drop += Mth.lerp(t, clipLifts.get(state.clip)[f0], clipLifts.get(state.clip)[f1]);
+		Matrix4f[] world = new Matrix4f[parts.size()];
+		// The rig faces +z; a body faces -z.
+		Matrix4f root = new Matrix4f().rotateY((float) Math.PI).scale(DreadRunner.SCALE);
+		for (int i = 0; i < parts.size(); i++) {
+			Part p = parts.get(i);
+			float[] up = p.parent < 0 ? new float[] {0, -drop, 0} : parts.get(p.parent).pivot;
+			world[i] = new Matrix4f(p.parent < 0 ? root : world[p.parent]).translate((p.pivot[0] - up[0]) / 16f, (p.pivot[1] - up[1]) / 16f, (p.pivot[2] - up[2]) / 16f)
+					.rotateY(a[i][2] * Mth.DEG_TO_RAD).rotateZ(a[i][1] * Mth.DEG_TO_RAD).rotateX(-a[i][0] * Mth.DEG_TO_RAD);
+			var skin = skins.computeIfAbsent(p.name, k -> {
+				List<float[]> polys = new ArrayList<>();
+				com.sparky.lanternring.client.wound.Cut.all(p.model, new Matrix4f().scale(-1, -1, 1), polys);
+				return com.sparky.lanternring.client.wound.Cut.skin(polys);
+			});
+			if (!skin.polys().isEmpty()) out.add(new Placed(skin, p.name, skin, world[i]));
+		}
+		return out;
+	}
+
+	private final java.util.Map<String, com.sparky.lanternring.client.wound.Cut.Skin> skins = new java.util.HashMap<>();
 
 	private static float catmull(float p0, float p1, float p2, float p3, float t) {
 		float t2 = t * t, t3 = t2 * t;
@@ -279,6 +321,7 @@ public class DreadRunnerRenderer extends EntityRenderer<DreadRunner, DreadRunner
 	public void extractRenderState(DreadRunner entity, State state, float partialTicks) {
 		super.extractRenderState(entity, state, partialTicks);
 		state.yaw = entity.getYRot(partialTicks);
+		state.hurt = com.sparky.lanternring.client.wound.BodyHoles.of(entity, partialTicks);
 		float in = Mth.clamp((entity.tickCount + partialTicks) / FADE_IN, 0.05f, 1f);
 		int stopped = entity.stopped();
 		float out = stopped < 0 ? 1f : Mth.clamp(1f - (stopped + partialTicks) / DreadRunner.FADE, 0f, 1f);

@@ -50,6 +50,7 @@ public class DragonConstructRenderer extends EntityRenderer<DragonConstruct, Dra
 
 	@Override
 	public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
+		com.sparky.lanternring.client.wound.WoundedModel.feet(state, poseStack);
 		Identifier texture = ConstructSkins.get("dragon", model.root(), VANILLA, state.corps == Corps.GREEN ? 2 : 4, state.corps);
 		poseStack.pushPose();
 		poseStack.scale(DRAGON_SCALE, DRAGON_SCALE, DRAGON_SCALE);
@@ -66,6 +67,7 @@ public class DragonConstructRenderer extends EntityRenderer<DragonConstruct, Dra
 		// Its eyes glow, as the real dragon's do.
 		collector.submitModel(model, state, poseStack, eyesType(ConstructSkins.glow("dragon_eyes", EYES, state.corps)), ConstructLook.FULL_BRIGHT,
 				OverlayTexture.NO_OVERLAY, state.outlineColor);
+		com.sparky.lanternring.client.wound.WoundedModel.over(poseStack, collector, ConstructLook.FULL_BRIGHT, state, model);
 		poseStack.popPose();
 		super.submit(state, poseStack, collector, camera);
 	}
@@ -83,6 +85,7 @@ public class DragonConstructRenderer extends EntityRenderer<DragonConstruct, Dra
 	@Override
 	public void extractRenderState(DragonConstruct entity, State state, float partialTicks) {
 		super.extractRenderState(entity, state, partialTicks);
+		com.sparky.lanternring.client.wound.WoundedModel.extract(entity, state, partialTicks);
 		state.corps = entity.corps();
 		state.flapTime = Mth.lerp(partialTicks, entity.oFlapTime, entity.flapTime);
 		state.deathTime = 0f;

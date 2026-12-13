@@ -1,6 +1,7 @@
 package com.sparky.lanternring.client.wound;
 
 import com.sparky.lanternring.client.IrisIds;
+import com.sparky.lanternring.wound.Creatures;
 import com.sparky.lanternring.wound.WoundNet;
 import com.sparky.lanternring.wound.Wounds;
 import java.util.ArrayList;
@@ -39,11 +40,12 @@ public final class Drops {
 	private static final class Drop {
 		Vec3 at, was, vel;
 		float size;
-		int light;
+		int light, ink;
 	}
 
 	private static final class Splat {
 		Vec3 at;
+		int ink;
 		Direction face;
 		float size, grown;
 		int age, light, turn;
@@ -61,6 +63,13 @@ public final class Drops {
 		return FALLING.size() + SPLATS.size();
 	}
 
+	private static final int RED_INK = 0xFFFFFFFF;
+
+	/** The colour its blood is drawn in: red is in the picture, any other is inked over the grey one. */
+	private static int ink(Creatures.Creature made) {
+		return WoundTex.red(made) ? RED_INK : WoundTex.bright(made.blood());
+	}
+
 	static void clear() {
 		FALLING.clear();
 		SPLATS.clear();
@@ -70,8 +79,16 @@ public final class Drops {
 		return lo + R.nextFloat() * (hi - lo);
 	}
 
-	private static void drop(ClientLevel level, Vec3 at, Vec3 vel, float size) {
+	private static void drop(ClientLevel level, Vec3 at, Vec3 vel, float size, int ink) {
+		if (!HitClient.settings.blood) return;
+		if (level.getFluidState(net.minecraft.core.BlockPos.containing(at)).is(net.minecraft.tags.FluidTags.WATER)) {
+			// In water it hangs as a cloud.
+			int c = ink == RED_INK ? 0x8A1512 : ink;
+			level.addParticle(new net.minecraft.core.particles.DustParticleOptions(c & 0xFFFFFF, 1.6f), at.x, at.y, at.z, vel.x * 0.2, 0.01, vel.z * 0.2);
+			return;
+		}
 		Drop d = new Drop();
+		d.ink = ink;
 		d.at = d.was = at;
 		d.vel = vel;
 		d.size = size;
@@ -86,16 +103,31 @@ public final class Drops {
 	static void hit(WoundNet.BodyHit h, ClientLevel level) {
 		Vec3 at = h.at(), dir = h.dir();
 		if ((h.flags() & WoundNet.BLEEDS) != 0) {
-			int n = Math.round(7 + 5 * h.power());
+			Entity of = level.getEntity(h.entity());
+			int ink = of == null ? RED_INK : ink(Creatures.of(of)), n = Math.round(7 + 5 * h.power());
 			for (int i = 0; i < n; i++) {
 				// Most go on with the round, some come back at the gun.
 				float k = i % 4 == 0 ? -r(0.04f, 0.12f) : r(0.06f, 0.3f);
-				drop(level, at.add(dir.scale(i % 4 == 0 ? -0.03 : 0.25)), dir.scale(k).add(r(-0.07f, 0.07f), r(-0.02f, 0.12f), r(-0.07f, 0.07f)), r(0.022f, 0.05f));
+				drop(level, at.add(dir.scale(i % 4 == 0 ? -0.03 : 0.25)), dir.scale(k).add(r(-0.07f, 0.07f), r(-0.02f, 0.12f), r(-0.07f, 0.07f)), r(0.022f, 0.05f), ink);
 			}
 			return;
 		}
-		// Dust: dry rot for the dead, what its hide gives for anything else.
-		var dust = new BlockParticleOption(ParticleTypes.BLOCK, (h.headNow() != h.headWas() ? Blocks.PACKED_MUD : Blocks.SOUL_SOIL).defaultBlockState());
+		// Dust: dry rot for the dead, what it is made of for anything else.
+		Entity of = level.getEntity(h.entity());
+		Creatures.Stuff stuff = of == null ? Creatures.Stuff.DRY : Creatures.of(of).stuff();
+		var dust = new BlockParticleOption(ParticleTypes.BLOCK, (switch (stuff) {
+			case BONE -> Blocks.BONE_BLOCK;
+			case STONE -> Blocks.PRISMARINE;
+			case METAL -> Blocks.IRON_BLOCK;
+			case WOOD -> Blocks.OAK_PLANKS;
+			case LIGHT -> Blocks.SEA_LANTERN;
+			case SLIME -> of instanceof net.minecraft.world.entity.animal.golem.SnowGolem ? Blocks.SNOW_BLOCK : of.getType() == net.minecraft.world.entity.EntityTypes.MAGMA_CUBE ? Blocks.MAGMA_BLOCK : Blocks.SLIME_BLOCK;
+			case CHITIN -> Blocks.COAL_BLOCK;
+			case FLESH -> Blocks.COARSE_DIRT;
+			default -> h.headNow() != h.headWas() ? Blocks.PACKED_MUD : Blocks.SOUL_SOIL;
+		}).defaultBlockState());
+		if (stuff == Creatures.Stuff.METAL) for (int i = 0; i < 7; i++) level.addParticle(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, -dir.x * r(0.2f, 1.4f) + r(-0.5f, 0.5f), r(0, 0.8f), -dir.z * r(0.2f, 1.4f) + r(-0.5f, 0.5f));
+		if (stuff == Creatures.Stuff.LIGHT) for (int i = 0; i < 6; i++) level.addParticle(ParticleTypes.END_ROD, at.x, at.y, at.z, r(-0.12f, 0.12f), r(-0.02f, 0.14f), r(-0.12f, 0.12f));
 		for (int i = 0; i < 8; i++) level.addParticle(dust, at.x, at.y, at.z, dir.x * r(-0.4f, 1.6f) + r(-0.5f, 0.5f), r(0, 0.9f), dir.z * r(-0.4f, 1.6f) + r(-0.5f, 0.5f));
 		for (int i = 0; i < 3; i++) ShotFx.puff(Minecraft.getInstance(), at, new Vec3(dir.x * r(0, 0.08f), r(0, 0.03f), dir.z * r(0, 0.08f)), 0.35f);
 	}
@@ -115,7 +147,7 @@ public final class Drops {
 				continue;
 			}
 			it.remove();
-			if (level.getFluidState(b.getBlockPos()).isEmpty()) splat(level, b, d.size);
+			if (level.getFluidState(b.getBlockPos()).isEmpty()) splat(level, b, d.size, d.ink);
 		}
 		for (Iterator<Splat> it = SPLATS.iterator(); it.hasNext(); ) {
 			Splat s = it.next();
@@ -132,17 +164,18 @@ public final class Drops {
 		if ((level.getGameTime() + e.getId()) % every != 0 || mc.player == null || mc.player.distanceToSqr(e) > 48 * 48) return;
 		Wounds.Hole h = w.holes.get(w.holes.size() - 1 - (R.nextInt(3) == 0 && w.holes.size() > 1 ? 1 : 0));
 		Vector3f p = new Matrix4f().rotateY((180 - e.yBodyRot) * Mth.DEG_TO_RAD).transformPosition(new Vector3f(h.x(), h.y(), h.z()));
-		drop(level, e.position().add(p.x, p.y, p.z), e.getDeltaMovement().scale(0.4).add(r(-0.02f, 0.02f), 0, r(-0.02f, 0.02f)), r(0.026f, 0.034f) + 0.016f * w.bleed);
+		drop(level, e.position().add(p.x, p.y, p.z), e.getDeltaMovement().scale(0.4).add(r(-0.02f, 0.02f), 0, r(-0.02f, 0.02f)), r(0.026f, 0.034f) + 0.016f * w.bleed, ink(Creatures.of(e)));
 	}
 
-	private static void splat(ClientLevel level, BlockHitResult b, float size) {
-		for (Splat s : SPLATS) if (s.face == b.getDirection() && s.at.distanceToSqr(b.getLocation()) < 0.16 * 0.16) {
+	private static void splat(ClientLevel level, BlockHitResult b, float size, int ink) {
+		for (Splat s : SPLATS) if (s.ink == ink && s.face == b.getDirection() && s.at.distanceToSqr(b.getLocation()) < 0.16 * 0.16) {
 			// It runs together with one that is there.
 			s.size = Math.min(0.26f, s.size + 0.018f);
 			s.age = Math.min(s.age, STAYS / 3);
 			return;
 		}
 		Splat s = new Splat();
+		s.ink = ink;
 		s.at = b.getLocation();
 		s.face = b.getDirection();
 		s.size = size * r(1.5f, 2.6f);
@@ -163,17 +196,17 @@ public final class Drops {
 				float size = s.grown * Mth.clamp((STAYS - s.age - part) / 60f, 0, 1);
 				Vec3 at = s.at.subtract(cam);
 				// Each a hair over the last, so two on one spot do not flicker.
-				Cut.decal(new Cut.Spot(at.toVector3f(), s.face.getUnitVec3().toVector3f(), 0), size, WoundTex.SPLAT, s.turn, (i++ % 8) * 0.0006f).draw(null, pose, vc, s.light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+				Cut.decal(new Cut.Spot(at.toVector3f(), s.face.getUnitVec3().toVector3f(), 0), size, s.ink == RED_INK ? WoundTex.SPLAT : WoundTex.PALE_SPLAT, s.turn, (i++ % 8) * 0.0006f).draw(null, pose, vc, s.light, OverlayTexture.NO_OVERLAY, s.ink);
 			}
 			for (Drop d : FALLING) {
 				Vec3 at = d.was.lerp(d.at, part).subtract(cam);
 				float long_ = 1 + Math.min(1.6f, (float) d.vel.length() * 4);
 				Vector3f v = d.vel.lengthSqr() < 1e-6 ? new Vector3f(0, -1, 0) : d.vel.normalize().toVector3f();
 				Matrix4f m = new Matrix4f().translation((float) at.x, (float) at.y, (float) at.z).rotate(new org.joml.Quaternionf().rotationTo(new Vector3f(0, 1, 0), v)).scale(d.size, d.size * long_, d.size);
-				BLOB.draw(m, pose, vc, d.light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+				(d.ink == RED_INK ? BLOB : PALE).draw(m, pose, vc, d.light, OverlayTexture.NO_OVERLAY, d.ink);
 			}
 		}));
 	}
 
-	private static final Cut.Quads BLOB = Cut.box(1, 1, 1, WoundTex.FRESH, 5);
+	private static final Cut.Quads BLOB = Cut.box(1, 1, 1, WoundTex.FRESH, 5), PALE = Cut.box(1, 1, 1, WoundTex.PALE_FRESH, 5);
 }

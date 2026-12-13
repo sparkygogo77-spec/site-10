@@ -98,9 +98,10 @@ final class WoundDraw {
 		else if (limb > BodyMap.JAW && BodyMap.left(w, limb) < 1) s.limb(BodyMap.left(w, limb)).stump().draw(at, pose, vc, light, OverlayTexture.NO_OVERLAY, tint);
 	}
 
-	private static int tile(int look) {
-		return look == Wounds.BLOOD ? WoundTex.HOLE_BLOOD : look == Wounds.HARD ? WoundTex.HOLE_HARD : WoundTex.HOLE_DRY;
-	}
+	/** Whose wounds are being drawn (set and cleared by the one drawing): its blood and what it is made of. */
+	static com.sparky.lanternring.wound.Creatures.Creature made;
+	/** How long a block is in the space it is drawn in (a giant's model is drawn six times its size). */
+	static float unit = 1;
 
 	/** One hole, on the skin where the round's line ({@code o}, {@code d} in the limb's space) met it. */
 	static void hole(Shape s, int limb, Wounds w, Wounds.Hole h, Vector3f o, Vector3f d, float lift, Matrix4f at, PoseStack.Pose pose, VertexConsumer vc, int light) {
@@ -123,7 +124,7 @@ final class WoundDraw {
 			// On a block that is gone by now there is nothing to draw it on.
 			// Its edges too: half over nothing it would hang in the air.
 			Vector3f n = spot.normal(), u = Math.abs(n.x) > 0.5f ? new Vector3f(0, 1, 0) : new Vector3f(1, 0, 0), v = new Vector3f(n).cross(u);
-			float e = h.size() * 0.55f;
+			float e = h.size() * unit * 0.55f;
 			for (int k = 0; k < 5; k++) {
 				Vector3f in = new Vector3f(n).mul(-0.04f).add(spot.at());
 				if (k > 0) in.add(new Vector3f(k < 3 ? u : v).mul(k % 2 == 0 ? e : -e));
@@ -134,7 +135,7 @@ final class WoundDraw {
 			float down = (spot.at().y - b[1]) / (b[4] - b[1]);
 			if ((flip ? down : 1 - down) > BodyMap.left(w, limb) - 0.02f) return;
 		}
-		Cut.decal(spot, h.size(), tile(h.look()), h.id() & 3, lift).draw(at, pose, vc, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+		Cut.decal(spot, h.size() * unit, WoundTex.hole(h.look(), made), h.id() & 3, lift).draw(at, pose, vc, light, OverlayTexture.NO_OVERLAY, WoundTex.ink(h.look(), made));
 	}
 
 	private static int cell(float v, float lo, float hi, boolean flip) {

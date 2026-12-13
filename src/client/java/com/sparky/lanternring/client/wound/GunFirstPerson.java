@@ -56,6 +56,7 @@ public final class GunFirstPerson {
 		// At rest the gun points a touch in, so its line crosses the middle far off; aiming, its sights are on the line of sight.
 		Vector3f at = new Vector3f(g.rifle() ? REST_RIFLE : REST).lerp(new Vector3f(0, -0.012f - (g.sights() - g.grip().y) * size, g.rifle() ? -0.36f : -0.66f), aim);
 		at.y += Mth.sin((mc.player.tickCount + partialTick) * 0.07f) * 0.0022f * (1 - 0.6f * aim) - equip * 0.6f + GunKick.up() * 0.0012f;
+		at.y -= OwnWounds.sink(right) * (1 - 0.8f * aim);
 		at.z += GunKick.back();
 		// Reloading, it comes up and in, so the magazine and the hand that brings it are seen.
 		float through = GunModels.through(g.model(), anim);

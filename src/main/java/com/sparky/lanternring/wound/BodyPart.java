@@ -7,7 +7,9 @@ package com.sparky.lanternring.wound;
 public enum BodyPart {
 	HEAD_LEFT, HEAD_RIGHT, FOREHEAD, CROWN, JAW, HEAD_BACK, NECK, CHEST, SIDE_LEFT, SIDE_RIGHT, BELLY,
 	UPPER_ARM_LEFT, UPPER_ARM_RIGHT, LOWER_ARM_LEFT, LOWER_ARM_RIGHT, HAND_LEFT, HAND_RIGHT,
-	UPPER_LEG_LEFT, UPPER_LEG_RIGHT, LOWER_LEG_LEFT, LOWER_LEG_RIGHT, FOOT_LEFT, FOOT_RIGHT;
+	UPPER_LEG_LEFT, UPPER_LEG_RIGHT, LOWER_LEG_LEFT, LOWER_LEG_RIGHT, FOOT_LEFT, FOOT_RIGHT,
+	// 🩹 WOUNDSALL: what people do not have (a fish's side fins are its wings).
+	TAIL, WING_LEFT, WING_RIGHT, TRUNK, HORN, SHELL;
 
 	public static final BodyPart[] ALL = values();
 
@@ -29,7 +31,11 @@ public enum BodyPart {
 	}
 
 	public boolean leg() {
-		return ordinal() >= UPPER_LEG_LEFT.ordinal();
+		return ordinal() >= UPPER_LEG_LEFT.ordinal() && ordinal() <= FOOT_RIGHT.ordinal();
+	}
+
+	public boolean wing() {
+		return this == WING_LEFT || this == WING_RIGHT;
 	}
 
 	/** On the body's own left. */

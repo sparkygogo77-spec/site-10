@@ -1,0 +1,16 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"pattern": [
+		"SPS",
+		"PPP"
+	],
+	"key": {
+		"S": "minecraft:string",
+		"P": "minecraft:paper"
+	},
+	"result": {
+		"id": "lanternring:bandage",
+		"count": 3
+	}
+}

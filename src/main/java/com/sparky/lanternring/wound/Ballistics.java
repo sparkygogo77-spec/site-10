@@ -46,6 +46,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  */
 public final class Ballistics {
 	private static final double G = 0.0245, RANGE = 220;
+	/** How far past its box a creature may reach (wings, a trunk, tentacles). */
+	private static final double REACH = 11;
 
 	private static final class Bullet {
 		int id, bodies, age;
@@ -73,8 +75,10 @@ public final class Ballistics {
 		ServerLifecycleEvents.SERVER_STARTING.register(s -> {
 			HitSettings.SERVER.load();
 			AIR.clear();
+			Reactions.clear();
 			CRACKED.clear();
 		});
+		WoundWatch.register();
 		ServerTickEvents.END_SERVER_TICK.register(Ballistics::tick);
 		// A zombie with no arms to reach with and no jaw hurts nobody.
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((e, src, amount) ->
@@ -93,8 +97,8 @@ public final class Ballistics {
 		// The gun is beside the head: the round crosses the crosshair at whatever is under it.
 		BlockHitResult wall = level.clip(new ClipContext(eye, far, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
 		double d = wall.getType() == HitResult.Type.MISS ? 160 : wall.getLocation().distanceTo(eye);
-		for (Entity e : level.getEntities(p, new AABB(eye, far).inflate(1.5), x -> x instanceof LivingEntity l && l.isAlive() && !x.isSpectator())) {
-			List<BodyMap.Hit> h = BodyMap.trace((LivingEntity) e, eye, far);
+		for (Entity e : level.getEntities(p, new AABB(eye, far).inflate(REACH), Ballistics::target)) {
+			List<BodyMap.Hit> h = BodyMap.trace(e, eye, far);
 			if (!h.isEmpty()) d = Math.min(d, h.get(0).in().distanceTo(eye));
 		}
 		Vec3 barrel = d < 2.2 ? eye.add(look.scale(0.2)) : barrel(p, eye, look);
@@ -128,6 +132,10 @@ public final class Ballistics {
 		return b.id;
 	}
 
+	private static boolean target(Entity x) {
+		return x instanceof LivingEntity l ? l.isAlive() && !x.isSpectator() : x instanceof com.sparky.lanternring.carriage.HopeCarriage && !x.isRemoved();
+	}
+
 	private static void tick(MinecraftServer server) {
 		for (Iterator<Bullet> it = AIR.iterator(); it.hasNext(); ) {
 			Bullet b = it.next();
@@ -135,6 +143,7 @@ public final class Ballistics {
 			if (b.done) it.remove();
 		}
 		WoundWatch.tick(server);
+		Reactions.tick(server);
 		if (server.getTickCount() % 200 == 0) CRACKED.values().removeIf(t -> server.getTickCount() - t > 1200);
 	}
 
@@ -159,16 +168,16 @@ public final class Ballistics {
 			BlockHitResult wall = b.level.clip(new ClipContext(at, end, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, CollisionContext.empty()));
 			boolean solid = wall.getType() == HitResult.Type.BLOCK;
 			Vec3 reach = solid ? wall.getLocation() : end;
-			LivingEntity body = null;
+			Entity body = null;
 			List<BodyMap.Hit> hits = List.of();
 			double best = Double.MAX_VALUE;
-			for (Entity e : b.level.getEntities(b.shooter, new AABB(at, reach).inflate(1.5), x -> x instanceof LivingEntity l && l.isAlive() && !x.isSpectator() && !b.met.contains(x.getId()))) {
+			for (Entity e : b.level.getEntities(b.shooter, new AABB(at, reach).inflate(REACH), x -> target(x) && !b.met.contains(x.getId()))) {
 				// Players of one zombies game do not hurt each other.
 				if (e instanceof ServerPlayer && b.shooter != null && ZombieGame.of(b.shooter) != null) continue;
-				List<BodyMap.Hit> t = BodyMap.trace((LivingEntity) e, at, reach);
+				List<BodyMap.Hit> t = BodyMap.trace(e, at, reach);
 				if (!t.isEmpty() && t.get(0).in().distanceTo(at) < best) {
 					best = t.get(0).in().distanceTo(at);
-					body = (LivingEntity) e;
+					body = e;
 					hits = t;
 				}
 			}
@@ -197,8 +206,8 @@ public final class Ballistics {
 	}
 
 	/** Into a body: the first part it meets takes the round; an arm in the way does not save the chest behind it. */
-	private static Vec3 body(Bullet b, LivingEntity e, List<BodyMap.Hit> hits, Vec3 dir) {
-		b.met.add(e.getId());
+	private static Vec3 body(Bullet b, Entity any, List<BodyMap.Hit> hits, Vec3 dir) {
+		b.met.add(any.getId());
 		b.bodies++;
 		ZombieGame g = b.shooter == null ? null : ZombieGame.of(b.shooter);
 		GunSpec one = Guns.byId(Guns.M1911);
@@ -206,15 +215,20 @@ public final class Ballistics {
 		double dist = b.flown + first.in().distanceTo(b.pos), k = b.damageX * share(b);
 		double f = ZombieRules.damageAt(dist, b.gun, false) / one.damage * k, hf = ZombieRules.damageAt(dist, b.gun, true) / (one.damage * one.headshot_x) * k;
 		double power = Math.max(0.6, Math.min(2.2, Math.pow(Math.max(0.05, f), 0.4)));
-		if (!(e instanceof Rotwalker z) || z.game() == null || z.game() == g) {
+		boolean held = false;
+		if (!(any instanceof LivingEntity e)) WoundRules.thing(b.level, b.shooter, any, first, dir, f, power);
+		else if (!(e instanceof Rotwalker z) || z.game() == null || z.game() == g) {
+			HitProfile p = HitSettings.SERVER.of(e);
+			float hide = p.hide(first.part());
+			held = hide > 0 && (first.part().head() ? hf : f) < hide;
 			WoundRules.hit(b.level, b.shooter, e, first, dir, f, hf, power);
-			if (first.part().arm() && e.isAlive()) for (BodyMap.Hit h : hits) if (!h.part().arm()) {
+			if (!held && BodyMap.shape(e) == BodyMap.Shape.PERSON && first.part().arm() && e.isAlive()) for (BodyMap.Hit h : hits) if (!h.part().arm()) {
 				WoundRules.hit(b.level, b.shooter, e, h, dir, f * 0.7, hf * 0.7, power * 0.85);
 				break;
 			}
 		}
 		// It goes on through as many bodies as its gun always did.
-		if (b.bodies >= Math.max(1, b.gun.pierce)) {
+		if (held || b.bodies >= Math.max(1, b.gun.pierce)) {
 			stop(b, first.in());
 			return first.in();
 		}

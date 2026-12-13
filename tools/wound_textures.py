@@ -1,4 +1,4 @@
-"""🩸 BULLETWOUND: draws textures/entity/wounds.png, 4 x 4 tiles of 16 x 16 pixels (client wound/WoundTex names them).
+"""🩸 BULLETWOUND: draws textures/entity/wounds.png, 4 x 8 tiles of 16 x 16 pixels (client wound/WoundTex names them).
 Run: python tools/wound_textures.py   (needs Pillow)"""
 import os
 import random
@@ -6,7 +6,7 @@ import random
 from PIL import Image
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../src/main/resources/assets/lanternring/textures/entity/wounds.png")
-img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+img = Image.new("RGBA", (64, 128), (0, 0, 0, 0))
 px = img.load()
 
 
@@ -66,6 +66,21 @@ hole(12, [(1.8, (16, 16, 18), 255), (2.9, (52, 48, 46), 255), (4.2, (226, 224, 2
 hole(13, [(1.9, (18, 14, 12), 255), (3.2, (62, 48, 38), 235), (4.2, (96, 80, 66), 140)], 14, 5, (70, 56, 44, 200))
 noise(14, [(198, 150, 62), (182, 132, 48), (222, 178, 92), (160, 112, 40)], 15)
 noise(15, [(250, 250, 250)], 16)
+# WOUNDSALL: the same blood in grey, to be inked blue, green or violet for what does not bleed red; then what other bodies take:
+# a dent in a hide that held, a star in hard light, a slow pit in jelly, a crack in a shell, a hole in bone, chips of shell.
+for a, b in ((1, 16), (5, 17), (7, 18)):
+    for y in range(16):
+        for x in range(16):
+            r, g, bl, al = px[a % 4 * 16 + x, a // 4 * 16 + y]
+            v = min(255, int(40 + r * 1.35))
+            px[b % 4 * 16 + x, b // 4 * 16 + y] = (v, v, v, al)
+hole(19, [(1.5, (70, 60, 52), 255), (2.8, (104, 92, 80), 235), (4.2, (64, 54, 46), 150)], 21, 5, (58, 48, 42, 170))
+hole(20, [(1.8, (255, 255, 255), 255), (3.0, (30, 34, 40), 235), (4.0, (235, 245, 250), 220)], 22, 9, (250, 255, 255, 235))
+hole(21, [(2.6, (40, 60, 34), 235), (4.6, (86, 120, 70), 200), (6.4, (150, 190, 120), 130)], 23)
+hole(22, [(2.0, (16, 14, 12), 255), (3.2, (60, 54, 46), 255), (4.0, (168, 156, 132), 200)], 24, 8, (24, 20, 18, 255))
+hole(23, [(2.2, (26, 22, 18), 255), (3.3, (96, 86, 70), 255), (4.8, (224, 216, 190), 235)], 25, 6, (70, 60, 48, 255))
+noise(24, [(58, 48, 40), (74, 62, 50), (44, 36, 32), (96, 82, 64)], 26)
+noise(25, [(206, 226, 236), (236, 248, 252), (178, 206, 222)], 27)
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 img.save(OUT)
 print("wrote", os.path.normpath(OUT))

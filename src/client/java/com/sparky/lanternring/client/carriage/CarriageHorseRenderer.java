@@ -11,11 +11,12 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.util.Mth;
 
 /** The carriage horse: the cube rig, its gait by how fast the ground goes by (see CarriageHorse.animate). */
-public class CarriageHorseRenderer extends EntityRenderer<CarriageHorse, CarriageHorseRenderer.State> {
+public class CarriageHorseRenderer extends EntityRenderer<CarriageHorse, CarriageHorseRenderer.State> implements com.sparky.lanternring.client.wound.Carved {
 	public static class State extends EntityRenderState {
 		float bodyRot;
 		boolean hurt;
 		float[][] pose;
+		com.sparky.lanternring.client.wound.BodyHoles.Hurt wounds;
 	}
 
 	private final CubeRig rig = CubeRig.get("carriage_horse");
@@ -24,6 +25,11 @@ public class CarriageHorseRenderer extends EntityRenderer<CarriageHorse, Carriag
 	public CarriageHorseRenderer(EntityRendererProvider.Context context) {
 		super(context);
 		shadowRadius = 0.9f;
+	}
+
+	@Override
+	public java.util.List<Placed> placed(EntityRenderState s) {
+		return rig.placed(((State) s).pose);
 	}
 
 	@Override
@@ -37,6 +43,8 @@ public class CarriageHorseRenderer extends EntityRenderer<CarriageHorse, Carriag
 		s.bodyRot = Mth.rotLerp(partial, h.yBodyRotO, h.yBodyRot);
 		s.hurt = h.hurtTime > 0 || h.deathTime > 0;
 		s.pose = rig.pose(h.moves, partial);
+		s.wounds = com.sparky.lanternring.client.wound.BodyHoles.of(h, partial);
+		com.sparky.lanternring.client.wound.BeastGait.horse(rig, s.pose, s.wounds);
 		if (!h.isHitched() && h.deathTime == 0) {
 			// Loose, it looks about.
 			float look = Mth.clamp(Mth.wrapDegrees(Mth.rotLerp(partial, h.yHeadRotO, h.yHeadRot) - s.bodyRot), -60, 60);
@@ -50,6 +58,7 @@ public class CarriageHorseRenderer extends EntityRenderer<CarriageHorse, Carriag
 		stack.pushPose();
 		stack.rotateDegrees(Axis.YP, 180 - s.bodyRot);
 		rig.render(stack, collector, s.pose, s.lightCoords, CubeRig.overlay(s.hurt));
+		if (s.wounds != null) com.sparky.lanternring.client.wound.BodyHoles.submit(stack, collector, rig.placed(s.pose), s.wounds, s.lightCoords);
 		stack.popPose();
 		super.submit(s, stack, collector, camera);
 	}

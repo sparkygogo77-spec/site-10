@@ -6,7 +6,6 @@ import java.util.List;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
-import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.Witch;
 import net.minecraft.world.entity.monster.illager.AbstractIllager;
 import net.minecraft.world.entity.monster.piglin.AbstractPiglin;
@@ -16,6 +15,8 @@ import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.entity.Entity;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -30,10 +31,18 @@ public final class BodyMap {
 		PERSON, FOUR_LEGS, OTHER
 	}
 
-	public static final int BODY = 0, HEAD = 1, JAW = 2, ARM_L = 3, ARM_R = 4, LEG_L = 5, LEG_R = 6, HIND_L = 7, HIND_R = 8;
+	public static final int BODY = 0, HEAD = 1, JAW = 2, ARM_L = 3, ARM_R = 4, LEG_L = 5, LEG_R = 6, TAIL = 9, WING_L = 10, WING_R = 11, TRUNK = 12, HORN = 13, NECK = 14, SHELL = 15;
 
 	/** One box: its limb, its skeleton node (-1 none) and its place in the world (relative to the body's feet). */
-	public record Vol(int limb, int node, float[] box, Matrix4f to, Matrix4f from) {
+	public record Vol(int limb, int node, float[] box, Matrix4f to, Matrix4f from, @Nullable BodyTable.Piece piece) {
+		public Vol(int limb, int node, float[] box, Matrix4f to, Matrix4f from) {
+			this(limb, node, box, to, from, null);
+		}
+
+		/** The skull itself, the one that comes apart in blocks. */
+		boolean skull() {
+			return limb == HEAD && (piece == null || piece.main());
+		}
 	}
 
 	/**
@@ -46,18 +55,18 @@ public final class BodyMap {
 	private BodyMap() {
 	}
 
-	public static Shape shape(LivingEntity e) {
+	public static Shape shape(Entity e) {
 		if (e instanceof Rotwalker || e instanceof Zombie || e instanceof Player || e instanceof AbstractVillager || e instanceof AbstractSkeleton
 				|| e instanceof AbstractPiglin || e instanceof AbstractIllager || e instanceof Witch) return Shape.PERSON;
-		if (e instanceof net.minecraft.world.entity.animal.Animal && !(e instanceof net.minecraft.world.entity.animal.chicken.Chicken)
-				|| e instanceof Creeper || e instanceof net.minecraft.world.entity.monster.Ravager) return Shape.FOUR_LEGS;
-		return Shape.OTHER;
+		return Creatures.of(e).plan().four() ? Shape.FOUR_LEGS : Shape.OTHER;
 	}
 
 	/** From box space (feet at 0) to the world's directions: the body turned as it stands, and laid down when it drags itself. */
-	public static Matrix4f stance(LivingEntity e, boolean ownCrawl) {
-		Matrix4f m = new Matrix4f().rotateY((180 - e.yBodyRot) * Mth.DEG_TO_RAD);
-		if (!ownCrawl && Wounds.of(e).drags()) lieDown(m);
+	public static Matrix4f stance(Entity e, boolean ownCrawl) {
+		// A dragon is drawn the way it flew a moment ago, and the wrong way round.
+		if (e instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon d) return new Matrix4f().rotateY(-d.flightHistory.get(7).yRot() * Mth.DEG_TO_RAD);
+		Matrix4f m = new Matrix4f().rotateY((180 - (e instanceof LivingEntity l && !(e instanceof com.sparky.lanternring.ally.DragonConstruct) ? l.yBodyRot : e.getYRot())) * Mth.DEG_TO_RAD);
+		if (!ownCrawl && Wounds.of(e).drags() && shape(e) == Shape.PERSON) lieDown(m);
 		return m;
 	}
 
@@ -70,7 +79,43 @@ public final class BodyMap {
 		out.add(new Vol(limb, node, box, to, new Matrix4f(to).invert()));
 	}
 
-	public static List<Vol> volumes(LivingEntity e) {
+	/** Its measured body ({@link BodyTable}), or null: people and zombies have their own boxes, and a stranger has none. */
+	public static @Nullable BodyTable table(Entity e) {
+		if (shape(e) == Shape.PERSON) return null;
+		return BodyTable.of(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString(), e instanceof LivingEntity l && l.isBaby());
+	}
+
+	/** How many times its measured size it is now. */
+	public static float size(Entity e, BodyTable t) {
+		return e.getBbHeight() / t.h;
+	}
+
+	private static List<Vol> measured(Entity e, BodyTable t) {
+		List<Vol> out = new ArrayList<>(t.pieces.size());
+		Matrix4f base = stance(e, true).scale(size(e, t));
+		if (Wounds.of(e).drags()) base.translate(0, -t.sink(), 0);
+		float look = 0, nod = 0;
+		if (e instanceof LivingEntity l) {
+			look = Mth.clamp(-Mth.wrapDegrees(l.getYHeadRot() - l.yBodyRot), -75, 75) * Mth.DEG_TO_RAD;
+			nod = -l.getXRot() * Mth.DEG_TO_RAD;
+		}
+		boolean turns = Math.abs(look) + Math.abs(nod) > 0.01f;
+		for (BodyTable.Piece p : t.pieces) {
+			Matrix4f m = new Matrix4f(base);
+			Vector3f n = p.neck();
+			if (turns && n != null) m.translate(n.x, n.y, n.z).rotateY(look).rotateX(nod).translate(-n.x, -n.y, -n.z);
+			// A shulker's lid goes up as it peeps out, and then its head can be met.
+			if (e instanceof net.minecraft.world.entity.monster.Shulker s && p.name().startsWith("lid")) m.translate(0, s.getClientPeekAmount(1) * 0.5f, 0);
+			m.mul(p.at());
+			out.add(new Vol(p.limb(), -1, p.box(), m, new Matrix4f(m).invert(), p));
+		}
+		return out;
+	}
+
+	public static List<Vol> volumes(Entity any) {
+		BodyTable table = table(any);
+		if (table != null) return measured(any, table);
+		if (!(any instanceof LivingEntity e)) return List.of();
 		List<Vol> out = new ArrayList<>();
 		Wounds w = Wounds.of(e);
 		if (e instanceof Rotwalker z) {
@@ -120,14 +165,14 @@ public final class BodyMap {
 		}
 		Matrix4f base = stance(e, true);
 		float wd = e.getBbWidth(), h = e.getBbHeight();
-		if (shape(e) == Shape.FOUR_LEGS && e.getPose() == Pose.STANDING) {
+		if (shape(e) == Shape.FOUR_LEGS) {
 			float hs = Math.min(wd * 0.34f, h * 0.24f);
 			float headTurn = -Mth.wrapDegrees(e.getYHeadRot() - e.yBodyRot) * Mth.DEG_TO_RAD;
 			add(out, HEAD, -1, new float[] {-hs, -hs, -hs * 1.3f, hs, hs, hs}, new Matrix4f(base).translate(0, Math.min(e.getEyeHeight(), h - hs * 0.9f), -wd * 0.72f).rotateY(headTurn * 0.6f));
 			add(out, BODY, -1, new float[] {-wd * 0.36f, h * 0.38f, -wd * 0.62f, wd * 0.36f, h * 0.99f, wd * 0.72f}, base);
 			for (int k = 0; k < 4; k++) {
 				float x = (k % 2 == 0 ? -1 : 1) * wd * 0.22f, z = k < 2 ? -wd * 0.42f : wd * 0.5f;
-				add(out, new int[] {ARM_L, ARM_R, HIND_L, HIND_R}[k], -1, new float[] {x - wd * 0.12f, 0, z - wd * 0.12f, x + wd * 0.12f, h * 0.4f, z + wd * 0.12f}, base);
+				add(out, new int[] {ARM_L, ARM_R, LEG_L, LEG_R}[k], -1, new float[] {x - wd * 0.12f, 0, z - wd * 0.12f, x + wd * 0.12f, h * 0.4f, z + wd * 0.12f}, base);
 			}
 			return out;
 		}
@@ -184,12 +229,12 @@ public final class BodyMap {
 	}
 
 	/** Everything of this body the line from {@code from} to {@code to} goes through, nearest first. */
-	public static List<Hit> trace(LivingEntity e, Vec3 from, Vec3 to) {
+	public static List<Hit> trace(Entity e, Vec3 from, Vec3 to) {
 		return trace(e, volumes(e), from, to);
 	}
 
 	/** The same with the boxes already worked out ({@link #volumes}), for many lines through one body. */
-	public static List<Hit> trace(LivingEntity e, List<Vol> boxes, Vec3 from, Vec3 to) {
+	public static List<Hit> trace(Entity e, List<Vol> boxes, Vec3 from, Vec3 to) {
 		Vec3 feet = e.position();
 		Vector3f a = from.subtract(feet).toVector3f(), b = to.subtract(feet).toVector3f();
 		Wounds w = Wounds.of(e);
@@ -222,7 +267,7 @@ public final class BodyMap {
 			}
 			if (miss) continue;
 			Vector3f in = new Vector3f(d).mul(t0).add(la), end = new Vector3f(d).mul(t1).add(la);
-			if (v.limb == HEAD && w.head != 0) {
+			if (v.skull() && w.head != 0) {
 				// Through the hole an earlier shot left: it goes on, or meets what is still there further in.
 				Vector3f ni = unit(v.box, in), no = unit(v.box, end);
 				double s = HeadGrid.firstSolid(w.head, ni.x, ni.y, ni.z, no.x - ni.x, no.y - ni.y, no.z - ni.z);
@@ -243,10 +288,40 @@ public final class BodyMap {
 		return new Vector3f(Mth.clamp((p.x - b[0]) / (b[3] - b[0]), 0, 1), Mth.clamp((p.y - b[1]) / (b[4] - b[1]), 0, 1), Mth.clamp((p.z - b[2]) / (b[5] - b[2]), 0, 1));
 	}
 
-	private static BodyPart part(LivingEntity e, Vol v, Vector3f in, Vector3f d, int face) {
+	private static BodyPart part(Entity e, Vol v, Vector3f in, Vector3f d, int face) {
 		Vector3f u = unit(v.box, in), dir = new Vector3f(d).normalize();
 		boolean left = u.x < 0.5f;
+		if (v.piece != null) {
+			// Where on the whole standing body, however many boxes its trunk and its head are made of.
+			BodyTable t = table(e);
+			if (t != null && (v.limb == BODY || v.limb == HEAD && !v.piece.main() && t.skull != null)) {
+				u = unit(v.limb == BODY ? t.trunk : t.skull, v.piece.at().transformPosition(new Vector3f(in)));
+				left = u.x < 0.5f;
+				if (v.limb == BODY) return trunk(t.upright, u, face, left);
+			}
+		}
 		switch (v.limb) {
+			case TAIL -> {
+				return BodyPart.TAIL;
+			}
+			case WING_L -> {
+				return BodyPart.WING_LEFT;
+			}
+			case WING_R -> {
+				return BodyPart.WING_RIGHT;
+			}
+			case TRUNK -> {
+				return BodyPart.TRUNK;
+			}
+			case HORN -> {
+				return BodyPart.HORN;
+			}
+			case NECK -> {
+				return BodyPart.NECK;
+			}
+			case SHELL -> {
+				return BodyPart.SHELL;
+			}
 			case HEAD -> {
 				BodyPart p = HeadGrid.part(u.x, u.y, u.z, dir.x, dir.y, dir.z);
 				// A Rotwalker's jaw is its own box under the skull: the skull's bottom row is still its sides.
@@ -257,29 +332,84 @@ public final class BodyMap {
 				return BodyPart.JAW;
 			}
 			case BODY -> {
-				if (shape(e) == Shape.FOUR_LEGS) {
-					if (u.y < 0.22f) return BodyPart.BELLY;
-					if (u.z < 0.4f) return BodyPart.CHEST;
-					return face == 0 || face == 1 ? left ? BodyPart.SIDE_LEFT : BodyPart.SIDE_RIGHT : u.z > 0.7f ? BodyPart.BELLY : BodyPart.CHEST;
-				}
+				if (shape(e) == Shape.FOUR_LEGS) return trunk(false, u, face, left);
 				if (shape(e) == Shape.OTHER) return u.y > 0.5f ? BodyPart.CHEST : BodyPart.BELLY;
-				if (u.y > 0.94f && Math.abs(u.x - 0.5f) < 0.3f) return BodyPart.NECK;
-				if (u.y > 0.52f) return BodyPart.CHEST;
-				return face == 0 || face == 1 || Math.abs(u.x - 0.5f) > 0.24f ? left ? BodyPart.SIDE_LEFT : BodyPart.SIDE_RIGHT : BodyPart.BELLY;
+				return trunk(true, u, face, left);
 			}
 			default -> {
 				float down = 1 - (in.y - v.box[1]) / (v.box[4] - v.box[1]);
 				down *= left(Wounds.of(e), v.limb);
-				int k = down < ELBOW ? 0 : down < WRIST ? 1 : 2;
-				boolean l = v.limb == ARM_L || v.limb == LEG_L || v.limb == HIND_L;
+				int k = v.piece != null && v.piece.seg() >= 0 ? v.piece.seg() : down < ELBOW ? 0 : down < WRIST ? 1 : 2;
+				boolean l = v.limb == ARM_L || v.limb == LEG_L;
 				BodyPart first = v.limb == ARM_L || v.limb == ARM_R ? BodyPart.UPPER_ARM_LEFT : BodyPart.UPPER_LEG_LEFT;
 				return BodyPart.ALL[first.ordinal() + k * 2 + (l ? 0 : 1)];
 			}
 		}
 	}
 
+	private static BodyPart trunk(boolean upright, Vector3f u, int face, boolean left) {
+		if (upright) {
+			if (u.y > 0.94f && Math.abs(u.x - 0.5f) < 0.3f) return BodyPart.NECK;
+			if (u.y > 0.52f) return BodyPart.CHEST;
+			return face == 0 || face == 1 || Math.abs(u.x - 0.5f) > 0.24f ? left ? BodyPart.SIDE_LEFT : BodyPart.SIDE_RIGHT : BodyPart.BELLY;
+		}
+		if (u.y < 0.22f) return BodyPart.BELLY;
+		if (u.z < 0.4f) return BodyPart.CHEST;
+		return face == 0 || face == 1 ? left ? BodyPart.SIDE_LEFT : BodyPart.SIDE_RIGHT : u.z > 0.7f ? BodyPart.BELLY : BodyPart.CHEST;
+	}
+
+	/** A place on its skin where a part can be hit, and the way straight in there. */
+	public record Aim(Vec3 at, Vec3 in) {
+	}
+
+	/** Every part a round can meet first on this body as it stands, each with a good place to hit it (well inside the part, nothing before it). */
+	public static java.util.Map<BodyPart, Aim> parts(Entity e) {
+		List<Vol> boxes = volumes(e);
+		java.util.Map<BodyPart, List<Aim>> seen = new java.util.EnumMap<>(BodyPart.class);
+		float far = e.getBbWidth() * 3 + e.getBbHeight() * 2 + 2;
+		for (Vol v : boxes) for (int face = 0; face < 6; face++) for (int i = 0; i < 25; i++) {
+			int k = face / 2, a = (k + 1) % 3, b = (k + 2) % 3;
+			Vector3f p = new Vector3f(), in = new Vector3f();
+			p.setComponent(k, v.box[face % 2 * 3 + k]);
+			p.setComponent(a, Mth.lerp((i % 5 + 0.5f) / 5, v.box[a], v.box[3 + a]));
+			p.setComponent(b, Mth.lerp((i / 5 + 0.5f) / 5, v.box[b], v.box[3 + b]));
+			in.setComponent(k, face % 2 == 0 ? 1 : -1);
+			v.to.transformPosition(p);
+			v.to.transformDirection(in).normalize();
+			Vec3 at = e.position().add(p.x, p.y, p.z), way = new Vec3(in.x, in.y, in.z);
+			List<Hit> h = trace(e, boxes, at.subtract(way.scale(far)), at.add(way.scale(0.02)));
+			// Two parts flush with each other: either may take it, so that is no place to aim.
+			if (!h.isEmpty() && h.get(0).in.distanceTo(at) < 0.02 && h.stream().allMatch(x -> x.part == h.get(0).part)) seen.computeIfAbsent(h.get(0).part, x -> new ArrayList<>()).add(new Aim(at, way));
+		}
+		java.util.Map<BodyPart, Aim> out = new java.util.EnumMap<>(BodyPart.class);
+		seen.forEach((part, l) -> {
+			// From the side or the front before from above or below, and in the middle of what can be seen that way.
+			Aim best = null;
+			double least = 1e9;
+			for (Aim o : l) {
+				Vec3 mid = Vec3.ZERO;
+				int n = 0;
+				for (Aim q : l) if (q.in.dot(o.in) > 0.9) {
+					mid = mid.add(q.at);
+					n++;
+				}
+				double d = o.at.distanceTo(mid.scale(1.0 / n)) + Math.abs(o.in.y) * 4 + 1.0 / n;
+				if (d < least) {
+					least = d;
+					best = o;
+				}
+			}
+			out.put(part, best);
+		});
+		return out;
+	}
+
 	/** The middle of a part as it stands now, in the world (a test's aim, the screen's marks). */
 	public static Vec3 middle(LivingEntity e, BodyPart p) {
+		if (table(e) != null) {
+			Aim a = parts(e).get(p);
+			return a == null ? e.getBoundingBox().getCenter() : a.at;
+		}
 		for (Vol v : volumes(e)) {
 			Vector3f u = spot(v, p);
 			if (u == null) continue;
@@ -302,6 +432,7 @@ public final class BodyMap {
 			case CHEST -> v.limb == BODY ? new Vector3f(0.5f, 0.75f, 0.1f) : null;
 			case BELLY -> v.limb == BODY ? new Vector3f(0.5f, 0.25f, 0.1f) : null;
 			case SIDE_LEFT, SIDE_RIGHT -> v.limb == BODY ? new Vector3f(l ? 0.1f : 0.9f, 0.3f, 0.3f) : null;
+			case TAIL, WING_LEFT, WING_RIGHT, TRUNK, HORN, SHELL -> null;
 			default -> {
 				int k = (p.ordinal() - (p.arm() ? BodyPart.UPPER_ARM_LEFT : BodyPart.UPPER_LEG_LEFT).ordinal()) / 2;
 				int limb = p.arm() ? l ? ARM_L : ARM_R : l ? LEG_L : LEG_R;

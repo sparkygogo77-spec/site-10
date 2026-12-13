@@ -64,6 +64,13 @@ public final class HitClient {
 		send(new WoundNet.Edit(HitSettings.one(gun, r), ""));
 	}
 
+	/** All blood on or off, for everyone. */
+	static void blood(boolean on) {
+		if (!mayEdit) return;
+		settings.blood = on;
+		send(new WoundNet.Edit("{\"blood\":" + on + "}", ""));
+	}
+
 	static void resetBody(String body) {
 		if (!mayEdit) return;
 		settings.put(body, (HitProfile) null);

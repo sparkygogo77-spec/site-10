@@ -202,12 +202,30 @@ public final class Gibs {
 		limb(h, e, off, BodyMap.LEG_R, BodyPart.LOWER_LEG_RIGHT, BodyPart.FOOT_RIGHT);
 		// Crumbs of what it is made of, the way the round went on.
 		boolean bleeds = (h.flags() & WoundNet.BLEEDS) != 0;
-		int n = gone != 0 ? 9 : 3;
+		crumbs(h, e, gone, bleeds);
+	}
+
+	/** 🩹 WOUNDSALL: what flies off is what it is made of: meat, shell, bone, light, jelly; a bird loses feathers. */
+	static void crumbs(WoundNet.BodyHit h, net.minecraft.world.entity.Entity e, long gone, boolean bleeds) {
+		com.sparky.lanternring.wound.Creatures.Creature made = com.sparky.lanternring.wound.Creatures.of(e);
+		BodyPart part = BodyPart.ALL[Math.floorMod(h.part(), BodyPart.ALL.length)];
+		int tile = WoundTex.chip(made, bleeds), ink = tile == WoundTex.PALE_FRESH ? made.stuff() == com.sparky.lanternring.wound.Creatures.Stuff.SLIME ? e instanceof net.minecraft.world.entity.animal.golem.SnowGolem ? 0xFFFFFFFF : e.getType() == net.minecraft.world.entity.EntityTypes.MAGMA_CUBE ? 0xFFE0702A : 0xFF7BC05E : WoundTex.bright(made.blood()) : 0xFFFFFFFF;
+		boolean feathers = e instanceof net.minecraft.world.entity.animal.chicken.Chicken || e instanceof net.minecraft.world.entity.animal.parrot.Parrot;
+		if (feathers) for (int i = 0; i < 7; i++) {
+			Piece p = chip(h.at(), h.dir().scale(r(0.02f, 0.12f)).add(r(-0.08f, 0.08f), r(0.05f, 0.16f), r(-0.08f, 0.08f)), 0.02f, 0.12f, 0.05f, WoundTex.WHITE, e instanceof net.minecraft.world.entity.animal.parrot.Parrot ? i % 3 == 0 ? 0xFF2F6FD0 : 0xFFD0342C : 0xFFF2F0EA, 120);
+			p.spin = r(0.1f, 0.3f);
+		}
+		if ((h.flags() & WoundNet.STOPPED) != 0 && gone == 0) {
+			// The round itself, flat, falls back off the hide.
+			chip(h.at(), h.dir().scale(-0.07).add(r(-0.05f, 0.05f), 0.08, r(-0.05f, 0.05f)), 0.035f, 0.035f, 0.015f, WoundTex.BRASS, 0xFFFFFFFF, 90);
+			return;
+		}
+		int n = gone != 0 ? 9 : part.wing() || part == BodyPart.HORN || part == BodyPart.SHELL ? 6 : 3;
 		for (int i = 0; i < n; i++) {
 			boolean bone = gone != 0 && i % 3 == 0;
 			float a = r(0.02f, 0.045f);
 			Vec3 v = h.dir().scale(r(0.08f, 0.4f)).add(r(-0.1f, 0.1f), r(0.02f, 0.2f), r(-0.1f, 0.1f));
-			chip(h.at(), v, a, a, a * r(0.6f, 1.4f), bone ? WoundTex.BONE : bleeds ? WoundTex.FRESH : WoundTex.FLESH, 0xFFFFFFFF, 60 + R.nextInt(80));
+			chip(h.at(), v, a, a, a * r(0.6f, 1.4f), bone ? WoundTex.BONE : tile, bone ? 0xFFFFFFFF : ink, 60 + R.nextInt(80));
 		}
 	}
 

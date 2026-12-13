@@ -31,7 +31,9 @@
 		"ModelPartAccessor",
 		"SpecialModelRenderersAccessor",
 		"ModelFeatureRendererMixin",
-		"WoundedRendererMixin"
+		"WoundedRendererMixin",
+		"EnderDragonRendererMixin",
+		"AvatarHandMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

@@ -16,7 +16,7 @@ import net.minecraft.world.phys.AABB;
 import com.mojang.math.Axis;
 
 /** Draws the mammoth from its packed Builder model: three looks (steppe, scarred, snow), six clips. */
-public class MammothRenderer extends EntityRenderer<Mammoth, MammothRenderer.State> {
+public class MammothRenderer extends EntityRenderer<Mammoth, MammothRenderer.State> implements com.sparky.lanternring.client.wound.Carved {
 	private static final Identifier WHITE = LanternRing.id("textures/entity/mob_white.png");
 	private static final String[] CLIPS = {"mammoth_idle", "mammoth_walk", "mammoth_charge", "mammoth_trumpet", "mammoth_tusk_swing", "mammoth_death"};
 	private static final boolean[] LOOPS = {true, true, true, false, false, false};
@@ -25,6 +25,7 @@ public class MammothRenderer extends EntityRenderer<Mammoth, MammothRenderer.Sta
 	public static class State extends LivingEntityRenderState {
 		int variant, clip = -1, fromClip = -1;
 		float time, fromTime, blend;
+		com.sparky.lanternring.client.wound.BodyHoles.Hurt hurt;
 	}
 
 	public MammothRenderer(EntityRendererProvider.Context context) {
@@ -65,6 +66,20 @@ public class MammothRenderer extends EntityRenderer<Mammoth, MammothRenderer.Sta
 		return i < 0 ? 0f : m[0].clips[i].duration;
 	}
 
+	private static void posed(LmobModel model, State s) {
+		LmobModel.Clip a = s.clip >= 0 ? model.clips[Math.max(0, model.clipIndex(CLIPS[s.clip]))] : null;
+		LmobModel.Clip b = s.fromClip >= 0 ? model.clips[Math.max(0, model.clipIndex(CLIPS[s.fromClip]))] : null;
+		model.bend(com.sparky.lanternring.client.wound.BeastGait.mammoth(s.hurt));
+		model.pose(a, s.time, b, s.fromTime, b == null ? 0 : 1f - s.blend);
+	}
+
+	@Override
+	public java.util.List<Placed> placed(net.minecraft.client.renderer.entity.state.EntityRenderState state) {
+		State s = (State) state;
+		posed(models[s.variant], s);
+		return models[s.variant].placed();
+	}
+
 	@Override
 	public State createRenderState() {
 		return new State();
@@ -74,6 +89,7 @@ public class MammothRenderer extends EntityRenderer<Mammoth, MammothRenderer.Sta
 	public void extractRenderState(Mammoth m, State s, float partial) {
 		super.extractRenderState(m, s, partial);
 		s.bodyRot = Mth.rotLerp(partial, m.yBodyRotO, m.yBodyRot);
+		s.hurt = com.sparky.lanternring.client.wound.BodyHoles.of(m, partial);
 		s.variant = Mth.clamp(m.variant(), 0, 2);
 		s.clip = m.clip;
 		s.fromClip = m.fromClip;
@@ -102,10 +118,18 @@ public class MammothRenderer extends EntityRenderer<Mammoth, MammothRenderer.Sta
 		// 1.428 is the projection's scale at a 70 degree field of view.
 		int level = LmobModel.level(Math.sqrt(s.distanceToCameraSq), Math.max(1f, Math.abs(camera.projectionMatrix.m11()) / 1.428f));
 		// Posed as it is drawn, not before: every mammoth of one look shares this model, so posing early gave them all the last one's pose.
+		var gait = com.sparky.lanternring.client.wound.BeastGait.mammoth(s.hurt);
 		collector.submitCustomGeometry(pose, type, (p, vc) -> {
+			model.bend(gait);
 			model.pose(a, time, b, fromTime, blend);
 			model.draw(p, vc, light, bright, level);
 		});
+		if (s.hurt != null) {
+			pose.pushPose();
+			pose.rotateDegrees(Axis.YP, 180);
+			com.sparky.lanternring.client.wound.BodyHoles.submit(pose, collector, placed(s), s.hurt, light);
+			pose.popPose();
+		}
 		pose.popPose();
 		super.submit(s, pose, collector, camera);
 	}

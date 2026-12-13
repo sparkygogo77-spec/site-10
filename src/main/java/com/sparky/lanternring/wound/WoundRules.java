@@ -15,6 +15,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -53,13 +54,25 @@ public final class WoundRules {
 		HitProfile p = HitSettings.SERVER.of(e);
 		Wounds w = Wounds.of(e).copy();
 		BodyPart part = h.part();
-		int flags = p.bleeds ? WoundNet.BLEEDS : 0;
-		boolean skull = part.head();
+		boolean skull = part.head(), bleeds = p.bleeds && HitSettings.SERVER.blood;
+		Creatures.Creature made = Creatures.of(e);
+		w.four = made.plan().four();
+		w.stands = e instanceof Player;
 
 		// A helmet takes the first round: it is knocked off (a player's is only dented) and the brain under it is spared.
 		ItemStack hat = e.getItemBySlot(EquipmentSlot.HEAD);
 		boolean helmet = skull && !hat.isEmpty();
-		double hearts = p.hearts(part) * (skull ? headForce : force);
+		// 🩹 WOUNDSALL: a hide a round is too weak for stops it in the skin; one it gets through still takes some of it.
+		double into = skull ? headForce : force;
+		float hide = p.hide(part);
+		boolean stopped = hide > 0 && into < hide;
+		if (!stopped) into -= hide * 0.35;
+		double hearts = p.hearts(part) * into;
+		if (stopped) {
+			bleeds = false;
+			hearts = p.hearts(part) * 0.1 * into / hide;
+		}
+		int flags = (bleeds ? WoundNet.BLEEDS : 0) | (stopped ? WoundNet.STOPPED : 0);
 		if (helmet) {
 			flags |= WoundNet.HELMET;
 			hearts *= 0.4;
@@ -77,17 +90,17 @@ public final class WoundRules {
 				e.getItemBySlot(slot).hurtAndBreak(4, e, slot);
 			}
 		}
-		boolean brain = part == p.brain && !helmet;
+		boolean brain = part == p.brain && !helmet && !stopped;
 		if (brain) flags |= WoundNet.BRAIN;
 
 		// The body changes before the damage, so a killing shot is seen on it too.
 		long headWas = w.head;
 		int offWas = w.off;
 		if (!helmet) {
-			change(level, e, p, w, h, power);
-			hole(e, p, w, h, dir, power);
+			if (!stopped) change(level, e, p, w, h, power);
+			hole(e, bleeds ? Wounds.BLOOD : stopped ? Wounds.GRAZE : HitSettings.kind(e) == HitProfile.Kind.ZOMBIE || made.stuff() == Creatures.Stuff.DRY ? Wounds.DRY : Wounds.HARD, w, h, dir, stopped ? power * 0.5 : power);
 		}
-		if (p.bleeds) {
+		if (bleeds) {
 			w.bleed = Math.min(1, w.bleed + (float) (0.22 * power));
 			w.dripsUntil = level.getGameTime() + 80 + (long) (400 * w.bleed);
 		}
@@ -96,6 +109,7 @@ public final class WoundRules {
 		speed(e, w);
 
 		boolean killed;
+		DamageSource src = new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(BULLET), shooter);
 		if (e instanceof Rotwalker z && z.game() != null) {
 			String rule = skull || part == BodyPart.NECK ? "head" : part.leg() ? part.left() ? "leg_l" : "leg_r" : "body";
 			double hp = z.body() == null ? 0 : z.body().hp;
@@ -103,7 +117,6 @@ public final class WoundRules {
 			if (brain) hearts = hp / ROUND_HEART;
 			killed = !z.isAlive();
 		} else {
-			DamageSource src = new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(BULLET), shooter);
 			float before = e.getHealth() + e.getAbsorptionAmount();
 			float amount = brain ? before * 4 + 40 : (float) (hearts * 2);
 			if (amount > 0) e.hurtServer(level, src, amount);
@@ -111,23 +124,24 @@ public final class WoundRules {
 			killed = !e.isAlive();
 		}
 		if (killed) flags |= WoundNet.KILLED;
-		else adds(e, p, part, dir, power);
-		WoundNet.around(level, h.in(), 80, new WoundNet.BodyHit(e.getId(), part.ordinal(), h.in(), dir, headWas, w.head, w.off & ~offWas, flags, (float) power));
-		sound(level, p, h.in(), w.head != headWas);
+		else if (!stopped) adds(e, p, part, dir, power);
+		if (!(e instanceof Rotwalker)) Reactions.after(level, shooter, e, p, src, dir, stopped, killed);
+		WoundNet.around(level, h.in(), 80, new WoundNet.BodyHit(e.getId(), part.ordinal(), h.in(), dir, headWas, w.head, w.off & ~offWas, flags, (float) (power * (stopped ? 0.25 : 1) * (e instanceof Player ? 0.6 : Math.min(1.4, p.flinch)))));
+		sound(level, made.stuff(), bleeds, stopped, h.in(), w.head != headWas);
 		return new Result(e, part, hearts, killed, brain);
 	}
 
 	/* ---------------- what changes on the body ---------------- */
 
 	private static boolean leftOf(BodyMap.Hit h, BodyPart part) {
-		if (part.arm() || part.leg() || part.side()) return part.left();
+		if (part.arm() || part.leg() || part.side() || part.wing()) return part.left();
 		return BodyMap.unit(h.vol().box(), h.localIn()).x < 0.5f;
 	}
 
 	private static void change(ServerLevel level, LivingEntity e, HitProfile p, Wounds w, BodyMap.Hit h, double power) {
 		BodyPart part = h.part();
 		boolean left = leftOf(h, part);
-		if (p.comesApart && (h.vol().limb() == BodyMap.HEAD || h.vol().limb() == BodyMap.JAW)) {
+		if (p.comesApart && (h.vol().skull() || h.vol().limb() == BodyMap.JAW && h.vol().node() >= 0)) {
 			if (h.vol().limb() == BodyMap.JAW) {
 				// The jaw is its own box under the skull: it goes, and the floor of the skull with it.
 				w.takeOff(BodyPart.JAW);
@@ -154,9 +168,25 @@ public final class WoundRules {
 			drop(level, e, left);
 		}
 		if (p.has(part, HitProfile.LIMP)) {
-			if (left) w.legL = Math.max(1, w.legL);
-			else w.legR = Math.max(1, w.legR);
+			// Four legs: the second round into one, or one strong one, and it no longer carries anything.
+			int most = w.four ? 2 : 1, add = w.four && power > 1.5 ? 2 : 1;
+			if (part.arm()) {
+				if (left) w.foreL = Math.min(most, w.foreL + add);
+				else w.foreR = Math.min(most, w.foreR + add);
+			} else if (part == BodyPart.TAIL) w.tail = 1;
+			else if (!part.wing()) {
+				if (left) w.legL = Math.max(w.legL, Math.min(most, w.legL + add));
+				else w.legR = Math.max(w.legR, Math.min(most, w.legR + add));
+			}
 		}
+		if (part.wing()) {
+			int add = power > 1.3 && p.has(part, HitProfile.GROUND) ? 2 : 1, most = p.has(part, HitProfile.GROUND) ? 2 : 1;
+			if (left) w.wingL = Math.min(most, w.wingL + add);
+			else w.wingR = Math.min(most, w.wingR + add);
+		}
+		if (part == BodyPart.TAIL) w.tail = 1;
+		if (part == BodyPart.TRUNK) w.trunk = 1;
+		// Off the body it only comes when the body comes apart.
 		// The second round into a limb, or one strong one, takes it off from there down.
 		if (!p.comesApart || !again && power <= 1.6) return;
 		switch (part) {
@@ -183,9 +213,9 @@ public final class WoundRules {
 		e.spawnAtLocation(level, held, e.getBbHeight() * 0.5f);
 	}
 
-	private static void hole(LivingEntity e, HitProfile p, Wounds w, BodyMap.Hit h, Vec3 dir, double power) {
-		int look = p.bleeds ? Wounds.BLOOD : HitSettings.kind(e) == HitProfile.Kind.ZOMBIE ? Wounds.DRY : Wounds.HARD;
-		float size = (float) (0.055 + 0.02 * power);
+	private static void hole(Entity e, int look, Wounds w, BodyMap.Hit h, Vec3 dir, double power) {
+		// On a very big one a hole is drawn bigger, or nobody would ever see it.
+		float size = (float) ((0.055 + 0.02 * power) * Math.max(1, Math.min(3, Math.sqrt(e.getBbHeight() / 2.2))));
 		if (h.vol().node() >= 0) {
 			Vector3f a = h.localIn(), d = new Vector3f(h.localOut()).sub(a);
 			if (d.lengthSquared() > 1e-9f) d.normalize();
@@ -204,14 +234,18 @@ public final class WoundRules {
 			if (w.drags() && !z.crawling()) z.fall();
 			return;
 		}
-		AttributeInstance a = e.getAttribute(Attributes.MOVEMENT_SPEED);
-		if (a == null) return;
 		double s = w.speed();
-		if (s >= 0.999) a.removeModifier(SPEED);
-		else a.addOrUpdateTransientModifier(new AttributeModifier(SPEED, s - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+		for (var which : java.util.List.of(Attributes.MOVEMENT_SPEED, Attributes.FLYING_SPEED)) {
+			AttributeInstance a = e.getAttribute(which);
+			if (a == null) continue;
+			if (s >= 0.999) a.removeModifier(SPEED);
+			else a.addOrUpdateTransientModifier(new AttributeModifier(SPEED, s - 1, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+		}
 	}
 
 	private static void adds(LivingEntity e, HitProfile p, BodyPart part, Vec3 dir, double power) {
+		// A big one hardly feels it.
+		if (p.flinch < 0.12f) return;
 		if (p.has(part, HitProfile.SLOW)) {
 			if (e instanceof Rotwalker z) z.slow(60);
 			else e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 1, false, false));
@@ -220,7 +254,7 @@ public final class WoundRules {
 			if (e instanceof Rotwalker z) z.stagger((int) Math.round(8 + 4 * power), dir);
 			else {
 				if (e instanceof Mob m) m.getNavigation().stop();
-				double k = 0.22 * Math.min(2, power);
+				double k = 0.22 * Math.min(2, power) * Math.min(1.4, p.flinch);
 				e.push(dir.x * k, 0.04, dir.z * k);
 				e.needsSync = true;
 				if (!(e instanceof Player)) e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 8, 4, false, false));
@@ -228,13 +262,59 @@ public final class WoundRules {
 		}
 	}
 
-	private static void sound(ServerLevel level, HitProfile p, Vec3 at, boolean burst) {
+	/** What it hits is heard: flesh, dry mud, bone, armour, wood, light, jelly; a round that stops in the hide is a flat smack. */
+	private static void sound(ServerLevel level, Creatures.Stuff stuff, boolean bleeds, boolean stopped, Vec3 at, boolean burst) {
 		float v = 0.9f + level.getRandom().nextFloat() * 0.2f;
-		level.playSound(null, at.x, at.y, at.z, p.bleeds ? SoundEvents.PLAYER_ATTACK_STRONG : SoundEvents.PACKED_MUD_HIT, SoundSource.HOSTILE, 0.8f, 0.7f * v);
+		var s = switch (stuff) {
+			case FLESH -> stopped ? SoundEvents.PLAYER_ATTACK_NODAMAGE : SoundEvents.PLAYER_ATTACK_STRONG;
+			case DRY -> SoundEvents.PACKED_MUD_HIT;
+			case BONE -> SoundEvents.BONE_BLOCK_HIT;
+			case STONE -> SoundEvents.DEEPSLATE_HIT;
+			case METAL -> SoundEvents.ANVIL_LAND;
+			case WOOD -> SoundEvents.WOOD_BREAK;
+			case LIGHT -> SoundEvents.AMETHYST_BLOCK_HIT;
+			case SLIME -> SoundEvents.SLIME_BLOCK_HIT;
+			case CHITIN -> SoundEvents.TURTLE_EGG_CRACK;
+		};
+		boolean ring = stuff == Creatures.Stuff.METAL;
+		level.playSound(null, at.x, at.y, at.z, s, SoundSource.HOSTILE, ring ? 0.3f : 0.9f, (ring ? 1.8f : stopped ? 0.55f : 0.75f) * v);
+		if (stopped && !ring) level.playSound(null, at.x, at.y, at.z, SoundEvents.LEAD_BREAK, SoundSource.HOSTILE, 0.7f, 0.6f * v);
 		if (burst) {
 			level.playSound(null, at.x, at.y, at.z, SoundEvents.BONE_BLOCK_BREAK, SoundSource.HOSTILE, 1f, 0.8f * v);
 			level.playSound(null, at.x, at.y, at.z, SoundEvents.PACKED_MUD_BREAK, SoundSource.HOSTILE, 0.9f, 0.6f * v);
 		}
+	}
+
+	/** 🩹 WOUNDSALL: a round into something that is not alive and still has a body (the carriage): a hole, its sound, its harm. */
+	public static Result thing(ServerLevel level, ServerPlayer shooter, Entity e, BodyMap.Hit h, Vec3 dir, double force, double power) {
+		Wounds w = Wounds.of(e).copy();
+		w.stands = true;
+		hole(e, Wounds.HARD, w, h, dir, power);
+		// A wheel hit runs out of true.
+		BodyPart part = h.part();
+		if (part.arm()) w.foreL = part.left() ? 1 : w.foreL;
+		if (part.arm() && !part.left()) w.foreR = 1;
+		if (part.leg() && part.left()) w.legL = 1;
+		if (part.leg() && !part.left()) w.legR = 1;
+		Wounds.put(e, w);
+		e.hurtServer(level, new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(BULLET), shooter), (float) Math.min(6, force * 2));
+		WoundNet.around(level, h.in(), 80, new WoundNet.BodyHit(e.getId(), h.part().ordinal(), h.in(), dir, 0, 0, 0, e.isRemoved() ? WoundNet.KILLED : 0, (float) power * 0.2f));
+		sound(level, Creatures.of(e).stuff(), false, false, h.in(), false);
+		return new Result(null, h.part(), force, e.isRemoved(), false);
+	}
+
+	/** A bandage on: it stops bleeding and the two worst things get a step better. False when there was nothing to bind. */
+	public static boolean bind(LivingEntity e) {
+		Wounds w = Wounds.of(e).copy();
+		if (w.none()) return false;
+		w.dripsUntil = 0;
+		w.bleed = 0;
+		WoundWatch.heal(w);
+		WoundWatch.heal(w);
+		Wounds.put(e, w);
+		speed(e, w);
+		e.heal(2);
+		return true;
 	}
 
 	/** May this mob still hurt someone with its hands or its teeth? With no arm that reaches and no jaw: no. With some of them: less often. */
