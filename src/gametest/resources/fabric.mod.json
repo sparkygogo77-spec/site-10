@@ -22,6 +22,7 @@
 			"com.sparky.lanternring.test.BlueVillageServerTest",
 			"com.sparky.lanternring.test.BulletWoundServerTest",
 			"com.sparky.lanternring.test.WoundsAllServerTest",
+			"com.sparky.lanternring.test.GunBenchServerTest",
 			"com.sparky.lanternring.test.GreenPowerServerTest"
 		],
 		"fabric-client-gametest": [
@@ -32,6 +33,7 @@
 			"com.sparky.lanternring.test.BlueVillageShotsTest",
 			"com.sparky.lanternring.test.BulletWoundShotsTest",
 			"com.sparky.lanternring.test.WoundsAllShotsTest",
+			"com.sparky.lanternring.test.GunBenchShotsTest",
 			"com.sparky.lanternring.test.HitboxScreenTest",
 			"com.sparky.lanternring.test.ChargeArmTest",
 			"com.sparky.lanternring.test.WebShooterTest",
