@@ -89,7 +89,7 @@ public class GunBenchShotsTest implements FabricClientGameTest {
 			});
 			ctx.waitTicks(40);
 			ctx.runOnClient(mc -> com.sparky.lanternring.client.PanelSettings.get().shown = false);
-			String only = System.getProperty("lr.scenes", "");
+			String only = System.getProperty("lr.scenes", System.getenv().getOrDefault("LR_SCENES", ""));
 			for (GunSpec g : Guns.all()) if (only.isEmpty() || List.of(only.split(",")).contains(g.id)) {
 				List<Map<String, String>> b = new ArrayList<>();
 				b.add(Map.of());

@@ -115,6 +115,13 @@ public final class GunDraw {
 		}
 		GunModels.Places g = GunModels.of(s);
 		boolean rifle = GunParts.rifle(s.id);
+		// Nothing there yet: where the first part that fits would sit.
+		if (slot.equals("light") || slot.equals("laser") || slot.equals("grip") && rifle && GunParts.in(s, b, slot) == null) for (String id : GunParts.options(s.id, slot)) {
+			if (GunParts.byId(id) == null) continue;
+			// Beside where the light goes, so the two dots are never on each other.
+			if (slot.equals("laser") && GunParts.byId(b.parts().getOrDefault("light", "")) == null) b = b.with("light", "light1");
+			return place(s, b.with(slot, id), slot);
+		}
 		return switch (slot) {
 			case "sight" -> new Vector3f(rifle ? 0.12f : 0.04f, GunParts.irons(s.id), 0);
 			case "muzzle" -> muzzle(s, b);

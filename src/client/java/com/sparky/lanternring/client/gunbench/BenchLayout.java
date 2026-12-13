@@ -19,6 +19,8 @@ public final class BenchLayout {
 	}
 
 	public static final String[] FOOT = {"take", "shoot", "lane", "dark", "done"};
+	/** How wide each of them is against the others: as its words are. */
+	private static final int[] SHARE = {4, 8, 7, 5, 4};
 	private static final int PAD = 4, GAP = 2;
 
 	private BenchLayout() {
@@ -30,8 +32,11 @@ public final class BenchLayout {
 		m.put("gun_name", new Box(x, PAD, lw, bar));
 		int each = (rw - 2 * GAP) / 3;
 		for (Tab t : Tab.values()) m.put("tab." + t.key(), new Box(rx + t.ordinal() * (each + GAP), PAD, t == Tab.PRESETS ? rw - 2 * (each + GAP) : each, bar));
-		int row = Math.min(wide, 600), one = (row - 4 * PAD) / FOOT.length, foot = h - PAD - bar;
-		for (int i = 0; i < FOOT.length; i++) m.put(FOOT[i], new Box(w / 2 - row / 2 + i * (one + PAD), foot, one, bar));
+		int row = Math.min(wide, 640), foot = h - PAD - bar, sum = 0;
+		for (int i = 0; i < FOOT.length; i++) {
+			int from = sum * (row + PAD) / 28, to = (sum += SHARE[i]) * (row + PAD) / 28;
+			m.put(FOOT[i], new Box(w / 2 - row / 2 + from, foot, to - from - PAD, bar));
+		}
 		m.put("words", new Box(x, foot - 13, wide, 10));
 		int top = PAD * 2 + bar, high = foot - 16 - top;
 

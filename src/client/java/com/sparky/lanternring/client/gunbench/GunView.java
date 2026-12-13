@@ -78,7 +78,7 @@ final class GunView {
 		float[] x = GunDraw.bounds(s, b);
 		float wide = Math.max(0.2f, x[3] - x[0]), tall = Math.max(0.12f, x[4] - x[1]), k = Mth.clamp((zoom - 1) / 1.2f, 0, 1);
 		// Room for the kick and the turn: it never leaves the box at its first size.
-		float whole = Math.min(room.w() * 0.88f / wide, room.h() * 0.8f / (tall + wide * 0.1f));
+		float whole = Math.min(room.w() * 0.93f / wide, room.h() * 0.84f / (tall + wide * 0.1f));
 		scale = placed ? scale + (whole * zoom - scale) * ease : whole * zoom;
 		Vector3f to = new Vector3f((x[0] + x[3]) / 2, (x[1] + x[4]) / 2, 0).lerp(look, k);
 		if (placed) middle.lerp(to, ease);

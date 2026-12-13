@@ -337,8 +337,12 @@ public class BenchScreen extends Screen {
 
 	/** A number as you would say it, with its unit. */
 	private static Component unit(GunNum n, double v) {
+		return say("unit." + n.key, value(n, v));
+	}
+
+	private static String value(GunNum n, double v) {
 		boolean hundred = n == GunNum.PUSH || n == GunNum.BOUNCE || n == GunNum.LOUD;
-		return say("unit." + n.key, number(hundred ? v * 100 : v));
+		return number(hundred ? v * 100 : v);
 	}
 
 	private Component line(GunNum n, double v) {
@@ -360,7 +364,7 @@ public class BenchScreen extends Screen {
 		for (GunNum n : GunNum.values()) {
 			double a = n.get(was), b = n.get(now);
 			if (Math.abs(a - b) < 1e-6 || n == GunNum.LASER_REACH || n == GunNum.LIGHT_REACH || n == GunNum.LIGHT_WIDE) continue;
-			out.put(say("effect", say("num." + n.key), unit(n, a), unit(n, b)), LESS.contains(n) ? b < a ? GREEN : RED : MORE.contains(n) ? b > a ? GREEN : RED : WHITE);
+			out.put(say("effect", say("num." + n.key), value(n, a), unit(n, b)), LESS.contains(n) ? b < a ? GREEN : RED : MORE.contains(n) ? b > a ? GREEN : RED : WHITE);
 		}
 		if (!was.sound.equals(now.sound)) out.put(say(now.sound.startsWith("silenced") ? "effect.quiet" : "effect.sound"), WHITE);
 		return out;

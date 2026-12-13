@@ -15,7 +15,7 @@ def hexes(*h):
 WOOD = hexes("4a3220", "573b26", "63452c", "6f4f34")
 BEAM = hexes("2c1e15", "35251a", "3f2d20", "49352a")
 STEEL = hexes("3c4348", "474f55", "525b61", "616b72", "78838a")
-BOARD = hexes("20282a", "262f31", "2c3638", "0e1213")
+BOARD = hexes("52625f", "5a6b68", "637572", "1c2325")
 GREEN = hexes("1d4a2b", "26603a", "2f7a49", "45a066", "55ff77")
 BRASS = hexes("7a5420", "a67a2e", "d0a247", "f0cf7a")
 
@@ -70,7 +70,7 @@ def textures():
     for y in range(2, 16, 4):
         for x in range(2, 16, 4):
             im.putpixel((x, y), BOARD[3])
-            im.putpixel((x, y + 1), (62, 74, 76, 255))
+            im.putpixel((x, y + 1), (124, 142, 138, 255))
     save("gun_bench_board", im)
     # A drawer's front: 9 wide, 3 high, its handle in the middle; three tones, one per row of the picture.
     im = new()
@@ -150,7 +150,8 @@ LEFT = [
     box(3, 4.5, 5, 11, 9, 12, "green"), box(6, 6.5, 4.5, 8, 7.5, 5, "brass"),
     box(0, 12, 0, 16, 14, 16, "wood"), box(0, 14, 0, 16, 15, 16, "steel"),
     # the vice
-    box(9, 15, 1, 15, 16, 6, "steel"), box(9, 16, 2, 11, 18, 5, "green"), box(12.5, 16, 2, 14.5, 18, 5, "green"), box(11, 16.5, 3, 16, 17.5, 4, "steel"),
+    box(8.5, 15, 2, 13.5, 16, 6, "steel"), box(8.5, 16, 2.5, 10, 18.5, 5.5, "green"), box(11.5, 16, 2.5, 13, 18.5, 5.5, "green"),
+    box(10, 17.5, 2.5, 10.4, 18.75, 5.5, "steel"), box(11.1, 17.5, 2.5, 11.5, 18.75, 5.5, "steel"), box(10, 16.25, 3.5, 15.75, 17, 4.5, "steel"), box(15, 15.25, 3.75, 15.5, 18.25, 4.25, "brass"),
     box(0, 15, 14, 15, 30, 15, "board"), box(15, 15, 13, 16, 31, 16, "beam"), box(0, 30, 13, 15, 31, 16, "beam"),
 ]
 RIGHT = [
