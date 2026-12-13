@@ -127,7 +127,7 @@ public final class Drops {
 			default -> h.headNow() != h.headWas() ? Blocks.PACKED_MUD : Blocks.SOUL_SOIL;
 		}).defaultBlockState());
 		if (stuff == Creatures.Stuff.METAL) for (int i = 0; i < 7; i++) level.addParticle(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, -dir.x * r(0.2f, 1.4f) + r(-0.5f, 0.5f), r(0, 0.8f), -dir.z * r(0.2f, 1.4f) + r(-0.5f, 0.5f));
-		if (stuff == Creatures.Stuff.LIGHT) for (int i = 0; i < 6; i++) level.addParticle(ParticleTypes.END_ROD, at.x, at.y, at.z, r(-0.12f, 0.12f), r(-0.02f, 0.14f), r(-0.12f, 0.12f));
+		if (stuff == Creatures.Stuff.LIGHT) for (int i = 0; i < 12; i++) level.addParticle(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, r(-0.9f, 0.9f), r(-0.1f, 1.1f), r(-0.9f, 0.9f));
 		for (int i = 0; i < 8; i++) level.addParticle(dust, at.x, at.y, at.z, dir.x * r(-0.4f, 1.6f) + r(-0.5f, 0.5f), r(0, 0.9f), dir.z * r(-0.4f, 1.6f) + r(-0.5f, 0.5f));
 		for (int i = 0; i < 3; i++) ShotFx.puff(Minecraft.getInstance(), at, new Vec3(dir.x * r(0, 0.08f), r(0, 0.03f), dir.z * r(0, 0.08f)), 0.35f);
 	}

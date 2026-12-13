@@ -94,7 +94,7 @@ public final class Cut {
 
 	private static void hanging(ModelPart part, Matrix4f at, boolean brim, List<float[]> out) {
 		((ModelPartAccessor) (Object) part).lanternring$children().forEach((name, c) -> {
-			if (!c.visible || WoundedModel.limb(name) >= 0 || !brim && name.startsWith("hat")) return;
+			if (!c.visible || !WoundedModel.hangs(name) || !brim && name.startsWith("hat")) return;
 			PartPose p = c.getInitialPose();
 			Matrix4f m = new Matrix4f(at).translate(p.x() / 16, p.y() / 16, p.z() / 16).rotateZYX(p.zRot(), p.yRot(), p.xRot()).scale(p.xScale(), p.yScale(), p.zScale());
 			boxes(c, m, out);
@@ -428,6 +428,11 @@ public final class Cut {
 
 	/** The first skin a line meets, at {@code o} going {@code d} (from a little before {@code o}), or null. */
 	static Spot meet(Skin s, Vector3f o, Vector3f d) {
+		return meet(s, o, d, false);
+	}
+
+	/** {@code any}: also a side that faces away (loose fur has no inside); the spot then looks back along the line. */
+	static Spot meet(Skin s, Vector3f o, Vector3f d, boolean any) {
 		Spot best = null;
 		Vector3f a = new Vector3f(), b = new Vector3f(), c = new Vector3f(), e1 = new Vector3f(), e2 = new Vector3f(), h = new Vector3f(), q = new Vector3f(), r = new Vector3f();
 		for (float[] p : s.polys) {
@@ -451,7 +456,8 @@ public final class Cut {
 				if (t < -0.35f || best != null && t >= best.t) continue;
 				Vector3f nr = new Vector3f(p[5], p[6], p[7]);
 				// Only a side that faces the gun.
-				if (nr.dot(d) > 0.02f) continue;
+				if (any) nr = new Vector3f(d).negate().normalize();
+				else if (nr.dot(d) > 0.02f) continue;
 				best = new Spot(new Vector3f(d).mul(t).add(o), nr, t);
 			}
 		}

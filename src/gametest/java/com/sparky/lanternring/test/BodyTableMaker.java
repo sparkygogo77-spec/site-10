@@ -96,7 +96,10 @@ public class BodyTableMaker implements FabricClientGameTest {
 		JsonArray parts = new JsonArray();
 		if (r instanceof Carved c) {
 			LanternRing.LOGGER.info("BODY {} has {} of its own", e.getType(), c.placed(state).size());
-			for (Carved.Placed p : c.placed(state)) add(parts, p.name(), p.skin().box(), p.at());
+			for (Carved.Placed p : c.placed(state)) {
+				List<float[]> s = slices(p.skin().polys(), p.skin().box());
+				for (int i = 0; i < s.size(); i++) add(parts, p.name() + (i == 0 ? "" : "#" + i), s.get(i), p.at());
+			}
 		} else {
 			List<Seen> seen = new ArrayList<>();
 			InvocationHandler h = new InvocationHandler() {
@@ -144,6 +147,42 @@ public class BodyTableMaker implements FabricClientGameTest {
 			add(out, path + (i == 0 ? "" : "#" + i), new float[] {-c.maxX / 16, -c.maxY / 16, c.minZ / 16, -c.minX / 16, -c.minY / 16, c.maxZ / 16}, new Matrix4f(m).scale(-1, -1, 1));
 		}
 		((ModelPartAccessor) (Object) p).lanternring$children().forEach((n, c) -> walk(out, c, path.isEmpty() ? n : path + "/" + n, m));
+	}
+
+	private static float room(float[] b) {
+		return (b[3] - b[0]) * (b[4] - b[1]) * (b[5] - b[2]);
+	}
+
+	/** A bent or ragged part (a tusk) as a row of boxes along it, when that leaves out a good share of the air; biggest first. */
+	private static List<float[]> slices(List<float[]> polys, float[] box) {
+		int k = 0;
+		for (int i = 1; i < 3; i++) if (box[3 + i] - box[i] > box[3 + k] - box[k]) k = i;
+		List<float[]> best = List.of(box);
+		float least = room(box) * 0.8f;
+		for (int n = 2; n <= 7; n++) {
+			float[][] s = new float[n][];
+			for (float[] p : polys) {
+				float mid = 0;
+				for (int i = 0; i < p.length; i += 8) mid += p[i + k] / (p.length / 8);
+				int at = Math.clamp((int) ((mid - box[k]) / (box[3 + k] - box[k]) * n), 0, n - 1);
+				if (s[at] == null) s[at] = new float[] {9e9f, 9e9f, 9e9f, -9e9f, -9e9f, -9e9f};
+				for (int i = 0; i < p.length; i += 8) for (int a = 0; a < 3; a++) {
+					s[at][a] = Math.min(s[at][a], p[i + a]);
+					s[at][3 + a] = Math.max(s[at][3 + a], p[i + a]);
+				}
+			}
+			float sum = 0;
+			List<float[]> l = new ArrayList<>();
+			for (float[] b : s) if (b != null) {
+				sum += room(b);
+				l.add(b);
+			}
+			if (sum > least) continue;
+			least = sum * 0.9f;
+			l.sort((a, b) -> Float.compare(room(b), room(a)));
+			best = l;
+		}
+		return best;
 	}
 
 	private static float size(ModelPart.Cube c) {

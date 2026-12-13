@@ -142,7 +142,7 @@ public final class OwnWounds {
 			float[] b = skin.box();
 			float mx = (b[0] + b[3]) / 2, mz = (b[2] + b[5]) / 2;
 			for (int i = 0; i < 4; i++) {
-				float a = i * Mth.HALF_PI, y = Mth.lerp(0.52f + 0.07f * (i % 3), b[1], b[4]);
+				float a = i * Mth.HALF_PI, y = Mth.lerp(0.6f + 0.09f * i, b[1], b[4]);
 				Vector3f d = new Vector3f(-Mth.cos(a), 0, -Mth.sin(a));
 				Cut.Spot s = Cut.meet(skin, new Vector3f(mx - d.x, y, mz - d.z), d);
 				if (s != null) Cut.decal(s, i % 2 == 0 ? 0.075f : 0.055f, blood ? WoundTex.HOLE_BLOOD : WoundTex.HOLE_DRY, i, 0.018f).draw(new Matrix4f(), pose, vc, light, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);

@@ -1222,7 +1222,7 @@
 	"hitbox.lanternring.words.part": "%s: %s",
 	"hitbox.lanternring.words.brain": "%s: the brain, one shot kills",
 	"hitbox.lanternring.words.own": "%s has its own numbers. Reset this one puts it back with the rest.",
-	"hitbox.lanternring.words.same": "%s goes by the numbers of all in %s until you change one here.",
+	"hitbox.lanternring.words.same": "%s starts with its own numbers; what you set for all in %s reaches it too.",
 	"hitbox.lanternring.words.locked": "Only the world's owner and its operators can change these.",
 	"hitbox.lanternring.words.sure.bodies": "Every body goes back to its start numbers. Press again to do it.",
 	"hitbox.lanternring.words.sure.guns": "Every gun goes back to its start rate. Press again to do it.",

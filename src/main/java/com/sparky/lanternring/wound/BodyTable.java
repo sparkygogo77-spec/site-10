@@ -49,6 +49,7 @@ public final class BodyTable {
 		}
 		List<Raw> raws = new ArrayList<>();
 		Map<String, Vector3f> heads = new HashMap<>();
+		Map<String, Integer> segs = new HashMap<>();
 		for (JsonElement e : o.getAsJsonArray("parts")) {
 			JsonObject p = e.getAsJsonObject();
 			String n = p.get("n").getAsString();
@@ -61,7 +62,9 @@ public final class BodyTable {
 			Matrix4f at = new Matrix4f().translate(t[0], t[1], t[2]).rotate(new Quaternionf(t[3], t[4], t[5], t[6]).normalize());
 			boolean right = at.transformPosition(new Vector3f((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2)).x > 0;
 			String told = say.get(Limbs.last(n));
-			int limb = told == null ? Limbs.of(n, right) : limb(told, right);
+			int dot = told == null ? -1 : told.indexOf('.');
+			if (dot > 0) segs.put(Limbs.last(n), told.charAt(dot + 1) - '0');
+			int limb = told == null ? Limbs.of(n, right) : limb(dot > 0 ? told.substring(0, dot) : told, right);
 			if (limb == Limbs.BOTH_ARMS || limb == Limbs.BOTH_LEGS) {
 				float mid = (b[0] + b[3]) / 2;
 				boolean arms = limb == Limbs.BOTH_ARMS;
@@ -76,7 +79,7 @@ public final class BodyTable {
 			Vector3f neck = null;
 			for (Map.Entry<String, Vector3f> e : heads.entrySet())
 				if ((r.n + "/").startsWith(e.getKey() + "/") || r.n.startsWith(e.getKey() + "#")) neck = neck == null || e.getKey().length() < 5 ? e.getValue() : neck;
-			pieces.add(new Piece(r.limb, most.get(r.limb) == r, Limbs.seg(r.n), r.n, r.b, r.at, neck));
+			pieces.add(new Piece(r.limb, most.get(r.limb) == r, segs.getOrDefault(Limbs.last(r.n), Limbs.seg(r.n)), r.n, r.b, r.at, neck));
 		}
 		skull = round(BodyMap.HEAD, true);
 		float[] body = round(BodyMap.BODY, false);

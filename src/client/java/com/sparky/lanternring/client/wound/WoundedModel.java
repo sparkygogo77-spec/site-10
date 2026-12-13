@@ -461,6 +461,14 @@ public final class WoundedModel {
 
 	/* ---------------- drawing it ---------------- */
 
+	/** A part under another that only hangs on it (a hat, a sleeve, an ear) and is cut with it; a limb of its own is not. */
+	static boolean hangs(String name) {
+		if (limb(name) >= 0) return false;
+		int l = Limbs.of(name, false);
+		return l != BodyMap.WING_L && l != BodyMap.WING_R && l != BodyMap.TAIL && l != BodyMap.ARM_L && l != BodyMap.ARM_R && l != BodyMap.LEG_L && l != BodyMap.LEG_R && l != BodyMap.NECK;
+	}
+
+	private static final List<ModelPart> HUNG = new ArrayList<>();
 	private static final List<Node> HIDDEN = new ArrayList<>();
 	private static Body now;
 
@@ -471,16 +479,24 @@ public final class WoundedModel {
 		HIDDEN.clear();
 		if (now.w.none()) return true;
 		for (Node n : frame(model).nodes) if (n.part.visible && changed(n, now.w) && shape(n, true) != null) {
-			n.part.visible = false;
+			// Only its own boxes and what hangs on it: a head set on the trunk is still drawn.
+			n.part.skipDraw = true;
 			HIDDEN.add(n);
+			((ModelPartAccessor) (Object) n.part).lanternring$children().forEach((name, c) -> {
+				if (c.visible && hangs(name)) {
+					c.visible = false;
+					HUNG.add(c);
+				}
+			});
 		}
 		return true;
 	}
 
 	/** After it: the hidden parts as they are now, with the same picture. */
 	public static void skin(PoseStack stack, VertexConsumer vc, int light, int overlay, int tint) {
+		for (ModelPart p : HUNG) p.visible = true;
+		HUNG.clear();
 		for (Node n : HIDDEN) {
-			n.part.visible = true;
 			WoundDraw.Shape s = shape(n, true);
 			if (s == null) continue;
 			stack.pushPose();
@@ -491,7 +507,9 @@ public final class WoundedModel {
 	}
 
 	public static void end() {
-		for (Node n : HIDDEN) n.part.visible = true;
+		for (ModelPart p : HUNG) p.visible = true;
+		HUNG.clear();
+		for (Node n : HIDDEN) n.part.skipDraw = false;
 		HIDDEN.clear();
 		now = null;
 	}

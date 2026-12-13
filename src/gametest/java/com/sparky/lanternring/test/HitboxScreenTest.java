@@ -90,6 +90,7 @@ public class HitboxScreenTest implements FabricClientGameTest {
 		List<String> bad = new ArrayList<>();
 		for (int w = 320; w <= 3840; w += w < 800 ? 7 : 97) for (int h = 240; h <= 2160; h += h < 600 ? 5 : 83) {
 			bad.addAll(HitboxLayout.wrong(HitboxLayout.bodies(w, h), w, h));
+			bad.addAll(HitboxLayout.wrong(HitboxLayout.bodies(w, h, true), w, h));
 			for (int guns : new int[] {1, 8, 30}) bad.addAll(HitboxLayout.wrong(HitboxLayout.guns(w, h, guns), w, h));
 			n++;
 		}
@@ -158,9 +159,11 @@ public class HitboxScreenTest implements FabricClientGameTest {
 			// One creature of a kind has its own numbers and leaves the rest alone.
 			press(ctx, "kind.4", 0.5);
 			press(ctx, "next", 0.5);
+			press(ctx, "side.whole", 0.5);
 			press(ctx, "bleeds", 0.5);
+			press(ctx, "side.part", 0.5);
 			ctx.waitTicks(5);
-			server(ctx, () -> !HitSettings.SERVER.of(HitProfile.Kind.ANIMAL).bleeds && HitSettings.SERVER.write().contains("\"bleeds\":true"), "one animal bleeds, the others not");
+			server(ctx, () -> HitSettings.SERVER.of(HitProfile.Kind.ANIMAL).bleeds && HitSettings.SERVER.write().contains("\"bleeds\":false"), "one animal no longer bleeds, the others do");
 			press(ctx, "reset_all", 0.5);
 			must(HitSettings.SERVER.write().contains("\"bleeds\":true"), "Reset all asks first");
 			press(ctx, "reset_all", 0.5);
@@ -202,7 +205,9 @@ public class HitboxScreenTest implements FabricClientGameTest {
 			ctx.waitTicks(5);
 			press(ctx, "tab.bodies", 0.5);
 			press(ctx, "hearts", 0.9);
+			press(ctx, "side.whole", 0.5);
 			press(ctx, "apart", 0.5);
+			press(ctx, "side.part", 0.5);
 			must(HitSettings.SERVER.of(HitProfile.Kind.ZOMBIE).same(HitProfile.fresh(HitProfile.Kind.ZOMBIE)), "a guest changes nothing");
 			ctx.takeScreenshot("hitbox_locked");
 			ctx.runOnClient(mc -> HitClient.mayEdit = true);

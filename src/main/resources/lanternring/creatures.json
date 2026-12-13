@@ -30,7 +30,7 @@
 "axolotl frog tadpole": {"plan":"quad","blood":"red","moods":"flee","flinch":1.2},
 "strider": {"plan":"bird","blood":"C4501E","moods":"yelp flee","hide":0.6,"flinch":0.3},
 "creeper": {"plan":"quad","blood":"4E7A34","moods":"turn","flinch":0.8},
-"lanternring:mammoth *mammoth *elephant": {"plan":"quad","blood":"red","moods":"turn herd","hide":2,"flinch":0.04,"brain":true,"limbs":{"1":"body","3":"arm","5":"arm","7":"arm","9":"arm","11":"arm","13":"arm","15":"horn","17":"horn","19":"head","20":"trunk","21":"trunk","22":"trunk","23":"trunk","24":"trunk","25":"trunk","26":"trunk","34":"horn","35":"horn","37":"leg","39":"leg","41":"leg","43":"leg","45":"leg","47":"leg","49":"tail"}},
+"lanternring:mammoth *mammoth *elephant": {"plan":"quad","blood":"red","moods":"turn herd","hide":2,"flinch":0.04,"brain":true,"limbs":{"1":"body","3":"arm.2","5":"arm.1","7":"arm.0","9":"arm.2","11":"arm.1","13":"arm.0","15":"horn","17":"horn","19":"head","20":"trunk","21":"trunk","22":"trunk","23":"trunk","24":"trunk","25":"trunk","26":"trunk","34":"horn","35":"horn","37":"leg.2","39":"leg.1","41":"leg.0","43":"leg.2","45":"leg.1","47":"leg.0","49":"tail"}},
 
 "chicken": {"plan":"bird","blood":"red","moods":"yelp flee herd","flinch":1.5},
 "parrot bat": {"plan":"flyer","blood":"red","moods":"yelp flee","flinch":1.5},

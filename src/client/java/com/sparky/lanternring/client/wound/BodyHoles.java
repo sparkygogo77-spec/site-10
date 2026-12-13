@@ -29,6 +29,8 @@ public final class BodyHoles {
 		}
 	};
 
+	private static final Cut.Quads[] CLOT = {Cut.box(1, 1, 1, WoundTex.FRESH, 9), Cut.box(1, 1, 1, WoundTex.PALE_FRESH, 9), Cut.box(1, 1, 1, WoundTex.SHELL, 9)};
+
 	private BodyHoles() {
 	}
 
@@ -49,16 +51,25 @@ public final class BodyHoles {
 		if (hurt == null || hurt.w.holes.isEmpty()) return;
 		collector.order(1).submitCustomGeometry(stack, RenderTypes.entityCutout(WoundTex.ID), (pose, vc) -> {
 			for (Wounds.Hole h : hurt.w.holes) {
-				Met m = MET.computeIfAbsent((long) hurt.id << 32 | h.id(), k -> meet(parts, h));
+				Met m = MET.computeIfAbsent((long) hurt.id << 32 | h.id(), k -> meet(parts, h, hurt.made.hide() >= 1.5f && hurt.made.stuff() == Creatures.Stuff.FLESH));
 				if (m.part < 0 || m.part >= parts.size()) continue;
 				Matrix4f at = parts.get(m.part).at();
-				float size = h.size() / Math.max(0.01f, at.getScale(new Vector3f()).x);
-				Cut.decal(m.spot, size, WoundTex.hole(h.look(), hurt.made), h.id() & 3, 0).draw(at, pose, vc, light, OverlayTexture.NO_OVERLAY, WoundTex.ink(h.look(), hurt.made));
+				float unit = 1 / Math.max(1e-6f, at.getScale(new Vector3f()).x);
+				// In a coat as thick as a mammoth's a hole lies matted on top, wider, or the hair hides it.
+				boolean fur = hurt.made.hide() >= 1.5f && hurt.made.stuff() == Creatures.Stuff.FLESH;
+				if (fur) {
+					// Matted hair: a clot that stands out of the coat, the hole in its face.
+					float wide = h.size() * 1.5f * unit, deep = 0.34f * unit;
+					Matrix4f clot = new Matrix4f(at).translate(m.spot.at()).rotate(new org.joml.Quaternionf().rotationTo(new Vector3f(0, 0, 1), m.spot.normal()));
+					boolean wet = h.look() == Wounds.BLOOD;
+					CLOT[wet ? WoundTex.red(hurt.made) ? 0 : 1 : 2].draw(clot.scale(wide, wide, deep * (wet ? 1 : 0.8f)), pose, vc, light, OverlayTexture.NO_OVERLAY, WoundTex.ink(h.look(), hurt.made));
+				}
+				Cut.decal(m.spot, h.size() * unit * (fur ? 1.5f : 1), WoundTex.hole(h.look(), hurt.made), h.id() & 3, fur ? 0.175f * unit : 0).draw(at, pose, vc, light, OverlayTexture.NO_OVERLAY, WoundTex.ink(h.look(), hurt.made));
 			}
 		});
 	}
 
-	private static Met meet(List<Carved.Placed> parts, Wounds.Hole h) {
+	private static Met meet(List<Carved.Placed> parts, Wounds.Hole h, boolean fur) {
 		Met best = null;
 		float near = Float.MAX_VALUE;
 		for (int pass = 0; pass < 2 && best == null; pass++) for (int i = 0; i < parts.size(); i++) {
@@ -73,7 +84,7 @@ public final class BodyHoles {
 				far = (to.length() + new Vector3f(to).cross(d).length() * 3) * unit;
 				d = to.normalize();
 			}
-			Cut.Spot s = Cut.meet(p.skin(), o, d);
+			Cut.Spot s = Cut.meet(p.skin(), o, d, fur);
 			if (s == null) continue;
 			float t = pass == 0 ? s.t() * unit : far;
 			if (t >= near) continue;
