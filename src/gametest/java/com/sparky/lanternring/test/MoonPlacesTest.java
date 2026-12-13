@@ -84,6 +84,17 @@ public class MoonPlacesTest implements FabricClientGameTest {
 			check(world, probe, 8, 4, 6, Blocks.HONEYCOMB_BLOCK, 4, 1);
 			Place star = see(ctx, world, at.get(Kind.STAR), "place_star", 13, 14, 7, 22);
 			check(world, star, 12, 6, 6, MoonGear.STAR_ORE, 5, 0);
+			// Nobody has put a creature here yet: these came with the ground, or by themselves at night.
+			world.getServer().runCommand("time set 60000");
+			ctx.waitTicks(400);
+			world.getServer().runOnServer(server -> {
+				Map<String, Integer> wild = new java.util.TreeMap<>();
+				for (var e : server.getLevel(MoonWorld.MOON).getAllEntities()) if (e instanceof net.minecraft.world.entity.Mob) wild.merge(e.getType().toShortString(), 1, Integer::sum);
+				LanternRing.LOGGER.info("MOONLIFE wild: {}", wild);
+				yes(wild.getOrDefault("dust_hopper", 0) > 2, "no wild hoppers: " + wild);
+				yes(wild.getOrDefault("shellback", 0) > 0, "no wild shellbacks: " + wild);
+				yes(wild.getOrDefault("rille_stalker", 0) > 0, "no wild stalkers: " + wild);
+			});
 			Place garden = see(ctx, world, at.get(Kind.GARDEN), "place_garden", at.get(Kind.GARDEN).r() * 0.55, at.get(Kind.GARDEN).r() * 0.55, 20, 20);
 			check(world, garden, 45, 30, 30, MoonGear.MOONSTONE_BLOCK, 40, 0);
 			Place hollow = see(ctx, world, at.get(Kind.HOLLOW), "place_hollow", at.get(Kind.HOLLOW).r() * 0.6, at.get(Kind.HOLLOW).r() * 0.5, 16, 18);
