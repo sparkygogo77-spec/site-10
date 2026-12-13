@@ -36,7 +36,7 @@ public final class BenchLayout {
 		int top = PAD * 2 + bar, high = foot - 16 - top;
 
 		// Left: the gun, and under it what one shot of it is like.
-		int feel = Math.clamp(high * 27 / 100, 46, 110), fy = top + high - feel, bw = Math.clamp(lw * 26 / 100, 42, 110), fire = (feel - GAP) * 58 / 100;
+		int feel = Math.clamp(Math.min(high * 27 / 100, lw * 35 / 100), 46, 110), fy = top + high - feel, bw = Math.clamp(lw * 26 / 100, 42, 110), fire = (feel - GAP) * 58 / 100;
 		m.put("gun", new Box(x, top, lw, high - feel - PAD));
 		m.put("fire", new Box(x, fy, bw, fire));
 		m.put("aim", new Box(x, fy + fire + GAP, bw, feel - GAP - fire));
