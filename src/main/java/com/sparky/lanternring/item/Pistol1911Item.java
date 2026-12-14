@@ -25,13 +25,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The 1911 (J, 2026-10-13: "I'd even like a nice 1911 added as a new item"). Right-click fires a
- * hitscan .45 round with a muzzle flash; the magazine holds {@link #MAGAZINE}. Sneak + right-click
- * or R reloads (RingTuning.PISTOL_RELOAD), and an empty magazine reloads on the next pull.
- * The model is J's, from Blender; until it lands a flat stand-in texture is used.
+ * The 1911 (J, 2026-10-13: "I'd even like a nice 1911 added as a new item"). Left-click fires a
+ * hitscan .45 round with a muzzle flash, right-click held aims, as in the Builder; the magazine holds {@link #MAGAZINE}.
+ * R reloads (RingTuning.PISTOL_RELOAD), and an empty magazine reloads on the next pull.
+ * The model is J's, from Blender (gun1911b B, rated 8): client GunModelRenderer and GunFirstPerson.
  */
 public class Pistol1911Item extends Item {
-	public static final int MAGAZINE = 7;
+	/** 🧟 ZOMBIEMOD: 8, as 🔫 GUN1911's card has it (zombies.json start_gun.magazine). */
+	public static final int MAGAZINE = 8;
 	static final double RANGE = 64;
 	static final float DAMAGE = 8f;
 	/** Ticks between shots (semi-automatic). */
@@ -42,63 +43,41 @@ public class Pistol1911Item extends Item {
 		super(properties);
 	}
 
+	/** 🔧 GUNBENCH: how many the magazine on it holds. */
+	public static int magazine(ItemStack stack) {
+		var s = com.sparky.lanternring.gunbench.GunTuner.of(stack, com.sparky.lanternring.gunbench.GunTuner.view);
+		return s == null ? MAGAZINE : s.magazine(false);
+	}
+
 	public static int rounds(ItemStack stack) {
-		return Mth.clamp(stack.getOrDefault(ModComponents.ROUNDS, MAGAZINE), 0, MAGAZINE);
+		return Mth.clamp(stack.getOrDefault(ModComponents.ROUNDS, MAGAZINE), 0, magazine(stack));
 	}
 
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
-		ItemStack stack = player.getItemInHand(hand);
-		if (player.getCooldowns().isOnCooldown(stack)) return InteractionResult.FAIL;
-		if (!(level instanceof ServerLevel server)) return InteractionResult.CONSUME;
-		if (player.isShiftKeyDown() || rounds(stack) == 0) {
-			reload(player, stack);
-		} else {
-			fire(server, player, stack, hand);
-		}
+		// 🧟 KINO: as in the Builder, left click fires (client GunInput) and right click held aims down the sights.
+		player.startUsingItem(hand);
 		return InteractionResult.CONSUME;
 	}
 
-	/** Starts a reload: the magazine is full once the cooldown runs out. */
-	public static void reload(Player player, ItemStack stack) {
-		if (!(player.level() instanceof ServerLevel level) || player.getCooldowns().isOnCooldown(stack)) return;
-		if (rounds(stack) >= MAGAZINE) return;
-		stack.set(ModComponents.ROUNDS, MAGAZINE);
-		player.getCooldowns().addCooldown(stack, Math.max(1, RingTuning.PISTOL_RELOAD.ticks()));
-		level.playSound(null, player.blockPosition(), SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.PLAYERS, 0.6f, 1.8f);
-		level.playSound(null, player.blockPosition(), SoundEvents.CROSSBOW_LOADING_END.value(), SoundSource.PLAYERS, 0.7f, 1.6f);
-		if (player instanceof ServerPlayer sp) sp.sendOverlayMessage(Component.translatable("message.lanternring.pistol_reload").withStyle(ChatFormatting.GRAY));
+	@Override
+	public int getUseDuration(ItemStack stack, LivingEntity user) {
+		return 72000;
 	}
 
-	private static void fire(ServerLevel level, Player player, ItemStack stack, InteractionHand hand) {
-		stack.set(ModComponents.ROUNDS, rounds(stack) - 1);
-		player.getCooldowns().addCooldown(stack, REFIRE);
-		RingPowers.Target aim = RingPowers.trace(level, player, RANGE);
-		Vec3 look = player.getLookAngle();
-		Vec3 side = look.cross(new Vec3(0, 1, 0));
-		side = side.lengthSqr() < 1e-4 ? Vec3.ZERO : side.normalize();
-		float f = (player.getMainArm() == net.minecraft.world.entity.HumanoidArm.RIGHT) == (hand == InteractionHand.MAIN_HAND) ? 1f : -1f;
-		Vec3 muzzle = player.getEyePosition().add(look.scale(1.5)).add(side.scale(0.35 * f)).add(0, -0.25, 0);
-		// The muzzle flash and the round's trail.
-		level.sendParticles(ParticleTypes.SMALL_FLAME, muzzle.x, muzzle.y, muzzle.z, 2, 0.02, 0.02, 0.02, 0.01);
-		level.sendParticles(ParticleTypes.SMOKE, muzzle.x, muzzle.y, muzzle.z, 2, 0.02, 0.02, 0.02, 0.01);
-		Vec3 path = aim.pos().subtract(muzzle);
-		int steps = Math.min(48, (int) (path.length() * 1.5));
-		for (int i = 2; i < steps; i++) {
-			Vec3 p = muzzle.add(path.scale(i / (double) steps));
-			level.sendParticles(TRACE, p.x, p.y, p.z, 1, 0, 0, 0, 0);
-		}
-		level.playSound(null, player.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.45f, 2.0f);
-		level.playSound(null, player.blockPosition(), SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.PLAYERS, 1.0f, 0.8f);
-		if (aim.entity() instanceof LivingEntity target) {
-			target.hurtServer(level, level.damageSources().playerAttack(player), DAMAGE);
-			level.sendParticles(ParticleTypes.CRIT, aim.pos().x, aim.pos().y, aim.pos().z, 6, 0.1, 0.1, 0.1, 0.2);
-		} else if (aim.hitBlock()) {
-			level.sendParticles(ParticleTypes.SMOKE, aim.pos().x, aim.pos().y, aim.pos().z, 4, 0.05, 0.05, 0.05, 0.02);
-		}
-		if (player instanceof ServerPlayer sp) {
-			sp.sendOverlayMessage(Component.translatable("message.lanternring.pistol_rounds", rounds(stack), MAGAZINE).withStyle(ChatFormatting.GRAY));
-		}
+	@Override
+	public net.minecraft.world.item.ItemUseAnimation getUseAnimation(ItemStack stack) {
+		return net.minecraft.world.item.ItemUseAnimation.NONE;
+	}
+
+	@Override
+	public boolean canDestroyBlock(ItemStack stack, net.minecraft.world.level.block.state.BlockState state, Level level, net.minecraft.core.BlockPos pos, LivingEntity user) {
+		return false;
+	}
+
+	/** R: reloads, in a zombies game or out of one (ZombieGun). */
+	public static void reload(Player player, ItemStack stack) {
+		if (player instanceof ServerPlayer p) com.sparky.lanternring.zombies.ZombieGun.reloadHeld(p);
 	}
 
 	@Override
@@ -109,12 +88,12 @@ public class Pistol1911Item extends Item {
 
 	@Override
 	public boolean isBarVisible(ItemStack stack) {
-		return rounds(stack) < MAGAZINE;
+		return rounds(stack) < magazine(stack);
 	}
 
 	@Override
 	public int getBarWidth(ItemStack stack) {
-		return Math.round(13f * rounds(stack) / MAGAZINE);
+		return Math.round(13f * rounds(stack) / magazine(stack));
 	}
 
 	@Override
@@ -124,7 +103,7 @@ public class Pistol1911Item extends Item {
 
 	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> tooltip, TooltipFlag flag) {
-		tooltip.accept(Component.translatable("message.lanternring.pistol_rounds", rounds(stack), MAGAZINE).withStyle(ChatFormatting.GRAY));
+		tooltip.accept(Component.translatable("message.lanternring.pistol_rounds", rounds(stack), magazine(stack)).withStyle(ChatFormatting.GRAY));
 		tooltip.accept(Component.translatable("item.lanternring.pistol_1911.desc").withStyle(ChatFormatting.DARK_GRAY));
 	}
 }

@@ -1,0 +1,154 @@
+{
+ "title": "Zombies: the 1911 hits for 40 close, about 33 at 20 blocks, 25 far; head ×2",
+ "lane": "zombiemod",
+ "ticks": 32,
+ "scene": [
+  {
+   "from": [
+    0,
+    40,
+    0
+   ],
+   "to": [
+    43,
+    40,
+    8
+   ],
+   "block": "minecraft:stone"
+  }
+ ],
+ "standin": {
+  "at": [
+   1.5,
+   41,
+   3.5
+  ],
+  "yaw": -90,
+  "mode": "creative"
+ },
+ "steps": [
+  {
+   "at": 1,
+   "do": "spawn_zombie",
+   "mob": "near",
+   "target": [
+    11.5,
+    41,
+    1.5
+   ],
+   "round": 20,
+   "tier": "walk",
+   "speed": 1.6,
+   "idle": 1
+  },
+  {
+   "at": 1,
+   "do": "spawn_zombie",
+   "mob": "mid",
+   "target": [
+    21.5,
+    41,
+    3.5
+   ],
+   "round": 20,
+   "tier": "walk",
+   "speed": 1.6,
+   "idle": 1
+  },
+  {
+   "at": 1,
+   "do": "spawn_zombie",
+   "mob": "far",
+   "target": [
+    41.5,
+    41,
+    5.5
+   ],
+   "round": 20,
+   "tier": "walk",
+   "speed": 1.6,
+   "idle": 1
+  },
+  {
+   "at": 1,
+   "do": "spawn_zombie",
+   "mob": "head",
+   "target": [
+    41.5,
+    41,
+    7.5
+   ],
+   "round": 20,
+   "tier": "walk",
+   "speed": 1.6,
+   "idle": 1
+  },
+  {
+   "at": 25,
+   "do": "fire_at",
+   "mob": "near",
+   "part": "body"
+  },
+  {
+   "at": 26,
+   "do": "fire_at",
+   "mob": "mid",
+   "part": "body"
+  },
+  {
+   "at": 27,
+   "do": "fire_at",
+   "mob": "far",
+   "part": "body"
+  },
+  {
+   "at": 28,
+   "do": "fire_at",
+   "mob": "head",
+   "part": "head"
+  }
+ ],
+ "checks": [
+  {
+   "at": 25,
+   "what": "damage_was",
+   "mob": "near",
+   "value": 40,
+   "why": "full 40 inside 12 blocks"
+  },
+  {
+   "at": 26,
+   "what": "damage_was",
+   "mob": "mid",
+   "value": 33.3,
+   "tol": 0.3,
+   "why": "about 33 at 20 blocks"
+  },
+  {
+   "at": 27,
+   "what": "damage_was",
+   "mob": "far",
+   "value": 25,
+   "why": "25 from 30 blocks on"
+  },
+  {
+   "at": 28,
+   "what": "damage_was",
+   "mob": "head",
+   "value": 50,
+   "why": "a head shot far out is 25 × 2"
+  }
+ ],
+ "camera": {
+  "at": [
+   -3,
+   45,
+   -4
+  ],
+  "look": [
+   20,
+   41,
+   4
+  ]
+ }
+}

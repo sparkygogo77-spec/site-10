@@ -55,7 +55,13 @@ public class LanternRing implements ModInitializer {
 		com.sparky.lanternring.corps.BlueDefence.init();
 		com.sparky.lanternring.carriage.Carriages.init();
 		com.sparky.lanternring.mob.MobEggs.init();
+		com.sparky.lanternring.zombies.Zombies.init();
 		ModEffects.init();
+		PayloadTypeRegistry.serverboundPlay().register(com.sparky.lanternring.net.GunInputPayload.TYPE, com.sparky.lanternring.net.GunInputPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(com.sparky.lanternring.net.ZmHudPayload.TYPE, com.sparky.lanternring.net.ZmHudPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(com.sparky.lanternring.net.ZmFeelPayload.TYPE, com.sparky.lanternring.net.ZmFeelPayload.CODEC);
+		net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(com.sparky.lanternring.net.GunInputPayload.TYPE,
+				(payload, context) -> com.sparky.lanternring.zombies.ZombieGun.input(context.player(), payload.what()));
 		PayloadTypeRegistry.serverboundPlay().register(ToggleFlightPayload.TYPE, ToggleFlightPayload.CODEC);
 		ModeWheel.register();
 		PayloadTypeRegistry.clientboundPlay().register(RingFxPayload.TYPE, RingFxPayload.CODEC);
@@ -72,6 +78,9 @@ public class LanternRing implements ModInitializer {
 		PayloadTypeRegistry.clientboundPlay().register(BuildAreaPayload.TYPE, BuildAreaPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(BuildStatePayload.TYPE, BuildStatePayload.CODEC);
 		RingFlight.register();
+		// 🩸 BULLETWOUND: rounds in the air, wounds, J's hitboxes and rates of fire.
+		com.sparky.lanternring.wound.Ballistics.register();
+		com.sparky.lanternring.gunbench.BenchNet.register();
 		RingSlot.register();
 		SuperJumps.register();
 		OmegaBeams.register();
@@ -141,6 +150,8 @@ public class LanternRing implements ModInitializer {
 			output.accept(ModRegistry.POWER_RING);
 			output.accept(ModRegistry.POWER_BATTERY_ITEM);
 			output.accept(ModRegistry.RING_FORGE_ITEM);
+			output.accept(ModRegistry.GUN_BENCH_ITEM);
+			output.accept(ModRegistry.SHOOTING_TARGET_ITEM);
 			output.accept(ModRegistry.GREAT_BATTERY_ITEM);
 			output.accept(ModRegistry.LAVA_FONT_ITEM);
 			// The other Lantern Corps (see Corps).

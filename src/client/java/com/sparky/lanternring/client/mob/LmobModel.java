@@ -273,6 +273,44 @@ public final class LmobModel {
 
 	private final float[] s1 = new float[10], s2 = new float[10];
 
+	private com.sparky.lanternring.client.wound.Cut.Skin[] skins;
+
+	/** 🩹 WOUNDSALL: every part as {@link #pose} left it, for bullets and their holes (a part's name is its node's number). */
+	public java.util.List<com.sparky.lanternring.client.wound.Carved.Placed> placed() {
+		if (skins == null) {
+			skins = new com.sparky.lanternring.client.wound.Cut.Skin[quads.length];
+			for (int m = 0; m < quads.length; m++) {
+				java.util.List<float[]> polys = new java.util.ArrayList<>();
+				int[] q = quads[m][0];
+				for (int i = 0; i + 4 <= q.length; i += 4) {
+					float[] f = new float[32];
+					for (int c = 0; c < 4; c++) {
+						System.arraycopy(pos[m], q[i + c] * 3, f, c * 8, 3);
+						System.arraycopy(nor[m], q[i + c] * 3, f, c * 8 + 5, 3);
+					}
+					polys.add(f);
+				}
+				skins[m] = com.sparky.lanternring.client.wound.Cut.skin(polys);
+			}
+		}
+		java.util.List<com.sparky.lanternring.client.wound.Carved.Placed> out = new java.util.ArrayList<>();
+		for (int node = 0; node < n; node++) if (meshOf[node] >= 0 && !skins[meshOf[node]].polys().isEmpty())
+			out.add(new com.sparky.lanternring.client.wound.Carved.Placed(skins[meshOf[node]], (parent[node] < 0 ? "" : parent[node]) + "/" + node, skins[meshOf[node]], new Matrix4f(world[node])));
+		return out;
+	}
+
+	/** 🩹 WOUNDSALL: changes a node's own place (3), turn (4) and size (3) after its clips. */
+	public interface Mod {
+		void apply(int node, float[] trs);
+	}
+
+	private Mod mod;
+
+	/** The next {@link #pose} bends with this (null: not at all). */
+	public void bend(Mod m) {
+		mod = m;
+	}
+
 	/** Poses every node: clip a at time ta, and when blend is above 0 mixed toward it from clip b at tb. */
 	public void pose(Clip a, float ta, Clip b, float tb, float blend) {
 		for (int node : order) {
@@ -292,6 +330,7 @@ public final class LmobModel {
 				s1[5] = qa.z;
 				s1[6] = qa.w;
 			}
+			if (mod != null) mod.apply(node, r);
 			Matrix4f w = world[node];
 			if (parent[node] >= 0) w.set(world[parent[node]]);
 			else w.identity();

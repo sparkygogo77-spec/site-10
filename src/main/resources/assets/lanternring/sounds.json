@@ -10,5 +10,46 @@
   "sonic_boom_close": {
     "sounds": [{"name": "lanternring:sonic_boom_close", "stream": false}],
     "subtitle": "subtitles.lanternring.sonic_boom_close"
+  },
+  "gun_crack_pistol": {
+    "sounds": [{"name": "lanternring:gun/pistol_1", "attenuation_distance": 96}, {"name": "lanternring:gun/pistol_2", "attenuation_distance": 96}, {"name": "lanternring:gun/pistol_3", "attenuation_distance": 96}],
+    "subtitle": "subtitles.lanternring.gun_shot"
+  },
+  "gun_crack_boom": {
+    "sounds": [{"name": "lanternring:gun/boom_1", "attenuation_distance": 110}, {"name": "lanternring:gun/boom_2", "attenuation_distance": 110}, {"name": "lanternring:gun/boom_3", "attenuation_distance": 110}],
+    "subtitle": "subtitles.lanternring.gun_shot"
+  },
+  "gun_crack_rifle": {
+    "sounds": [{"name": "lanternring:gun/rifle_1", "attenuation_distance": 110}, {"name": "lanternring:gun/rifle_2", "attenuation_distance": 110}, {"name": "lanternring:gun/rifle_3", "attenuation_distance": 110}],
+    "subtitle": "subtitles.lanternring.gun_shot"
+  },
+  "gun_crack_sniper": {
+    "sounds": [{"name": "lanternring:gun/sniper_1", "attenuation_distance": 128}, {"name": "lanternring:gun/sniper_2", "attenuation_distance": 128}, {"name": "lanternring:gun/sniper_3", "attenuation_distance": 128}],
+    "subtitle": "subtitles.lanternring.gun_shot"
+  },
+  "gun_crack_silenced": {
+    "sounds": [{"name": "lanternring:gun/silenced_1", "attenuation_distance": 32}, {"name": "lanternring:gun/silenced_2", "attenuation_distance": 32}, {"name": "lanternring:gun/silenced_3", "attenuation_distance": 32}],
+    "subtitle": "subtitles.lanternring.gun_shot"
+  },
+  "gun_crack_silenced_heavy": {
+    "sounds": [{"name": "lanternring:gun/silenced_heavy_1", "attenuation_distance": 48}, {"name": "lanternring:gun/silenced_heavy_2", "attenuation_distance": 48}, {"name": "lanternring:gun/silenced_heavy_3", "attenuation_distance": 48}],
+    "subtitle": "subtitles.lanternring.gun_shot"
+  },
+  "gun_tail_outdoors": {
+    "sounds": [{"name": "lanternring:gun/tail_outdoors_1", "attenuation_distance": 144}, {"name": "lanternring:gun/tail_outdoors_2", "attenuation_distance": 144}]
+  },
+  "gun_tail_room": {
+    "sounds": [{"name": "lanternring:gun/tail_room_1", "attenuation_distance": 64}, {"name": "lanternring:gun/tail_room_2", "attenuation_distance": 64}]
+  },
+  "gun_tail_hall": {
+    "sounds": [{"name": "lanternring:gun/tail_hall_1", "attenuation_distance": 90}, {"name": "lanternring:gun/tail_hall_2", "attenuation_distance": 90}]
+  },
+  "gun_case": {
+    "sounds": [{"name": "lanternring:gun/case_1", "attenuation_distance": 14}, {"name": "lanternring:gun/case_2", "attenuation_distance": 14}, {"name": "lanternring:gun/case_3", "attenuation_distance": 14}],
+    "subtitle": "subtitles.lanternring.gun_case"
+  },
+  "gun_water": {
+    "sounds": [{"name": "lanternring:gun/water_1", "attenuation_distance": 40}],
+    "subtitle": "subtitles.lanternring.gun_water"
   }
 }

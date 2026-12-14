@@ -1,0 +1,134 @@
+{
+ "title": "Zombies: +10 a hit, +50 a body kill, +100 a head kill; a buy without enough is refused",
+ "lane": "zombiemod",
+ "ticks": 40,
+ "scene": [
+  {
+   "from": [
+    0,
+    40,
+    0
+   ],
+   "to": [
+    11,
+    40,
+    7
+   ],
+   "block": "minecraft:stone"
+  }
+ ],
+ "standin": {
+  "at": [
+   1.5,
+   41,
+   3.5
+  ],
+  "yaw": -90,
+  "mode": "creative"
+ },
+ "steps": [
+  {
+   "at": 1,
+   "do": "spawn_zombie",
+   "mob": "a",
+   "target": [
+    6.5,
+    41,
+    2.5
+   ],
+   "round": 1,
+   "tier": "walk",
+   "speed": 1.6,
+   "idle": 1
+  },
+  {
+   "at": 1,
+   "do": "spawn_zombie",
+   "mob": "b",
+   "target": [
+    6.5,
+    41,
+    5.5
+   ],
+   "round": 1,
+   "tier": "walk",
+   "speed": 1.6,
+   "idle": 1
+  },
+  {
+   "at": 25,
+   "do": "fire_at",
+   "mob": "a",
+   "part": "body"
+  },
+  {
+   "at": 26,
+   "do": "fire_at",
+   "mob": "a",
+   "part": "body",
+   "n": 3
+  },
+  {
+   "at": 28,
+   "do": "fire_at",
+   "mob": "b",
+   "part": "head",
+   "n": 2
+  },
+  {
+   "at": 30,
+   "do": "buy",
+   "cost": 2000
+  }
+ ],
+ "checks": [
+  {
+   "at": 1,
+   "what": "points_is",
+   "value": 500,
+   "why": "500 to start"
+  },
+  {
+   "at": 25,
+   "what": "points_is",
+   "value": 510,
+   "why": "+10 for a hit"
+  },
+  {
+   "at": 26,
+   "what": "points_is",
+   "value": 580,
+   "why": "two more hits, then +50 for the body kill"
+  },
+  {
+   "at": 26,
+   "what": "mob_dead",
+   "mob": "a",
+   "why": "four body shots kill a round 1 zombie"
+  },
+  {
+   "at": 28,
+   "what": "points_is",
+   "value": 690,
+   "why": "+10 for a head hit, then +100 for the head kill"
+  },
+  {
+   "at": 30,
+   "what": "points_is",
+   "value": 690,
+   "why": "a 2000 buy with 690 is refused and takes nothing"
+  }
+ ],
+ "camera": {
+  "at": [
+   -3,
+   45,
+   -3
+  ],
+  "look": [
+   6,
+   41,
+   4
+  ]
+ }
+}

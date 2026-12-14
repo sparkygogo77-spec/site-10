@@ -37,17 +37,23 @@ public final class TestScript {
 	/** What a step can do each tick it is active (see {@code ScriptRunner}). */
 	public static final Set<String> DOES = Set.of("wait", "slide", "walk", "jump", "turn", "grab", "let_go", "mob_walk",
 			// WEB6: the web-shooter's own moves, done as the shooter's client would (it aims, the server decides).
-			"shoot", "drop", "slam", "glob");
+			"shoot", "drop", "slam", "glob",
+			// 🧟 ZOMBIEMOD: the zombies words (handovers/open/zombiemod/words.md; ZombieWords plays them).
+			"round_start", "spawner", "spawn_zombie", "roll", "fire_at", "fire", "reload", "noise", "repair", "buy", "kill", "kill_all");
 	/** What a check can look at. */
 	public static final Set<String> WHATS = Set.of("x_at_least", "max_air_ticks", "never_blocked", "on_ground", "held",
 			"reeled_within", "thrown", "throw_speed_at_least", "mob_alive", "mob_moved_at_least",
-			"line_stuck", "line_free", "slammed", "crater_at_least", "globbed", "mob_webbed");
+			"line_stuck", "line_free", "slammed", "crater_at_least", "globbed", "mob_webbed",
+			"round_is", "zombies_total", "spawned_is", "alive_at_most", "spawn_gap_at_least", "tier_share", "speeds_in_band", "speeds_differ",
+			"speed_between", "tier_is", "arrives_sooner", "damage_was", "mob_dead", "points_is", "boards_left", "tear_gaps_at_least", "climbed_in",
+			"player_down", "player_hp", "ammo", "slide_locked", "clip_order", "faced_toward", "never_float", "never_inside", "drops_is");
 	/** Checks that name a mob. */
-	private static final Set<String> MOB_CHECKS = Set.of("held", "reeled_within", "thrown", "mob_alive", "mob_moved_at_least", "mob_webbed");
+	private static final Set<String> MOB_CHECKS = Set.of("held", "reeled_within", "thrown", "mob_alive", "mob_moved_at_least", "mob_webbed",
+			"speed_between", "tier_is", "arrives_sooner", "damage_was", "mob_dead", "faced_toward", "climbed_in");
 	/** WEB6: steps that may name a mob (a glob at it), which must then be in "mobs". */
 	private static final Set<String> MAYBE_MOB_STEPS = Set.of("glob");
 	/** Steps that name a mob. */
-	private static final Set<String> MOB_STEPS = Set.of("grab", "mob_walk");
+	private static final Set<String> MOB_STEPS = Set.of("grab", "mob_walk", "fire_at", "kill");
 	/** A check's tick when it is checked at the end. */
 	public static final int END = -1;
 
@@ -58,14 +64,31 @@ public final class TestScript {
 	}
 
 	/** One step, active from tick {@code from} to {@code to} (both included); its other fields stay as numbers/words. */
-	public record Step(int from, int to, String does, String mob, Map<String, Double> num, double[] to3) {
+	public record Step(int from, int to, String does, String mob, Map<String, Double> num, double[] to3, Map<String, String> words) {
+		/** A word field ("tier", "part"), or the fallback. */
+		public String word(String key, String fallback) {
+			String v = words.get(key);
+			return v == null ? fallback : v;
+		}
+
 		public double num(String key, double fallback) {
 			Double v = num.get(key);
 			return v == null ? fallback : v;
 		}
 	}
 
-	public record Check(int at, String what, String mob, double value, String why) {
+	/** 🧟 ZOMBIEMOD: a check may also carry numbers (min, max, mag, ...), words (tier, other), a target, a list (clips) and "not". */
+	public record Check(int at, String what, String mob, double value, String why, Map<String, Double> num, Map<String, String> words, double[] target,
+			List<String> list, boolean not) {
+		public double num(String key, double fallback) {
+			Double v = num.get(key);
+			return v == null ? fallback : v;
+		}
+
+		public String word(String key, String fallback) {
+			String v = words.get(key);
+			return v == null ? fallback : v;
+		}
 	}
 
 	public record Camera(double[] at, double[] look) {
@@ -130,6 +153,16 @@ public final class TestScript {
 			if (byName.put(n, mob) != null) throw new IllegalArgumentException(name + ": two mobs are called " + n);
 			s.mobs.add(mob);
 		}
+		Set<String> made = new java.util.HashSet<>(byName.keySet());
+		if (o.has("steps")) for (JsonElement e : o.getAsJsonArray("steps")) {
+			JsonObject st = e.getAsJsonObject();
+			if (!"spawn_zombie".equals(str(st, "do", ""))) continue;
+			String m = str(st, "mob", "");
+			if (m.isEmpty()) throw new IllegalArgumentException(name + ": spawn_zombie needs a \"mob\" name");
+			int count = st.has("n") ? st.get("n").getAsInt() : 1;
+			if (count <= 1) made.add(m);
+			else for (int i = 1; i <= count; i++) made.add(m + "_" + i);
+		}
 		if (o.has("steps")) for (JsonElement e : o.getAsJsonArray("steps")) {
 			JsonObject st = e.getAsJsonObject();
 			String does = str(st, "do", "");
@@ -138,18 +171,20 @@ public final class TestScript {
 			int to = st.has("to") ? st.get("to").getAsInt() : from;
 			if (from < 1 || to < from || to > s.ticks) throw new IllegalArgumentException(name + ": step " + does + " runs " + from + ".." + to + ", outside 1.." + s.ticks);
 			String mob = str(st, "mob", "");
-			if ((MOB_STEPS.contains(does) || MAYBE_MOB_STEPS.contains(does) && !mob.isEmpty()) && !byName.containsKey(mob))
+			if ((MOB_STEPS.contains(does) || MAYBE_MOB_STEPS.contains(does) && !mob.isEmpty()) && !made.contains(mob))
 				throw new IllegalArgumentException(name + ": step " + does + " names mob \"" + mob + "\", which is not in \"mobs\"");
 			if (st.has("hand") && st.get("hand").getAsDouble() != 0 && st.get("hand").getAsDouble() != 1)
 				throw new IllegalArgumentException(name + ": step " + does + " \"hand\" must be 0 (main) or 1 (off hand)");
 			Map<String, Double> num = new LinkedHashMap<>();
+			Map<String, String> words = new LinkedHashMap<>();
 			double[] to3 = null;
 			for (Map.Entry<String, JsonElement> f : st.entrySet()) {
 				if (f.getValue().isJsonPrimitive() && f.getValue().getAsJsonPrimitive().isNumber()) num.put(f.getKey(), f.getValue().getAsDouble());
+				else if (f.getValue().isJsonPrimitive()) words.put(f.getKey(), f.getValue().getAsString());
 			}
 			if (st.has("target")) to3 = nums(st, "target", 3, name + " step " + does);
 			if (does.equals("mob_walk") && to3 == null) throw new IllegalArgumentException(name + ": mob_walk needs a \"target\" [x, y, z]");
-			s.steps.add(new Step(from, to, does, mob, num, to3));
+			s.steps.add(new Step(from, to, does, mob, num, to3, words));
 		}
 		if (o.has("checks")) for (JsonElement e : o.getAsJsonArray("checks")) {
 			JsonObject c = e.getAsJsonObject();
@@ -158,8 +193,18 @@ public final class TestScript {
 			int at = !c.has("at") || c.get("at").getAsJsonPrimitive().isString() ? END : c.get("at").getAsInt();
 			if (at != END && (at < 1 || at > s.ticks)) throw new IllegalArgumentException(name + ": check " + what + " at tick " + at + ", outside 1.." + s.ticks);
 			String mob = str(c, "mob", "");
-			if (MOB_CHECKS.contains(what) && !byName.containsKey(mob)) throw new IllegalArgumentException(name + ": check " + what + " names mob \"" + mob + "\", which is not in \"mobs\"");
-			s.checks.add(new Check(at, what, mob, c.has("value") ? c.get("value").getAsDouble() : 0, str(c, "why", what)));
+			if (MOB_CHECKS.contains(what) && !made.contains(mob)) throw new IllegalArgumentException(name + ": check " + what + " names mob \"" + mob + "\", which is not in \"mobs\"");
+			Map<String, Double> cnum = new LinkedHashMap<>();
+			Map<String, String> cwords = new LinkedHashMap<>();
+			List<String> list = new ArrayList<>();
+			for (Map.Entry<String, JsonElement> f : c.entrySet()) {
+				if (f.getValue().isJsonPrimitive() && f.getValue().getAsJsonPrimitive().isNumber()) cnum.put(f.getKey(), f.getValue().getAsDouble());
+				else if (f.getValue().isJsonPrimitive()) cwords.put(f.getKey(), f.getValue().getAsString());
+				else if (f.getValue().isJsonArray() && !f.getKey().equals("target")) for (JsonElement x : f.getValue().getAsJsonArray()) list.add(x.getAsString());
+			}
+			boolean not = c.has("not") && (c.get("not").getAsJsonPrimitive().isBoolean() ? c.get("not").getAsBoolean() : c.get("not").getAsDouble() != 0);
+			s.checks.add(new Check(at, what, mob, c.has("value") ? c.get("value").getAsDouble() : 0, str(c, "why", what), cnum, cwords,
+					c.has("target") ? nums(c, "target", 3, name + " check " + what) : null, list, not));
 		}
 		if (o.has("camera")) {
 			JsonObject c = o.getAsJsonObject("camera");

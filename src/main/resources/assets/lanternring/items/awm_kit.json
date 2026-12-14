@@ -1,0 +1,10 @@
+{
+	"model": {
+		"type": "minecraft:special",
+		"base": "lanternring:item/awm_kit",
+		"model": {
+			"type": "lanternring:gun",
+			"gun": "awm_kit"
+		}
+	}
+}

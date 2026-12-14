@@ -24,12 +24,13 @@ import org.jspecify.annotations.Nullable;
  * The Hope Carriage: the cube rig with its wheels turned by the road, its front axle and shafts turned to the horse,
  * its body on springs, lamps, bell and flag swinging (all worked out in HopeCarriage), and the reins to the horse's bit.
  */
-public class HopeCarriageRenderer extends EntityRenderer<HopeCarriage, HopeCarriageRenderer.State> {
+public class HopeCarriageRenderer extends EntityRenderer<HopeCarriage, HopeCarriageRenderer.State> implements com.sparky.lanternring.client.wound.Carved {
 	private static final RenderType REIN = RenderTypes.entityCutout(LanternRing.id("textures/entity/mob_white.png"));
 	private static final int LEATHER = 0xFF5A3820;
 	private static final int REIN_PIECES = 12;
 
 	public static class State extends EntityRenderState {
+		com.sparky.lanternring.client.wound.BodyHoles.Hurt wounds;
 		float yaw, tilt;
 		boolean hurt;
 		float[][] pose;
@@ -50,6 +51,11 @@ public class HopeCarriageRenderer extends EntityRenderer<HopeCarriage, HopeCarri
 	}
 
 	@Override
+	public java.util.List<Placed> placed(EntityRenderState s) {
+		return rig.placed(((State) s).pose);
+	}
+
+	@Override
 	public State createRenderState() {
 		return new State();
 	}
@@ -66,9 +72,19 @@ public class HopeCarriageRenderer extends EntityRenderer<HopeCarriage, HopeCarri
 		s.tilt = Mth.lerp(partial, c.xRotO, c.getXRot());
 		s.hurt = c.getHurtTime() > 4;
 		float[][] p = s.pose = rig.rest();
+		s.wounds = com.sparky.lanternring.client.wound.BodyHoles.of(c, partial);
 		float front = Mth.lerp(partial, c.oWheelFront, c.wheelFront), rear = Mth.lerp(partial, c.oWheelRear, c.wheelRear);
 		p[frontL][0] = p[frontR][0] = front;
 		p[rearL][0] = p[rearR][0] = rear;
+		if (s.wounds != null) {
+			// 🩹 WOUNDSALL: a shot wheel runs out of true.
+			var hurt = s.wounds.w();
+			float f = Mth.sin(front * Mth.DEG_TO_RAD) * 5, r = Mth.sin(rear * Mth.DEG_TO_RAD) * 5;
+			if (hurt.foreL > 0) p[frontL][1] = f;
+			if (hurt.foreR > 0) p[frontR][1] = f;
+			if (hurt.legL > 0) p[rearL][1] = r;
+			if (hurt.legR > 0) p[rearR][1] = r;
+		}
 		p[body][0] = Mth.lerp(partial, c.oPitch, c.pitch);
 		p[body][2] = -Mth.lerp(partial, c.oRoll, c.roll);
 		p[body][4] = Mth.lerp(partial, c.oHeave, c.heave) * 16;
@@ -123,6 +139,7 @@ public class HopeCarriageRenderer extends EntityRenderer<HopeCarriage, HopeCarri
 		}
 		stack.rotateDegrees(Axis.XP, -s.tilt);
 		rig.render(stack, collector, s.pose, s.lightCoords, CubeRig.overlay(s.hurt));
+		if (s.wounds != null) com.sparky.lanternring.client.wound.BodyHoles.submit(stack, collector, rig.placed(s.pose), s.wounds, s.lightCoords);
 		stack.popPose();
 		super.submit(s, stack, collector, camera);
 	}

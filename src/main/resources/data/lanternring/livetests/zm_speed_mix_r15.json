@@ -1,0 +1,101 @@
+{
+ "title": "Zombies: round 15 is about a third runners, two thirds sprinters",
+ "lane": "zombiemod",
+ "ticks": 70,
+ "scene": [
+  {
+   "from": [
+    0,
+    40,
+    0
+   ],
+   "to": [
+    23,
+    40,
+    7
+   ],
+   "block": "minecraft:stone"
+  }
+ ],
+ "standin": {
+  "at": [
+   1.5,
+   41,
+   3.5
+  ],
+  "yaw": -90,
+  "mode": "creative"
+ },
+ "steps": [
+  {
+   "at": 1,
+   "do": "roll",
+   "round": 15,
+   "n": 200,
+   "seed": 15
+  },
+  {
+   "at": 1,
+   "do": "spawn_zombie",
+   "mob": "s",
+   "target": [
+    22.5,
+    41,
+    3.5
+   ],
+   "tier": "sprint",
+   "speed": 5
+  }
+ ],
+ "checks": [
+  {
+   "at": "end",
+   "what": "tier_share",
+   "tier": "run",
+   "min": 0.25,
+   "max": 0.37,
+   "why": "runners 25 to 37 %"
+  },
+  {
+   "at": "end",
+   "what": "tier_share",
+   "tier": "sprint",
+   "min": 0.63,
+   "max": 0.75,
+   "why": "sprinters 63 to 75 %"
+  },
+  {
+   "at": "end",
+   "what": "tier_share",
+   "tier": "walk",
+   "min": 0,
+   "max": 0,
+   "why": "no walkers left by round 15"
+  },
+  {
+   "at": "end",
+   "what": "speeds_in_band",
+   "why": "every speed inside its tier's band"
+  },
+  {
+   "at": 50,
+   "what": "speed_between",
+   "mob": "s",
+   "min": 4.7,
+   "max": 5.3,
+   "why": "a sprinter set to 5 runs 5 blocks a second"
+  }
+ ],
+ "camera": {
+  "at": [
+   -4,
+   46,
+   -3
+  ],
+  "look": [
+   12,
+   41,
+   4
+  ]
+ }
+}

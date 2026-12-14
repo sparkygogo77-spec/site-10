@@ -1,0 +1,89 @@
+{
+ "title": "Zombies: kill every zombie, a 10 s pause, then round 2 with 8",
+ "lane": "zombiemod",
+ "ticks": 460,
+ "scene": [
+  {
+   "from": [
+    0,
+    40,
+    0
+   ],
+   "to": [
+    23,
+    40,
+    7
+   ],
+   "block": "minecraft:stone"
+  }
+ ],
+ "standin": {
+  "at": [
+   1.5,
+   41,
+   3.5
+  ],
+  "yaw": -90,
+  "mode": "creative"
+ },
+ "steps": [
+  {
+   "at": 1,
+   "do": "spawner",
+   "target": [
+    22.5,
+    41,
+    3.5
+   ]
+  },
+  {
+   "at": 1,
+   "do": "round_start",
+   "round": 1,
+   "players": 1,
+   "seed": 2
+  },
+  {
+   "at": 245,
+   "do": "kill_all"
+  }
+ ],
+ "checks": [
+  {
+   "at": 244,
+   "what": "spawned_is",
+   "value": 6,
+   "why": "all 6 of round 1 are in"
+  },
+  {
+   "at": 435,
+   "what": "round_is",
+   "value": 1,
+   "why": "the pause still runs 9.5 s after the last kill"
+  },
+  {
+   "at": 455,
+   "what": "round_is",
+   "value": 2,
+   "why": "round 2 has started after 10 s"
+  },
+  {
+   "at": 455,
+   "what": "zombies_total",
+   "value": 8,
+   "why": "round 2 sends 8"
+  }
+ ],
+ "camera": {
+  "at": [
+   -4,
+   47,
+   -4
+  ],
+  "look": [
+   12,
+   41,
+   4
+  ]
+ }
+}

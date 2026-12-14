@@ -1,0 +1,124 @@
+package com.sparky.lanternring.client.gunbench;
+
+import com.sparky.lanternring.client.wound.GunKick;
+import com.sparky.lanternring.client.zombies.GunInput;
+import com.sparky.lanternring.gunbench.GunBuild;
+import com.sparky.lanternring.gunbench.GunTuner;
+import com.sparky.lanternring.zombies.GunSpec;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
+
+/**
+ * 🔧 GUNBENCH: what the eye sees with a gun up. From the hip four ticks stand as wide as the rounds may stray; down the sights
+ * they are gone and the gun's own sight is all there is; through a scope the view is a pixel-edged round of glass with its own
+ * hairs, which jumps with the kick.
+ */
+public final class SightView {
+	/** The scope is at the eye past this much of the way up. */
+	public static final float AT_EYE = 0.82f;
+
+	private SightView() {
+	}
+
+	public static void register() {
+		HudElementRegistry.replaceElement(VanillaHudElements.CROSSHAIR, was -> new Cross(was));
+	}
+
+	/** Your gun's numbers now, or null without one. */
+	public static GunSpec held(Minecraft mc) {
+		return mc.player == null ? null : GunClient.spec(mc.player.getMainHandItem());
+	}
+
+	/** A scope fills the view now. */
+	public static boolean scoped(Minecraft mc, float partial) {
+		if (mc.player == null || !mc.options.getCameraType().isFirstPerson() || GunInput.aim(partial) < AT_EYE) return false;
+		ItemStack stack = mc.player.getMainHandItem();
+		GunSpec s = GunClient.spec(stack);
+		return s != null && GunDraw.sight(s, GunBuild.of(stack)).scope();
+	}
+
+	private record Cross(HudElement was) implements HudElement {
+		@Override
+		public void extractRenderState(GuiGraphicsExtractor g, DeltaTracker delta) {
+			Minecraft mc = Minecraft.getInstance();
+			GunSpec s = held(mc);
+			if (s == null || mc.player.isSpectator() || !mc.options.getCameraType().isFirstPerson()) {
+				was.extractRenderState(g, delta);
+				return;
+			}
+			float partial = delta.getGameTimeDeltaPartialTick(false), aim = GunInput.aim(partial);
+			if (scoped(mc, partial)) scope(g, s, GunBuild.of(mc.player.getMainHandItem()), partial);
+			else if (aim < 0.5f) ticks(g, mc, s, aim);
+		}
+	}
+
+	private static void ticks(GuiGraphicsExtractor g, Minecraft mc, GunSpec s, float aim) {
+		int w = g.guiWidth(), h = g.guiHeight(), x = w / 2, y = h / 2;
+		double half = Math.toRadians(mc.options.fov().get() * GunInput.fov() / 2);
+		int gap = Mth.clamp((int) Math.round(Math.tan(Math.toRadians(GunTuner.spread(mc.player, s, aim, GunKick.heat()))) / Math.tan(half) * h / 2), 1, h / 4);
+		int a = (int) (230 * (1 - aim * 2)) << 24;
+		if (a == 0) return;
+		int white = a | 0xFFFFFF, dark = (int) ((a >>> 24) * 0.45f) << 24;
+		g.fill(x - gap - 5, y, x - gap - 1, y + 1, white);
+		g.fill(x + gap + 2, y, x + gap + 6, y + 1, white);
+		g.fill(x, y - gap - 5, x + 1, y - gap - 1, white);
+		g.fill(x, y + gap + 2, x + 1, y + gap + 6, white);
+		g.fill(x - gap - 5, y + 1, x - gap - 1, y + 2, dark);
+		g.fill(x + gap + 2, y + 1, x + gap + 6, y + 2, dark);
+		g.fill(x + 1, y - gap - 5, x + 2, y - gap - 1, dark);
+		g.fill(x + 1, y + gap + 2, x + 2, y + gap + 6, dark);
+		g.fill(x, y, x + 1, y + 1, white);
+	}
+
+	/** Black all round, a round opening with stepped edges, the tube's rim inside it, the hairs on the spot the round goes to. */
+	private static void scope(GuiGraphicsExtractor g, GunSpec s, GunBuild b, float partial) {
+		int w = g.guiWidth(), h = g.guiHeight(), step = Math.max(2, h / 90);
+		// The kick throws the picture off the eye for a moment; the hairs stay true.
+		int cx = w / 2 + Math.round(GunKick.sideways() * h * 0.004f), cy = h / 2 + Math.round(GunKick.upward() * h * 0.006f);
+		float r = h * 0.45f;
+		for (int y = 0; y < h; y += step) {
+			float dy = y + step / 2f - cy, d2 = r * r - dy * dy;
+			if (d2 <= 0) {
+				g.fill(0, y, w, Math.min(h, y + step), 0xFF000000);
+				continue;
+			}
+			int half = Math.round((float) Math.sqrt(d2) / step) * step;
+			g.fill(0, y, cx - half, Math.min(h, y + step), 0xFF000000);
+			g.fill(cx + half, y, w, Math.min(h, y + step), 0xFF000000);
+			// The rim's shade, three steps deep.
+			for (int i = 0; i < 3; i++) {
+				int c = (170 - i * 55) << 24;
+				g.fill(cx - half + i * step, y, cx - half + (i + 1) * step, Math.min(h, y + step), c);
+				g.fill(cx + half - (i + 1) * step, y, cx + half - i * step, Math.min(h, y + step), c);
+			}
+		}
+		int x = w / 2, y = h / 2, reach = Math.round(r) - 3 * step, black = 0xE0101010;
+		boolean fine = GunDraw.sight(s, b).part().equals("sight3");
+		int thick = fine ? 1 : 3, from = fine ? 4 : reach / 2;
+		g.fill(x - reach, y - thick / 2, x - from, y - thick / 2 + thick, black);
+		g.fill(x + from + 1, y - thick / 2, x + reach, y - thick / 2 + thick, black);
+		g.fill(x - thick / 2, y + from + 1, x - thick / 2 + thick, y + reach, black);
+		if (fine) g.fill(x, y - reach, x + 1, y - from, black);
+		else {
+			// Thin hairs inside the posts.
+			g.fill(x - from, y, x - 3, y + 1, black);
+			g.fill(x + 4, y, x + from, y + 1, black);
+			g.fill(x, y + 4, x + 1, y + from, black);
+		}
+		for (int i = 1; i <= 5; i++) {
+			int d = Math.round(reach * i / 11f), t = i % 2 == 0 ? 3 : 2;
+			g.fill(x - d, y - t, x - d + 1, y + t + 1, black);
+			g.fill(x + d, y - t, x + d + 1, y + t + 1, black);
+			g.fill(x - t, y + d, x + t + 1, y + d + 1, black);
+		}
+		g.fill(x, y, x + 1, y + 1, 0xFFFF3020);
+		String zoom = String.format(java.util.Locale.ROOT, s.zoom == Math.rint(s.zoom) ? "%.0fx" : "%.1fx", s.zoom);
+		g.text(Minecraft.getInstance().font, zoom, x + Math.round(reach * 0.5f), y + Math.round(reach * 0.62f), 0xC0303030, false);
+	}
+}

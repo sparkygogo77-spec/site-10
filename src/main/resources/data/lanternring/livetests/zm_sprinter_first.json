@@ -1,0 +1,77 @@
+{
+ "title": "Zombies: from 20 blocks out a sprinter gets to you more than twice as soon as a walker",
+ "lane": "zombiemod",
+ "ticks": 280,
+ "scene": [
+  {
+   "from": [
+    0,
+    40,
+    0
+   ],
+   "to": [
+    23,
+    40,
+    7
+   ],
+   "block": "minecraft:stone"
+  }
+ ],
+ "standin": {
+  "at": [
+   1.5,
+   41,
+   3.5
+  ],
+  "yaw": -90,
+  "mode": "creative"
+ },
+ "steps": [
+  {
+   "at": 1,
+   "do": "spawn_zombie",
+   "mob": "walker",
+   "target": [
+    21.5,
+    41,
+    2.5
+   ],
+   "tier": "walk",
+   "speed": 1.84
+  },
+  {
+   "at": 1,
+   "do": "spawn_zombie",
+   "mob": "sprinter",
+   "target": [
+    21.5,
+    41,
+    4.5
+   ],
+   "tier": "sprint",
+   "speed": 4.25
+  }
+ ],
+ "checks": [
+  {
+   "at": "end",
+   "what": "arrives_sooner",
+   "mob": "sprinter",
+   "other": "walker",
+   "value": 2,
+   "why": "the slowest sprinter beats the fastest walker by over 2×"
+  }
+ ],
+ "camera": {
+  "at": [
+   -4,
+   46,
+   -3
+  ],
+  "look": [
+   12,
+   41,
+   4
+  ]
+ }
+}

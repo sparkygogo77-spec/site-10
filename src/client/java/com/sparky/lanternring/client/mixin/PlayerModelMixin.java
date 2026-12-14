@@ -46,5 +46,7 @@ public abstract class PlayerModelMixin {
 		// Pass 442: the slide and the feet-first landings (floor, wall, ceiling).
 		com.sparky.lanternring.client.SlideSlamPoses.pose((PlayerModel) (Object) this, state);
 		com.sparky.lanternring.client.WebShooterPoses.pose((PlayerModel) (Object) this, state);
+		// 🩸 A gun held up and aimed where he looks.
+		com.sparky.lanternring.client.wound.GunPoses.pose((PlayerModel) (Object) this, state);
 	}
 }

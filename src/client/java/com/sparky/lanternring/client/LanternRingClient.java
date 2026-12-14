@@ -80,6 +80,7 @@ public class LanternRingClient implements ClientModInitializer {
 		// J's in-game tools (MCPANEL2): the toggle, screenshot, freeze and Lab keys live in PanelHost.
 		PanelHost.register(CATEGORY);
 		AnimMapClient.register();
+		com.sparky.lanternring.client.wound.HitClient.register(CATEGORY);
 
 		// White Constructs pack: flowing textures that run seamlessly across neighbouring blocks.
 		FlowConstructModel.register();
@@ -164,6 +165,7 @@ public class LanternRingClient implements ClientModInitializer {
 		EntityRendererRegistry.register(com.sparky.lanternring.carriage.Carriages.CARRIAGE, com.sparky.lanternring.client.carriage.HopeCarriageRenderer::new);
 		EntityRendererRegistry.register(com.sparky.lanternring.carriage.Carriages.HORSE, com.sparky.lanternring.client.carriage.CarriageHorseRenderer::new);
 		EntityRendererRegistry.register(ModEntities.RAGE_BULL, com.sparky.lanternring.client.ally.RageBullRenderer::new);
+		EntityRendererRegistry.register(com.sparky.lanternring.zombies.Zombies.ROTWALKER, com.sparky.lanternring.client.zombies.RotwalkerRenderer::new);
 		EntityRendererRegistry.register(ModEntities.DREAD_RUNNER, com.sparky.lanternring.client.ally.DreadRunnerRenderer::new);
 		EntityRendererRegistry.register(ModEntities.HOPE_TURBINE, com.sparky.lanternring.client.corps.HopeTurbineRenderer::new);
 		FearFog.register();
@@ -182,6 +184,7 @@ public class LanternRingClient implements ClientModInitializer {
 		WebShooterClient.register();
 		SlideSlamClient.register();
 		com.sparky.lanternring.client.feel.Feel.register();
+		com.sparky.lanternring.client.zombies.KinoClient.register();
 		WebGrabClient.register();
 		AirburstFx.register();
 		FearGasFx.register();
@@ -190,6 +193,8 @@ public class LanternRingClient implements ClientModInitializer {
 		DelugeGlare.register();
 		BuildInput.register();
 		OmegaFx.register();
+		// 🩸 BULLETWOUND: shots, wounds, holes and what flies off.
+		com.sparky.lanternring.client.wound.WoundClient.register();
 
 		ClientHooks.batteryAmbient = LabFx::batteryAmbient;
 		ClientHooks.constructAmbient = LabFx::constructAmbient;
@@ -254,6 +259,7 @@ public class LanternRingClient implements ClientModInitializer {
 			}
 			helper.register(new SoulSightLayer<>(raw(renderer)));
 			helper.register(new HitFx.Layer<>(raw(renderer)));
+			helper.register(new com.sparky.lanternring.client.wound.WoundedModel.Layer<>(raw(renderer)));
 		});
 
 		LevelRenderEvents.COLLECT_SUBMITS.register(HelixBeams::render);

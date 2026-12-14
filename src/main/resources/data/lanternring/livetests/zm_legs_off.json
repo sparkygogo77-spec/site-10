@@ -1,0 +1,100 @@
+{
+ "title": "Zombies: shoot both legs off and it crawls at crawl speed, still swiping",
+ "lane": "zombiemod",
+ "ticks": 130,
+ "scene": [
+  {
+   "from": [
+    0,
+    40,
+    0
+   ],
+   "to": [
+    9,
+    40,
+    7
+   ],
+   "block": "minecraft:stone"
+  }
+ ],
+ "standin": {
+  "at": [
+   1.5,
+   41,
+   3.5
+  ],
+  "yaw": -90,
+  "mode": "survival"
+ },
+ "steps": [
+  {
+   "at": 1,
+   "do": "spawn_zombie",
+   "mob": "z",
+   "target": [
+    5.5,
+    41,
+    3.5
+   ],
+   "round": 1,
+   "tier": "walk",
+   "speed": 1.6,
+   "idle": 1
+  },
+  {
+   "at": 25,
+   "do": "fire_at",
+   "mob": "z",
+   "part": "leg_l"
+  },
+  {
+   "at": 26,
+   "do": "fire_at",
+   "mob": "z",
+   "part": "leg_r"
+  }
+ ],
+ "checks": [
+  {
+   "at": 26,
+   "what": "tier_is",
+   "mob": "z",
+   "tier": "crawl",
+   "why": "both legs gone: it crawls"
+  },
+  {
+   "at": 26,
+   "what": "mob_dead",
+   "mob": "z",
+   "not": 1,
+   "why": "still alive on 70 health"
+  },
+  {
+   "at": 60,
+   "what": "speed_between",
+   "mob": "z",
+   "min": 0.5,
+   "max": 0.7,
+   "why": "at the crawl speed (0.6 ± 15 %)"
+  },
+  {
+   "at": "end",
+   "what": "player_hp",
+   "min": 0,
+   "max": 50,
+   "why": "it still swipes"
+  }
+ ],
+ "camera": {
+  "at": [
+   -3,
+   45,
+   -3
+  ],
+  "look": [
+   4,
+   41,
+   4
+  ]
+ }
+}

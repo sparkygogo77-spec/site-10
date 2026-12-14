@@ -10,6 +10,17 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(MouseHandler.class)
 public abstract class MouseHandlerMixin {
+	/** 🔧 GUNBENCH: zoomed in, the mouse turns you as much less as the view is nearer. */
+	@org.spongepowered.asm.mixin.injection.ModifyArg(method = "turnPlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;turn(DD)V"), index = 0)
+	private double lanternring$aimTurn(double x) {
+		return x * com.sparky.lanternring.client.zombies.GunInput.fov();
+	}
+
+	@org.spongepowered.asm.mixin.injection.ModifyArg(method = "turnPlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;turn(DD)V"), index = 1)
+	private double lanternring$aimTilt(double y) {
+		return y * com.sparky.lanternring.client.zombies.GunInput.fov();
+	}
+
 	/**
 	 * While a build is being chosen the wheel scrolls designs, and while a Lasso catch is held it moves
 	 * the bubble out or in, not the hotbar (see BuildInput, LassoFx).

@@ -1,75 +1,41 @@
 {
-	"parent": "minecraft:item/generated",
+	"gui_light": "front",
 	"textures": {
-		"layer0": "lanternring:item/pistol_1911"
+		"particle": "lanternring:item/pistol_1911"
 	},
 	"display": {
-		"thirdperson_righthand": {
-			"rotation": [
-				0,
-				-90,
-				0
-			],
-			"translation": [
-				0,
-				3,
-				1
-			],
-			"scale": [
-				0.6,
-				0.6,
-				0.6
-			]
-		},
-		"thirdperson_lefthand": {
+		"gui": {
 			"rotation": [
 				0,
 				90,
 				0
 			],
 			"translation": [
-				0,
-				3,
-				1
-			],
-			"scale": [
-				0.6,
-				0.6,
-				0.6
-			]
-		},
-		"firstperson_righthand": {
-			"rotation": [
-				0,
-				-90,
+				4.91,
+				-0.72,
 				0
 			],
-			"translation": [
-				1.13,
-				3.6,
-				-1
-			],
 			"scale": [
-				0.68,
-				0.68,
-				0.68
+				4.72,
+				4.72,
+				4.72
 			]
 		},
-		"firstperson_lefthand": {
+		"fixed": {
 			"rotation": [
 				0,
 				90,
 				0
 			],
 			"translation": [
-				1.13,
-				3.6,
-				-1
+				4.42,
+				-0.65,
+				0
 			],
 			"scale": [
-				0.68,
-				0.68,
-				0.68
+				4.25,
+				4.25,
+				4.25
 			]
 		},
 		"ground": {
@@ -84,21 +50,43 @@
 				0
 			],
 			"scale": [
-				0.5,
-				0.5,
-				0.5
+				1.8,
+				1.8,
+				1.8
 			]
 		},
-		"fixed": {
+		"thirdperson_righthand": {
 			"rotation": [
 				0,
-				180,
+				0,
+				0
+			],
+			"translation": [
+				0,
+				0.1,
+				-0.8
+			],
+			"scale": [
+				1.7,
+				1.7,
+				1.7
+			]
+		},
+		"firstperson_righthand": {
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"translation": [
+				0,
+				3,
 				0
 			],
 			"scale": [
-				1,
-				1,
-				1
+				2,
+				2,
+				2
 			]
 		}
 	}

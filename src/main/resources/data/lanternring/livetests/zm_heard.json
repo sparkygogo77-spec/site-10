@@ -1,0 +1,100 @@
+{
+ "title": "Zombies: a shot turns a zombie 40 blocks out, not one 60 out",
+ "lane": "zombiemod",
+ "ticks": 40,
+ "scene": [
+  {
+   "from": [
+    0,
+    40,
+    0
+   ],
+   "to": [
+    63,
+    40,
+    7
+   ],
+   "block": "minecraft:stone"
+  }
+ ],
+ "standin": {
+  "at": [
+   1.5,
+   41,
+   3.5
+  ],
+  "yaw": -90,
+  "pitch": -30,
+  "mode": "creative",
+  "hold": "lanternring:pistol_1911"
+ },
+ "steps": [
+  {
+   "at": 1,
+   "do": "spawn_zombie",
+   "mob": "near",
+   "target": [
+    41.5,
+    41,
+    2.5
+   ],
+   "tier": "walk",
+   "speed": 1.6,
+   "idle": 1,
+   "yaw": -90
+  },
+  {
+   "at": 1,
+   "do": "spawn_zombie",
+   "mob": "far",
+   "target": [
+    61.5,
+    41,
+    4.5
+   ],
+   "tier": "walk",
+   "speed": 1.6,
+   "idle": 1,
+   "yaw": -90
+  },
+  {
+   "at": 25,
+   "do": "fire",
+   "n": 1
+  }
+ ],
+ "checks": [
+  {
+   "at": 24,
+   "what": "faced_toward",
+   "mob": "near",
+   "not": 1,
+   "why": "faces away before the shot"
+  },
+  {
+   "at": 35,
+   "what": "faced_toward",
+   "mob": "near",
+   "why": "the one at 40 turns to the shot within 10 ticks"
+  },
+  {
+   "at": 35,
+   "what": "faced_toward",
+   "mob": "far",
+   "not": 1,
+   "why": "the one at 60 never heard it"
+  }
+ ],
+ "camera": {
+  "at": [
+   -3,
+   46,
+   -6
+  ],
+  "look": [
+   30,
+   41,
+   4
+  ]
+ }
+}

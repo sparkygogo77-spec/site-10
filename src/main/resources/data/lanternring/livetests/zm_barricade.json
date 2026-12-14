@@ -1,0 +1,157 @@
+{
+ "title": "Zombies: a zombie tears 6 boards off one at a time and climbs in; a board put back gives 10",
+ "lane": "zombiemod",
+ "ticks": 300,
+ "scene": [
+  {
+   "from": [
+    0,
+    40,
+    0
+   ],
+   "to": [
+    15,
+    40,
+    7
+   ],
+   "block": "minecraft:stone"
+  },
+  {
+   "from": [
+    6,
+    41,
+    0
+   ],
+   "to": [
+    6,
+    43,
+    7
+   ],
+   "block": "minecraft:stone_bricks"
+  },
+  {
+   "from": [
+    6,
+    41,
+    3
+   ],
+   "to": [
+    6,
+    41,
+    3
+   ],
+   "block": "lanternring:zm_window"
+  },
+  {
+   "from": [
+    6,
+    42,
+    3
+   ],
+   "to": [
+    6,
+    42,
+    3
+   ],
+   "block": "minecraft:air"
+  }
+ ],
+ "standin": {
+  "at": [
+   2.5,
+   41,
+   3.5
+  ],
+  "yaw": -90,
+  "mode": "creative"
+ },
+ "steps": [
+  {
+   "at": 1,
+   "do": "spawn_zombie",
+   "mob": "z",
+   "target": [
+    10.5,
+    41,
+    3.5
+   ],
+   "tier": "walk",
+   "speed": 1.6
+  },
+  {
+   "at": 110,
+   "do": "repair",
+   "target": [
+    6,
+    41,
+    3
+   ]
+  }
+ ],
+ "checks": [
+  {
+   "at": 40,
+   "what": "boards_left",
+   "target": [
+    6,
+    41,
+    3
+   ],
+   "min": 6,
+   "max": 6,
+   "why": "all 6 boards before it gets there"
+  },
+  {
+   "at": 110,
+   "what": "points_is",
+   "value": 510,
+   "why": "+10 for the board put back"
+  },
+  {
+   "at": "end",
+   "what": "tear_gaps_at_least",
+   "target": [
+    6,
+    41,
+    3
+   ],
+   "value": 1.15,
+   "why": "boards come off one at a time, 1.2 s apart"
+  },
+  {
+   "at": "end",
+   "what": "boards_left",
+   "target": [
+    6,
+    41,
+    3
+   ],
+   "min": 0,
+   "max": 0,
+   "why": "every board torn off"
+  },
+  {
+   "at": "end",
+   "what": "climbed_in",
+   "mob": "z",
+   "target": [
+    6,
+    41,
+    3
+   ],
+   "why": "it climbed in after the last board"
+  }
+ ],
+ "camera": {
+  "at": [
+   0,
+   46,
+   -3
+  ],
+  "look": [
+   7,
+   41,
+   4
+  ]
+ }
+}

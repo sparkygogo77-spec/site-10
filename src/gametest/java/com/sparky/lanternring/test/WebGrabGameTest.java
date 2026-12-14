@@ -234,7 +234,7 @@ public class WebGrabGameTest {
 				.thenExecuteFor(95, chase)
 				.thenExecute(() -> {
 					if (villager.getHealth() < full) helper.fail("a webbed zombie bit: villager at " + villager.getHealth());
-					if (WebGlob.bitesStopped == stoppedBefore) helper.fail("the zombie never tried to bite (test not meaningful)");
+					if (WebGlob.bitesStopped == stoppedBefore) helper.fail("the zombie never tried to bite (test not meaningful): at " + helper.relativeVec(zombie.position()) + " baby " + zombie.isBaby() + " riding " + zombie.getVehicle() + " target " + zombie.getTarget() + " health " + zombie.getHealth() + " villager at " + helper.relativeVec(villager.position()) + " sees " + zombie.hasLineOfSight(villager) + " alive " + villager.isAlive() + " noAi " + zombie.isNoAi());
 				})
 				.thenExecuteFor(100, chase)
 				.thenExecute(() -> {

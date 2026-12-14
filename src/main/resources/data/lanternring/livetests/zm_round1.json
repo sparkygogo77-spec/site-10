@@ -1,0 +1,91 @@
+{
+ "title": "Zombies: solo round 1 sends 6, 2 s apart, never more than 24 up",
+ "lane": "zombiemod",
+ "ticks": 260,
+ "scene": [
+  {
+   "from": [
+    0,
+    40,
+    0
+   ],
+   "to": [
+    23,
+    40,
+    7
+   ],
+   "block": "minecraft:stone"
+  }
+ ],
+ "standin": {
+  "at": [
+   1.5,
+   41,
+   3.5
+  ],
+  "yaw": -90,
+  "mode": "creative"
+ },
+ "steps": [
+  {
+   "at": 1,
+   "do": "spawner",
+   "target": [
+    22.5,
+    41,
+    3.5
+   ]
+  },
+  {
+   "at": 1,
+   "do": "round_start",
+   "round": 1,
+   "players": 1,
+   "seed": 1
+  }
+ ],
+ "checks": [
+  {
+   "at": "end",
+   "what": "round_is",
+   "value": 1,
+   "why": "still round 1"
+  },
+  {
+   "at": "end",
+   "what": "zombies_total",
+   "value": 6,
+   "why": "round 1 solo sends 6"
+  },
+  {
+   "at": "end",
+   "what": "spawned_is",
+   "value": 6,
+   "why": "all 6 came in"
+  },
+  {
+   "at": "end",
+   "what": "alive_at_most",
+   "value": 24,
+   "why": "never more than 24 up at once"
+  },
+  {
+   "at": "end",
+   "what": "spawn_gap_at_least",
+   "value": 1.95,
+   "why": "2 s between spawns (one tick either way)"
+  }
+ ],
+ "camera": {
+  "at": [
+   -4,
+   47,
+   -4
+  ],
+  "look": [
+   12,
+   41,
+   4
+  ]
+ }
+}

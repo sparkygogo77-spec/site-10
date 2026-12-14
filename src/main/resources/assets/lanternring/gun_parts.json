@@ -1,0 +1,303 @@
+{
+ "about": "🔧 GUNBENCH: every part that goes on a gun (on: pistol, rifle or a gun's id) and what it does to the gun's numbers (GunNum keys): x times, + more, = exactly. own: what a gun came with, and what taking it OFF does. irons: where the eye lines up when there is no sight on it. Metres in the part's own model.",
+ "rifles": [ "an94", "awm", "awm_long", "awm_kit" ],
+ "irons": { "pistol_1911": 0.1345, "deagle": 0.1475, "five_seven": 0.1365, "five_seven_kit": 0.1365, "an94": 0.1, "awm": 0.068, "awm_long": 0.068, "awm_kit": 0.068 },
+ "own": {
+  "an94": {
+   "muzzle": {
+    "change": { "kick": "x1.3", "view": "x1.2", "climb": "x1.3", "flash": "x1.15" }
+   },
+   "sight": {
+    "kind": "dot",
+    "eye": [ 0.178, 0.09 ],
+    "dot": "#ff3a22",
+    "change": { "zoom": "=1.2", "spread_aim": "x1.3", "aim_time": "x0.92" }
+   },
+   "stock": {
+    "change": { "kick": "x1.5", "push": "x1.4", "climb": "x1.7", "spread_aim": "x2", "sway": "x2", "aim_time": "x0.8" }
+   },
+   "grip": {
+    "change": { "aim_time": "x0.86", "kick": "x1.1" }
+   }
+  },
+  "awm": {
+   "muzzle": {
+    "change": { "sound": "=sniper", "loud": "x2", "heard": "x3", "flash": "=1.8", "kick": "x1.25", "view": "x1.15", "aim_time": "x0.9" }
+   },
+   "sight": {
+    "kind": "scope",
+    "eye": [ -0.07, 0.1 ],
+    "change": { "zoom": "=1.25", "spread_aim": "x8", "aim_time": "x0.7", "spread_hip": "x0.8" }
+   },
+   "stock": {
+    "change": { "kick": "x1.6", "push": "x1.4", "climb": "x1.8", "spread_aim": "x2.5", "sway": "x2", "settle": "x1.3", "aim_time": "x0.8" }
+   },
+   "grip": {
+    "change": { "kick": "x1.15", "sway": "x1.5", "aim_time": "x0.88" }
+   }
+  },
+  "awm_kit": {
+   "muzzle": {
+    "change": { "sound": "=sniper", "loud": "x2", "heard": "x3", "flash": "=1.8", "kick": "x1.25", "view": "x1.15", "aim_time": "x0.9" }
+   },
+   "sight": {
+    "kind": "scope",
+    "eye": [ -0.07, 0.1 ],
+    "change": { "zoom": "=1.25", "spread_aim": "x8", "aim_time": "x0.7", "spread_hip": "x0.8" }
+   },
+   "stock": {
+    "change": { "kick": "x1.6", "push": "x1.4", "climb": "x1.8", "spread_aim": "x2.5", "sway": "x2", "settle": "x1.3", "aim_time": "x0.8" }
+   },
+   "grip": {
+    "change": { "kick": "x1.15", "sway": "x1.5", "aim_time": "x0.88" }
+   }
+  },
+  "awm_long": {
+   "muzzle": {
+    "change": { "kick": "x1.4", "view": "x1.25", "climb": "x1.4", "flash": "x0.8" }
+   },
+   "sight": {
+    "kind": "scope",
+    "eye": [ -0.07, 0.092 ],
+    "change": { "zoom": "=1.25", "spread_aim": "x8", "aim_time": "x0.7", "spread_hip": "x0.8" }
+   },
+   "stock": {
+    "change": { "kick": "x1.6", "push": "x1.4", "climb": "x1.8", "spread_aim": "x2.5", "sway": "x2", "settle": "x1.3", "aim_time": "x0.8" }
+   }
+  },
+  "five_seven": {
+   "muzzle": {
+    "change": { "sound": "=pistol", "loud": "x2.6", "heard": "x3.5", "flash": "=0.9", "kick": "x1.2", "aim_time": "x0.9" }
+   },
+   "sight": {
+    "kind": "dot",
+    "eye": [ 0.051, 0.1485 ],
+    "dot": "#59ff66",
+    "change": { "zoom": "=1.2", "spread_aim": "x1.3", "aim_time": "x0.95" }
+   }
+  },
+  "five_seven_kit": {
+   "muzzle": {
+    "change": { "sound": "=pistol", "loud": "x2.6", "heard": "x3.5", "flash": "=0.9", "kick": "x1.2", "aim_time": "x0.9" }
+   },
+   "sight": {
+    "kind": "dot",
+    "eye": [ 0.051, 0.1485 ],
+    "dot": "#59ff66",
+    "change": { "zoom": "=1.2", "spread_aim": "x1.3", "aim_time": "x0.95" }
+   }
+  }
+ },
+ "parts": [
+  {
+   "id": "sight1",
+   "slot": "sight",
+   "on": [ "pistol", "rifle" ],
+   "change": { "zoom": "=1.5", "spread_aim": "x0.75", "aim_time": "x0.9", "sway": "x0.9" },
+   "kind": "dot",
+   "eye": [ 0.0405, 0.1422 ]
+  },
+  {
+   "id": "sight2",
+   "slot": "sight",
+   "on": [ "pistol" ],
+   "change": { "zoom": "=1.3", "spread_aim": "x0.85", "aim_time": "x0.8" },
+   "kind": "irons",
+   "eye": [ 0.003, 0.1385 ]
+  },
+  {
+   "id": "sight3",
+   "slot": "sight",
+   "on": [ "pistol", "rifle" ],
+   "change": { "zoom": "=4", "spread_aim": "x0.4", "aim_time": "x1.45", "spread_hip": "x1.2", "sway": "x1.3" },
+   "kind": "scope",
+   "eye": [ 0.006, 0.156 ],
+   "rail": "sight3_rail"
+  },
+  {
+   "id": "scope_big",
+   "slot": "sight",
+   "on": [ "an94" ],
+   "change": { "zoom": "=7", "spread_aim": "x0.25", "aim_time": "x1.7", "spread_hip": "x1.4", "sway": "x1.6" },
+   "kind": "scope",
+   "eye": [ -0.07, 0.1 ]
+  },
+  {
+   "id": "silencer1",
+   "slot": "muzzle",
+   "on": [ "pistol", "rifle" ],
+   "change": { "sound": "=muffled", "loud": "x0.35", "heard": "x0.15", "flash": "=0.1", "kick": "x0.78", "aim_time": "x1.12", "rpm": "x1.04" }
+  },
+  {
+   "id": "silencer2",
+   "slot": "muzzle",
+   "on": [ "pistol", "rifle" ],
+   "change": { "sound": "=muffled", "loud": "x0.45", "heard": "x0.25", "flash": "=0.15", "kick": "x0.85", "aim_time": "x1.08", "rpm": "x1.03", "pitch": "x1.08" }
+  },
+  {
+   "id": "silencer3",
+   "slot": "muzzle",
+   "on": [ "pistol", "rifle" ],
+   "change": { "sound": "=muffled", "loud": "x0.6", "heard": "x0.35", "flash": "=0.3", "kick": "x0.88", "aim_time": "x1.03", "rpm": "x1.05", "pitch": "x0.9" }
+  },
+  {
+   "id": "comp1",
+   "slot": "muzzle",
+   "on": [ "pistol", "rifle" ],
+   "change": { "kick": "x0.6", "view": "x0.7", "climb": "x0.6", "flash": "x1.25", "loud": "x1.08", "heard": "x1.1" }
+  },
+  {
+   "id": "comp2",
+   "slot": "muzzle",
+   "on": [ "pistol", "rifle" ],
+   "change": { "kick": "x0.5", "view": "x0.6", "climb": "x0.5", "flash": "x1.6", "loud": "x1.15", "heard": "x1.2", "spread_hip": "x1.2" }
+  },
+  {
+   "id": "comp3",
+   "slot": "muzzle",
+   "on": [ "pistol", "rifle" ],
+   "change": { "kick": "x0.7", "settle": "x0.75", "side": "x0.4", "flash": "x1.4", "rpm": "x1.06", "heard": "x1.1" }
+  },
+  {
+   "id": "grip1",
+   "slot": "grip",
+   "on": [ "pistol" ],
+   "change": { "aim_time": "x0.8", "spread_hip": "x0.85" }
+  },
+  {
+   "id": "grip2",
+   "slot": "grip",
+   "on": [ "pistol" ],
+   "change": { "kick": "x0.78", "settle": "x0.8", "sway": "x0.8" }
+  },
+  {
+   "id": "grip3",
+   "slot": "grip",
+   "on": [ "pistol" ],
+   "change": { "spread_grow": "x0.65", "climb": "x0.75", "kick": "x0.92", "reload": "x0.92", "reload_empty": "x0.92" }
+  },
+  {
+   "id": "fore_upright",
+   "slot": "grip",
+   "on": [ "rifle" ],
+   "change": { "kick": "x0.78", "spread_hip": "x0.8", "climb": "x0.8" }
+  },
+  {
+   "id": "fore_angled",
+   "slot": "grip",
+   "on": [ "rifle" ],
+   "change": { "aim_time": "x0.82", "climb": "x0.65", "side": "x0.7" }
+  },
+  {
+   "id": "fore_legs",
+   "slot": "grip",
+   "on": [ "rifle" ],
+   "change": { "kick": "x0.62", "climb": "x0.4", "spread_aim": "x0.6", "sway": "x0.4", "aim_time": "x1.2" }
+  },
+  {
+   "id": "mag1",
+   "slot": "mag",
+   "on": [ "pistol_1911" ],
+   "change": { "reload": "x0.75", "reload_empty": "x0.75" },
+   "hides": "mag_mesh"
+  },
+  {
+   "id": "mag2",
+   "slot": "mag",
+   "on": [ "pistol_1911" ],
+   "change": { "magazine": "x1.75", "reload": "x1.1", "reload_empty": "x1.1", "aim_time": "x1.05" },
+   "hides": "mag_mesh"
+  },
+  {
+   "id": "mag3",
+   "slot": "mag",
+   "on": [ "pistol_1911" ],
+   "change": { "magazine": "x5", "reload": "x1.6", "reload_empty": "x1.6", "aim_time": "x1.25", "kick": "x0.85", "rpm": "x0.95" },
+   "hides": "mag_mesh"
+  },
+  {
+   "id": "mag_loop",
+   "slot": "mag",
+   "on": [ "deagle", "five_seven", "five_seven_kit", "rifle" ],
+   "change": { "reload": "x0.72", "reload_empty": "x0.72" }
+  },
+  {
+   "id": "mag_long",
+   "slot": "mag",
+   "on": [ "deagle", "five_seven", "five_seven_kit", "rifle" ],
+   "change": { "magazine": "x1.6", "reload": "x1.12", "reload_empty": "x1.12", "aim_time": "x1.06" }
+  },
+  {
+   "id": "mag_drum",
+   "slot": "mag",
+   "on": [ "deagle", "five_seven", "five_seven_kit", "rifle" ],
+   "change": { "magazine": "x3", "reload": "x1.55", "reload_empty": "x1.55", "aim_time": "x1.25", "kick": "x0.88", "rpm": "x0.95" }
+  },
+  {
+   "id": "stock_wire",
+   "slot": "stock",
+   "on": [ "pistol", "rifle" ],
+   "change": { "push": "x0.8", "climb": "x0.75", "sway": "x0.75", "aim_time": "x1.05" }
+  },
+  {
+   "id": "stock_light",
+   "slot": "stock",
+   "on": [ "pistol", "rifle" ],
+   "change": { "kick": "x0.8", "settle": "x0.8", "spread_aim": "x0.8", "sway": "x0.6" }
+  },
+  {
+   "id": "stock_heavy",
+   "slot": "stock",
+   "on": [ "pistol", "rifle" ],
+   "change": { "kick": "x0.62", "climb": "x0.5", "settle": "x0.7", "spread_aim": "x0.65", "sway": "x0.4", "aim_time": "x1.25" }
+  },
+  {
+   "id": "light1",
+   "slot": "light",
+   "on": [ "pistol", "rifle" ],
+   "change": { "light_reach": "=24", "light_wide": "=40" },
+   "color": "#fff4dc",
+   "end": [ 0.16, 0.075 ]
+  },
+  {
+   "id": "light2",
+   "slot": "light",
+   "on": [ "pistol", "rifle" ],
+   "change": { "light_reach": "=40", "light_wide": "=22" },
+   "color": "#f4f8ff",
+   "end": [ 0.18, 0.073 ]
+  },
+  {
+   "id": "light3",
+   "slot": "light",
+   "on": [ "pistol", "rifle" ],
+   "change": { "light_reach": "=18", "light_wide": "=70" },
+   "color": "#ffe9c0",
+   "end": [ 0.157, 0.075 ]
+  },
+  {
+   "id": "laser1",
+   "slot": "laser",
+   "on": [ "pistol", "rifle" ],
+   "change": { "spread_hip": "x0.6", "laser_reach": "=64" },
+   "color": "#ff1a14",
+   "end": [ 0.151, 0.075 ]
+  },
+  {
+   "id": "laser2",
+   "slot": "laser",
+   "on": [ "pistol", "rifle" ],
+   "change": { "spread_hip": "x0.5", "laser_reach": "=96" },
+   "color": "#22ff3a",
+   "end": [ 0.121, 0.055 ]
+  },
+  {
+   "id": "laser3",
+   "slot": "laser",
+   "on": [ "pistol", "rifle" ],
+   "change": { "spread_hip": "x0.7", "laser_reach": "=40", "aim_time": "x0.95" },
+   "color": "#2a7bff",
+   "end": [ 0.088, 0.093 ]
+  }
+ ]
+}

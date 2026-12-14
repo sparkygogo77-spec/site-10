@@ -5,6 +5,7 @@
 	"mixins": [
 		"LevelSetBlockMixin",
 		"MobTargetMixin",
+		"LivingVoiceInvoker",
 		"ShulkerBulletAccessor",
 		"FallingBlockAccessor",
 		"MobLeashMixin",
