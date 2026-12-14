@@ -520,7 +520,7 @@ public final class LabSettings {
 	public ConstructOpacity constructOpacity = ConstructOpacity.P100;   // J's own setting: at half, dark neon washed out pale against the sky
 	public ConstructPig constructPig = ConstructPig.P2;
 	public ConstructWarden constructWarden = ConstructWarden.R4B;
-	public ConstructRays constructRays = ConstructRays.D2;
+	public ConstructRays constructRays = ConstructRays.OFF;   // J dropped D2 ("game breaking unusable"): its white streaks hid every Dome and Wall
 	public RamBarrierModel ramBarrierModel = RamBarrierModel.PARTICLES;
 	public DreadKill dreadKill = DreadKill.OFF;
 	/** Bumped when a new default should replace what older saved files picked. */
@@ -703,7 +703,7 @@ public final class LabSettings {
 			new Option<>(Group.CONSTRUCTS, "barrier_surface", BarrierSurface.class, s -> s.barrierSurface, (s, v) -> s.barrierSurface = v),
 			new Option<>(Group.CONSTRUCTS, "construct_opacity", ConstructOpacity.class, s -> s.constructOpacity, (s, v) -> s.constructOpacity = v).withPick(ConstructOpacity.P100),
 			new Option<>(Group.CONSTRUCTS, "block_glow", BlockGlow.class, s -> s.blockGlow, (s, v) -> s.blockGlow = v),
-			new Option<>(Group.CONSTRUCTS, "construct_rays", ConstructRays.class, s -> s.constructRays, (s, v) -> s.constructRays = v).withPick(ConstructRays.D2),
+			new Option<>(Group.CONSTRUCTS, "construct_rays", ConstructRays.class, s -> s.constructRays, (s, v) -> s.constructRays = v).withPick(ConstructRays.OFF),
 			new Option<>(Group.CONSTRUCTS, "construct_pig", ConstructPig.class, s -> s.constructPig, (s, v) -> s.constructPig = v).withPick(ConstructPig.P2),
 			new Option<>(Group.CONSTRUCTS, "construct_warden", ConstructWarden.class, s -> s.constructWarden, (s, v) -> s.constructWarden = v)
 					.withPick(ConstructWarden.R4B),

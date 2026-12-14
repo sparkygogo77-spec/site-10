@@ -165,7 +165,7 @@ public class GreenPowerTest implements FabricClientGameTest {
 		server(p -> {
 			for (int x = -12; x <= 12; x++) for (int z = 2; z < 12; z++) for (int y = -DOWN + 2; y < 0; y++) set(p, x, y, z, Blocks.AIR.defaultBlockState());
 		});
-		look(CameraType.THIRD_PERSON_BACK, 0, 30);
+		look(CameraType.THIRD_PERSON_BACK, 0, 52);
 		hold();
 		shots("aim", 6);
 		hold(false);
