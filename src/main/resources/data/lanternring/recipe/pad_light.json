@@ -1,0 +1,18 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "building",
+	"pattern": [
+		"g",
+		"m",
+		"i"
+	],
+	"key": {
+		"g": "lanternring:moon_glass",
+		"m": "lanternring:moonstone",
+		"i": "minecraft:iron_ingot"
+	},
+	"result": {
+		"id": "lanternring:pad_light",
+		"count": 4
+	}
+}

@@ -167,7 +167,14 @@
 			"com.sparky.lanternring.test.PanelFreezeTest",
 			"com.sparky.lanternring.test.DeepSeasTest",
 			"com.sparky.lanternring.test.DeepSeasWorldsTest",
-			"com.sparky.lanternring.test.GreenPowerTest"
+			"com.sparky.lanternring.test.GreenPowerTest",
+			"com.sparky.lanternring.test.MoonBaseTest",
+			"com.sparky.lanternring.test.MoonPlacesTest",
+			"com.sparky.lanternring.test.MoonCreaturesTest",
+			"com.sparky.lanternring.test.MoonFlightTest",
+			"com.sparky.lanternring.test.MoonRejoinTest",
+			"com.sparky.lanternring.test.MoonIllusionsTest",
+			"com.sparky.lanternring.test.MoonTripsTest"
 		]
 	},
 	"mixins": [

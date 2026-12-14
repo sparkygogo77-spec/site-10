@@ -87,6 +87,7 @@ public class PowerRingItem extends Item {
 	 */
 	public static void setCharge(ItemStack stack, int charge) {
 		int now = getCharge(stack);
+		if (charge > 0) charge = now - com.sparky.lanternring.moon.life.MoonGear.pays(stack, now - charge);
 		int over = overcharge(stack);
 		if (over > 0 && charge < now) {
 			int fromOver = Math.min(over, now - charge);
@@ -682,6 +683,7 @@ public class PowerRingItem extends Item {
 							exit.pos().pos().getZ(), exit.pos().dimension().identifier().getPath())).withStyle(ChatFormatting.WHITE));
 		}
 		if (mode == RingMode.BLACK_HOLE) tooltip.accept(BlackHoles.sizeText(BlackHoles.size(stack)).copy().withStyle(ChatFormatting.WHITE));
+		com.sparky.lanternring.moon.life.MoonGear.tooltip(stack, tooltip);
 		if (isFlightOn(stack)) tooltip.accept(Component.translatable("tooltip.lanternring.flight_on").withStyle(ChatFormatting.AQUA));
 		tooltip.accept(Component.translatable("tooltip.lanternring.use").withStyle(ChatFormatting.GRAY));
 		tooltip.accept(Component.translatable("tooltip.lanternring.cycle").withStyle(ChatFormatting.GRAY));

@@ -1,0 +1,13 @@
+{
+	"variants": {
+		"type=bottom": {
+			"model": "lanternring:block/moon_tile_slab"
+		},
+		"type=double": {
+			"model": "lanternring:block/moon_tiles"
+		},
+		"type=top": {
+			"model": "lanternring:block/moon_tile_slab_top"
+		}
+	}
+}

@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "building",
+	"pattern": [
+		" g ",
+		"gmg",
+		" g "
+	],
+	"key": {
+		"g": "lanternring:moon_glass",
+		"m": "lanternring:moonstone"
+	},
+	"result": {
+		"id": "lanternring:moon_lamp",
+		"count": 2
+	}
+}

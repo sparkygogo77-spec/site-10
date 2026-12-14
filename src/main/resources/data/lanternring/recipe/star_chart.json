@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"pattern": [
+		" m ",
+		"mpm",
+		" m "
+	],
+	"key": {
+		"m": "lanternring:moonstone",
+		"p": "minecraft:map"
+	},
+	"result": {
+		"id": "lanternring:star_chart",
+		"count": 1
+	}
+}

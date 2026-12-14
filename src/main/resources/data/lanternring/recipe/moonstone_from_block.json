@@ -1,0 +1,11 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": [
+		"lanternring:moonstone_block"
+	],
+	"result": {
+		"id": "lanternring:moonstone",
+		"count": 9
+	}
+}

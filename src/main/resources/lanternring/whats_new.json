@@ -1,16 +1,176 @@
 {
 	"_readme": "The What's New book (WhatsNew.java). One entry per player-facing change, newest first within each date. Add new entries at the top with every jar. pass: the Blender pass label as written on the review site, or empty. steps: how to get there, one short line each. triggers: ids passed to WhatsNew.done (server) or sent by the client (lab.<row key>.<value> when a Ring Lab row is set); a trailing * matches any id starting with the rest. No triggers = ticked with Mark done only.",
 	"entries": [
-		{"id":"matter","date":"2026-12-13","pass":"MODMERGE · What is inside","title":"Heads burst into blocks, and what was inside comes out with them","steps":["Shoot a zombie high in the head: skull and brain fly out of the far side as little blocks. Low in the face it is teeth and jaw","Chest: ribs, lung and heart. Belly: guts. A leg: bone and meat, and it limps","Do it again with the Deagle: a bigger hole, more comes out, and a torn hole where the round left","Zombies stay dry: blocks, never blood"]},
-		{"id":"gun_bench","date":"2026-12-13","pass":"GUNBENCH · The gun bench","title":"A bench to take your guns apart, tune them and feel it at once","steps":["Take a Gun Bench from the Lantern Ring tab (or craft it: 3 iron, a smithing table, 4 planks) and put it down","Right click it with a gun: it hangs on the board and opens large. Drag to turn it, wheel to zoom","Parts: press the arrows or click a dot on the gun. Sights, barrels, grips, magazines, stocks, lights and lasers go on and come off, and you read what each one changes","Numbers: 37 sliders for the kick, the aim, the fire, the round and the sound, for every gun of that kind or only this one. Press Fire (or hold space) to feel it on the screen","Presets: name a set-up, save it, load it on another gun of the same kind","Press Shoot on the lane: a firing lane stands beside the bench with targets at 5, 10 and 20 blocks, and you are on the line","B opens the gun in your hand anywhere. N switches its light and laser"]},
-		{"id":"wounds_all","date":"2026-12-12","pass":"WOUNDSALL · Wounds on everything","title":"Every creature takes a bullet its own way, and so do you","steps":["Shoot a horse in a front leg twice: it goes on three legs. Two legs gone and it lies down","Shoot a mammoth with a pistol: the round stops in its hide and it turns on you. A sniper rifle gets in","Shoot a parrot, a phantom or the diving hawk in a wing: it comes down","Shoot one wolf of a pack: it yelps and the others come for you. Shoot a cow and the herd runs","Get shot: a leg makes you limp, an arm makes the aim wander. Hold a Bandage (paper and string) to mend it","Press J, pick a creature, then Whole creature: set its hide, its flinch, what it does about a shot, and all blood on or off"],"triggers":[]},
-		{"id": "kino", "date": "2026-12-12", "pass": "KINO · the old theatre", "title": "Zombies: Kino, the whole theatre, with a mystery box full of your guns", "steps": ["Type /kino: the theatre goes up in the sky over you and takes you in; round 1 starts", "F does what the line on your screen says: boards, doors, guns off the wall, the box (right click works too)", "The box costs 950: your guns float up out of it one after another; press F to take the one it stops on", "Find the switch at the back of the stage: lamps, curtain, machines, traps and the teleporter wake up", "/kino leave puts you back where you were, /kino 10 starts at round 10"], "triggers": []},
-		{"id": "lean_jar", "date": "2026-12-12", "pass": "JARLEAN · Lighter mobs and lanterns", "title": "Mammoths no longer slow the game", "steps": ["Spawn a few mammoths and walk round them: they look the same, and a herd draws about six times faster", "Each one now moves on its own, not in step with the others", "The Dread Runner's and the hawk's hitboxes (F3+B) now fit their bodies"]},
-		{"id":"green_feel","date":"2026-12-12","pass":"GREENPOWER","title":"Green ring: you feel every power","steps":["Use any power on the ring: the view kicks, dips, widens or shakes to match it","Drop an Anvil near you, then far away: the closer, the harder","Too much? Ring Lab > Feel sets every kind from 0 to 150%"],"triggers":[]},
-		{"id":"green_material","date":"2026-12-12","pass":"GREENPOWER","title":"Shield, Shockwave, Saw, Hammer and Lasso wear your construct look","steps":["Hold the Shield: dark neon hex with a neon edge, no more pale jade","Ring Lab > Constructs > Construct look: pick another and they all change with your blocks"],"triggers":[]},
-		{"id":"green_aim","date":"2026-12-12","pass":"GREENPOWER","title":"Aiming draws solid lines of light","steps":["Hold right-click with the Anvil, Deluge, Black Hole, Army, Hammer or Build","The outline forms, lies on the land and glides after your crosshair"],"triggers":[]},
-		{"id":"green_forming","date":"2026-12-12","pass":"GREENPOWER","title":"Constructs form from random points","steps":["Drop an Anvil: it grows from a few points until they meet","Summon the Dragon or the Sentry: their parts unfold, and fold away when their time is up"],"triggers":[]},
-		{"id": "deep_seas", "date": "2026-12-12", "pass": "DEEPSEAS · Deep seas and new biomes", "title": "New worlds have deep seas and nine new biomes", "steps": ["Make a new world (your old worlds keep their land): the World Type stays Default", "Swim out from a beach and dive: shelf, slope, twilight, abyss, then trenches with smoking vents near the bottom of the world", "Jump to a place with /locate biome lanternring: then pick kelp_cathedral, twilight_sea, abyssal_plain, vent_trench, mammoth_steppe, redwood_giants, basalt_coast, glow_marsh or shard_fields", "Want the old seas? Pick World Type: Vanilla seas"], "triggers": []},
+		{
+			"id": "moon_life",
+			"date": "2026-12-12",
+			"pass": "MOONLIFE · Life on the moon",
+			"title": "The moon has a base, creatures, ores and places to find",
+			"steps": [
+				"Land: your own lit pad is laid under you, your flag goes up by the beacon, the board says who is here",
+				"Take the star chart from the chest in the glass house and use it: it points to the nearest place you have not found",
+				"Craters with bright rays hold a fallen star: mine star metal. Moonstone is in the rock and on shellbacks' backs (use a pickaxe on one)",
+				"Make the moon suit: jump again in the air, long strides, soft landings, a helmet that finds ore",
+				"Three things go into your ring for good: Star Drive (trip in half the time), Helium Cell (costs a third less), Moonstone Heart (fills by itself up there)",
+				"Down in the lava tubes sleeps the tube borer: sneak and it stays asleep. Make it miss, then hit it",
+				"Fly south until the earth sets: the temple of the seven lights is on the far side",
+				"Launch pads, light doors and girders you can climb, for bases that use the light gravity"
+			],
+			"triggers": [
+				"moon.base",
+				"moon.chart",
+				"moon.found",
+				"moon.shellback",
+				"moon.upgrade",
+				"moon.boost",
+				"moon.launch",
+				"moon.borer",
+				"moon.sentinel"
+			]
+		},
+		{
+			"id": "moon_flight",
+			"date": "2026-12-12",
+			"pass": "MOONFLIGHT · Fly to the moon",
+			"title": "Fly up, and keep flying: the moon is there",
+			"steps": [
+				"Fly up past the build height (ring, creative, elytra, anything): the trip starts by itself",
+				"Look back down: your own world shrinks into the earth",
+				"Push sideways in the dark: nothing gets nearer, and you drift back on line",
+				"Come down beside the green beacon: everybody lands on the same ground, a few steps apart",
+				"Walk, dig, build and sleep there; jumps are three times as high. Helium crystals recharge your ring",
+				"Fly up from the moon to go home",
+				"/moon settings: how long the trip is, how strong each illusion is, gravity, where everyone lands"
+			],
+			"triggers": [
+				"moon.landed"
+			]
+		},
+		{
+			"id": "matter",
+			"date": "2026-12-13",
+			"pass": "MODMERGE · What is inside",
+			"title": "Heads burst into blocks, and what was inside comes out with them",
+			"steps": [
+				"Shoot a zombie high in the head: skull and brain fly out of the far side as little blocks. Low in the face it is teeth and jaw",
+				"Chest: ribs, lung and heart. Belly: guts. A leg: bone and meat, and it limps",
+				"Do it again with the Deagle: a bigger hole, more comes out, and a torn hole where the round left",
+				"Zombies stay dry: blocks, never blood"
+			]
+		},
+		{
+			"id": "gun_bench",
+			"date": "2026-12-13",
+			"pass": "GUNBENCH · The gun bench",
+			"title": "A bench to take your guns apart, tune them and feel it at once",
+			"steps": [
+				"Take a Gun Bench from the Lantern Ring tab (or craft it: 3 iron, a smithing table, 4 planks) and put it down",
+				"Right click it with a gun: it hangs on the board and opens large. Drag to turn it, wheel to zoom",
+				"Parts: press the arrows or click a dot on the gun. Sights, barrels, grips, magazines, stocks, lights and lasers go on and come off, and you read what each one changes",
+				"Numbers: 37 sliders for the kick, the aim, the fire, the round and the sound, for every gun of that kind or only this one. Press Fire (or hold space) to feel it on the screen",
+				"Presets: name a set-up, save it, load it on another gun of the same kind",
+				"Press Shoot on the lane: a firing lane stands beside the bench with targets at 5, 10 and 20 blocks, and you are on the line",
+				"B opens the gun in your hand anywhere. N switches its light and laser"
+			]
+		},
+		{
+			"id": "wounds_all",
+			"date": "2026-12-12",
+			"pass": "WOUNDSALL · Wounds on everything",
+			"title": "Every creature takes a bullet its own way, and so do you",
+			"steps": [
+				"Shoot a horse in a front leg twice: it goes on three legs. Two legs gone and it lies down",
+				"Shoot a mammoth with a pistol: the round stops in its hide and it turns on you. A sniper rifle gets in",
+				"Shoot a parrot, a phantom or the diving hawk in a wing: it comes down",
+				"Shoot one wolf of a pack: it yelps and the others come for you. Shoot a cow and the herd runs",
+				"Get shot: a leg makes you limp, an arm makes the aim wander. Hold a Bandage (paper and string) to mend it",
+				"Press J, pick a creature, then Whole creature: set its hide, its flinch, what it does about a shot, and all blood on or off"
+			],
+			"triggers": []
+		},
+		{
+			"id": "kino",
+			"date": "2026-12-12",
+			"pass": "KINO · the old theatre",
+			"title": "Zombies: Kino, the whole theatre, with a mystery box full of your guns",
+			"steps": [
+				"Type /kino: the theatre goes up in the sky over you and takes you in; round 1 starts",
+				"F does what the line on your screen says: boards, doors, guns off the wall, the box (right click works too)",
+				"The box costs 950: your guns float up out of it one after another; press F to take the one it stops on",
+				"Find the switch at the back of the stage: lamps, curtain, machines, traps and the teleporter wake up",
+				"/kino leave puts you back where you were, /kino 10 starts at round 10"
+			],
+			"triggers": []
+		},
+		{
+			"id": "lean_jar",
+			"date": "2026-12-12",
+			"pass": "JARLEAN · Lighter mobs and lanterns",
+			"title": "Mammoths no longer slow the game",
+			"steps": [
+				"Spawn a few mammoths and walk round them: they look the same, and a herd draws about six times faster",
+				"Each one now moves on its own, not in step with the others",
+				"The Dread Runner's and the hawk's hitboxes (F3+B) now fit their bodies"
+			]
+		},
+		{
+			"id": "green_feel",
+			"date": "2026-12-12",
+			"pass": "GREENPOWER",
+			"title": "Green ring: you feel every power",
+			"steps": [
+				"Use any power on the ring: the view kicks, dips, widens or shakes to match it",
+				"Drop an Anvil near you, then far away: the closer, the harder",
+				"Too much? Ring Lab > Feel sets every kind from 0 to 150%"
+			],
+			"triggers": []
+		},
+		{
+			"id": "green_material",
+			"date": "2026-12-12",
+			"pass": "GREENPOWER",
+			"title": "Shield, Shockwave, Saw, Hammer and Lasso wear your construct look",
+			"steps": [
+				"Hold the Shield: dark neon hex with a neon edge, no more pale jade",
+				"Ring Lab > Constructs > Construct look: pick another and they all change with your blocks"
+			],
+			"triggers": []
+		},
+		{
+			"id": "green_aim",
+			"date": "2026-12-12",
+			"pass": "GREENPOWER",
+			"title": "Aiming draws solid lines of light",
+			"steps": [
+				"Hold right-click with the Anvil, Deluge, Black Hole, Army, Hammer or Build",
+				"The outline forms, lies on the land and glides after your crosshair"
+			],
+			"triggers": []
+		},
+		{
+			"id": "green_forming",
+			"date": "2026-12-12",
+			"pass": "GREENPOWER",
+			"title": "Constructs form from random points",
+			"steps": [
+				"Drop an Anvil: it grows from a few points until they meet",
+				"Summon the Dragon or the Sentry: their parts unfold, and fold away when their time is up"
+			],
+			"triggers": []
+		},
+		{
+			"id": "deep_seas",
+			"date": "2026-12-12",
+			"pass": "DEEPSEAS · Deep seas and new biomes",
+			"title": "New worlds have deep seas and nine new biomes",
+			"steps": [
+				"Make a new world (your old worlds keep their land): the World Type stays Default",
+				"Swim out from a beach and dive: shelf, slope, twilight, abyss, then trenches with smoking vents near the bottom of the world",
+				"Jump to a place with /locate biome lanternring: then pick kelp_cathedral, twilight_sea, abyssal_plain, vent_trench, mammoth_steppe, redwood_giants, basalt_coast, glow_marsh or shard_fields",
+				"Want the old seas? Pick World Type: Vanilla seas"
+			],
+			"triggers": []
+		},
 		{
 			"id": "bullet_wounds",
 			"date": "2026-12-12",
@@ -25,104 +185,1426 @@
 			],
 			"triggers": []
 		},
-		{"id": "hope_carriage", "date": "2026-12-12", "pass": "BLUEVILLAGE · Carriages", "title": "Blue Lantern villagers have jobs you can see, and carriages to ride", "steps": ["Creative, Spawn Eggs tab: Hope Carriage with Coachman. Place it and he drives his round, or wait by a village for one to come by", "Right click the carriage to take a seat; sneak and right click rings the bell", "Right click the coachman to trade: he sells a carriage of your own for 28 emeralds and a saddle", "On your own carriage, climb on near the front: W goes, A and D turn, sprint canters, jump rings the bell", "Give a Blue Lantern villager a job block: it wears that job's clothes, works with its tool, and sells its own things"], "triggers": ["carriage.ride"]},
-		{"id": "lasso_rope", "date": "2026-12-11", "pass": "ROPELASSO · Lasso rope", "title": "Lasso: the string is a real rope now", "steps": ["Lasso a mob: the rope flies out of your ring to the bubble", "Hold it still: the rope hangs in a curve and sways", "Drag it fast: the rope pulls straight and flares as it snaps taut; stop and it swings back into its curve", "Throw it: the rope rides the bubble until it runs out, then whips back into your ring", "Other players see the same rope"], "triggers": ["mode.lasso.throw"]},
-    {"id": "fossil_canyon", "date": "2026-12-08", "pass": "", "title": "T-rex arena: a hidden fossil canyon under the land", "steps": ["Find one: fossil bones stand round a hole in the ground with a tunnel sloping down (or /arena to be told where)", "Walk down the tunnel into a giant skull: its mouth opens on a canyon about 200 long under a ribcage of bone", "Swing your web from the ribs; the canyon falls downhill to a pool at the far end", "Three slots in the walls are too narrow for anything big to follow you into"], "triggers": []},
-    {"id": "new_things", "date": "2026-12-07", "pass": "", "title": "New items arrive in your inventory, with a task list", "steps": ["Join your world: each new item is given once", "Panel > New tab: one line per thing; done ones disappear", "In a world that is not yours: /whatsnew gifts on"], "triggers": []},
-		{"id": "web_rope", "date": "2026-12-06", "pass": "WEB4 · Real web rope", "title": "Web-shooters: a real rope, a 3D shooter, no lines into water", "steps": ["Swing on a line: it trails a little slack as it flies, then snaps straight under your weight", "Grab something and turn fast: it hangs on the rope, swings out and the rope whips after it", "Double-click a mob: its line goes slack as it flies in to you", "Drop a web-shooter or look in your hotbar: it is a small 3D cuff now, not a flat picture", "Shoot into water: it just splashes, no line; click something in the water to pull it out", "Slam or throw a mob with the web: it comes down dizzy"], "triggers": ["web_grab", "web_zip"]},
-		{"id": "anim_map_3", "date": "2026-12-08", "pass": "", "title": "Anims tab: smooth charge takes, Wall and Shield poses, hawk and runner maps, lanterns on their ports", "steps": ["Open the panel's Anims tab holding the ring: queue Charging's lift, then the Quick pump or Two-handed cradle loop: the body eases into the take from its start, no jump", "Construct > Game: the Wall sweeps your ring arm up; Shield in front raises the shield on your arm (third and first person)", "Look at a Diving hawk: its map has perch, glide, fly and dive (stoop, then the strike pulling up); click a step and the hawk plays it", "Look at a Dread runner: sprint, and its four kills as variations (scroll over the step)", "Charge with the Red battery or the Blue lantern: the ring now docks on the lit port behind the cover and on the emblem dome"], "triggers": []},
-		{"id": "modsweep_takes", "date": "2026-12-06", "pass": "Pass 410 · Ram barrier takes; Pass 420 · Dread Runner kills", "title": "Ram barrier models R1-R4 and Dread Runner kill moves K1-K4 (test takes, off by default)", "steps": ["K > Combat > Ram barrier: R1-R4", "K > Combat > Dread Runner kill: K1-K4 (Off by default)"], "triggers": ["lab.ram_barrier_model.*", "lab.dread_kill.*"]},
-		{"id": "coord_book", "date": "2026-12-06", "pass": "", "title": "The coordinator panel: one chat at a time, clickable, no book", "steps": ["A small panel floats at the bottom right while you play: the chat whose status changed last, with its colour, code word, state, steps, memory and last words", "Press the backtick key (`): the cursor is free on the panel and the world keeps running; press it again (or Esc) to give the mouse back. Wheel or the arrows step to the other chats", "It stays drawn over the inventory, chests and the creative screen and takes clicks there. Drag its top bar to move it; it remembers the place", "Tabs: Chats, Ask (pick options, send), Notes (type, Snap, Draw, Send), Try (Pass, Fail, Note), Lab (the Ring Lab rows). The book is gone", "Numbers and words come live from the Polio Helper on this PC; the x on the top bar hides the panel (backtick brings it back)"], "triggers": []},
-		{"id": "feel", "date": "2026-12-06", "pass": "Pass 446 · Feel", "title": "Every move is felt: view width, tilt, shake, wind streaks, water round the legs", "steps": ["Sprint, slide, jump and land from high up: the view widens, nods and shakes, more for a bigger fall", "Go fast (a slide, a fling, flight): thin wind streaks rush out from where you are heading", "Swim: the view dips as you go in, sways with each stroke and lifts as you surface; standing or wading, half-block water rings spread round your legs", "Walk near a mammoth or an iron golem: each footfall shakes the screen, harder closer and the bigger it is", "Web-shooters, the lantern charge and hits each have their own nod, roll and shake", "Ring Lab > Feel: everything On, Calm (half) or Off for comfort, and each kind from 0 to 150%", "Third person: the camera trails a little when you speed up"],"triggers": ["lab.feel_all.*"]},
-		{"id": "web_wrist", "date": "2026-12-06", "pass": "Pass 445 · Web-shooters on the wrist", "title": "Web-shooters: worn on the wrist, every move animated", "steps": ["Craft one (iron and string round a slime ball) or /give @s lanternring:web_shooter 2; hold one in each hand", "Each wrist wears a shooter in first and third person, and other players see them too", "Shoot a line: the wrist flips palm up as it leaves, then recoils as it sticks", "Hold S on a line and back away: the wrist turns in, then rolls further in with the pull to nearly palm down; the view narrows and the line creaks; near full it clicks armed", "Let go of S: the view snaps wide and both fists throw forward as you fly", "Zip, slam, grab and throw each have their own arm move; a heavy grabbed thing tugs you", "Shift + click in the air shoots a new line (on the ground it still globs)"], "triggers": ["web_shooter"]},
-		{"id": "web_grab", "date": "2026-12-06", "pass": "Pass 443 · Web grab & glob", "title": "Web-shooters: grab, swing, throw and slam things; web globs", "steps": ["Click and hold on a mob, a dropped item, a falling block, a boat or a minecart: the web grabs it and reels it in", "Move your camera to swing it: it trails your hand, heavier things lag more and keep their momentum", "Let go after a swing: it flies where you look, as hard as you swung (a hard swing throws a cow up to 80 blocks)", "Press Shift while holding: it goes up over your head and slams down into the ground in front of you, hurting everything round it", "Shift + click: a web glob, small out of the hand and big on contact; keep the button held to keep a thin line to it", "Glob a skeleton's bow arm: it can't shoot; a zombie's face: it can't bite; a mob's head: it can't see on that side; legs: slowed", "A glob on your own face webs over that side of your screen"], "triggers": ["web_grab", "web_throw", "web_grab_slam", "web_glob"]},
-		{"id": "mob_eggs", "date": "2026-12-06", "pass": "Pass 901 · Mob eggs", "title": "A spawn egg for every Lantern Ring mob; a warmer, bolder mammoth", "steps": ["Creative inventory, Spawn Eggs tab, scroll to the end: eggs for the mammoth, hard-light constructs, spiders, rage mobs and the blue ravager", "Or /summon lanternring:mammoth (any Lantern Ring mob works the same way)", "The mammoth is brighter and browner with thicker tusks and a smoother body"], "triggers": []},
-		{"id": "mammoth", "date": "2026-12-06", "pass": "Pass 900 · Mammoth", "title": "Mammoths from the Builder walk the plains and snow", "steps": ["Find plains or snowy plains (rare), or /summon lanternring:mammoth", "A woolly mammoth (steppe, scarred or frost look) walks the land; come within 12 blocks and it trumpets, then charges", "It hits hard, throws you, then stands winded for two seconds"], "triggers": []},
-		{"id": "slide_slam", "date": "2026-12-06", "pass": "Pass 442 · Slide & slam", "title": "Titanfall slide, speed slam, feet-first landings and the pin kick", "steps": ["Sprint, then crouch: you drop into a slide that keeps your speed; steer with the camera", "Jump out of a slide: the speed is kept with a push; land with crouch held to slide on (slide-hops build speed)", "Run or fly into a mob faster than the Ring Lab speed (default the sprint-jump): it is hurt and thrown", "Land hard on the floor (three-point), hit a wall fast (crouch on it; Space kicks off) or a ceiling (hang): no fall damage, no blocks broken", "Drop onto a mob, or slam it into a wall: a fast, very damaging pin kick; it is pinned, then dizzy and turned the wrong way", "Humanoids fold and slide down, four-legged mobs buckle and roll; iron golems, wardens and ravagers are not pinned: you bounce off", "Ring Lab > Movement: Titanfall slide, Speed slam, Feet-first landings"], "triggers": ["slide", "speed_slam", "feet_landing", "pin_kick"]},
-		{"id": "web_zip", "date": "2026-12-06", "pass": "Pass 441 · Web zip & slam", "title": "Web-shooters: automatic pull, double-click zip, exit boost, ground slam, stretch slingshot", "steps": ["No Space to be pulled: the line you shot last pulls you along it in an arc and lets go at the end, flinging you on", "Double-click a wall or surface: zip straight to it and hold there a moment (the zip carries on after you let go)", "Double-click a mob: it is thrown to you in an arc", "Space mid-swing: one boost up, higher the faster you swing; the next comes with your next line", "In the air, shoot steeply down at the ground: the line drags you down into a slam that hurts and throws mobs round you", "Ring Lab > Movement > Web-shooter ground slam: K2 also breaks soft blocks under you", "Slingshot: on one or two lines hold S to back away; they stretch and get tighter (thinner lines, straining arms)", "Let go of S (or stretch them all the way): you are flung over the anchor and the wall it is on, higher the tighter; two lines fling harder", "The safety-net web bed is gone"], "triggers": ["web_zip", "web_slam", "lab.web_slam.k2"]},
-		{"id": "web_shooter", "date": "2026-12-06", "pass": "Pass 440 · Web-shooters", "title": "Web-shooters: swing on a line from either hand, round corners", "steps": ["Creative, Combat tab: take a Web-Shooter (two for both hands: the second goes in the off hand)", "One in your main hand: hold right click on a block up to 50 away to swing from it; let go to fly on (left click still attacks)", "A second in the off hand: hold left click for the left line", "The line bends round corners a little out from them and unwraps as you swing back", "Each arm reaches to its own line, first and third person", "Shift reels in", "No fall damage while you swing or until you touch down"], "triggers": ["web_shooter"]},
-		{"id": "warren_lair", "date": "2026-10-20", "pass": "Pass v2.0114 · Warren lair", "title": "The Dread Warren lair behind the mineshaft entrances", "steps": ["New chunks only: find a Warren entrance at an old mineshaft dead end", "Past its first cave a narrow lined tunnel winds on into the lair", "A vast dark cavern (about 200 across, 56 high): hourglass columns, dripstone spikes hanging from the roof", "A ring tunnel under its rim joins 5 dens; burrows climb from the dens up through the lair floor and walls", "Empty for now: the spiders and webs come later"], "triggers": []},
-		{"id": "warren_mineshaft_entrance", "date": "2026-10-20", "pass": "Pass v2.0114 · Warren mineshaft entrance", "title": "Dread Warren entrances in old mineshafts", "steps": ["New chunks only: explore fresh land underground", "Near a Dread Warren (about 300 blocks across) more than half the mineshaft dead ends carry on: two old dark timber frames, then a round tunnel lined in dark stone", "Follow it down into the Warren's first cave (the Warren itself comes later)", "Nothing above gives it away: no signs, light or webs"], "triggers": []},
-		{"id": "dark_lantern_light", "date": "2026-10-18", "pass": "", "title": "Dark Lantern light: bloom halo, stays lit overcharged", "steps": ["Ring Lab > Lantern > Dark Lantern light (LIVE is the new default)", "Charge at the Dark Lantern: a green halo grows round it, widest at the climax", "While your ring is overcharged the glass keeps breathing at half light", "HALO: the halo only; G3: as before"], "triggers": ["lab.dark_light.*"]},
-		{"id": "red_lantern_materials", "date": "2026-10-18", "pass": "", "title": "Red Lantern material takes", "steps": ["Ring Lab > Corps > Red Lantern material", "M1 ruby + gold, M2 obsidian + ruby lens, M3 lacquer + black steel, M4 matte stone + polished lens", "Restart once after updating so the shader pack copy is remade", "Hold the Red Lantern under Complementary and compare"], "triggers": ["lab.red_material.m1", "lab.red_material.m2", "lab.red_material.m3", "lab.red_material.m4"]},
-		{"id": "sword_s3b", "date": "2026-10-18", "pass": "Pass 844", "title": "Construct sword: S3b sweep pair", "steps": ["G > Tools, right-click: the tools come into your hotbar", "Pick the sword: it extrudes out of your ring fist", "Hit a mob: the sword sweeps across and back, and the backswing hits everything in front again"], "triggers": ["tools.sword.sweep"]},
-		{"id": "warden_r4b", "date": "2026-10-18", "pass": "Pass 838", "title": "Warden construct in weave plate armour", "steps": ["Ring Lab > Constructs > Construct warden: R4b (the default)", "G > Army: summon the Warden", "The real warden appears and W1 weave plates form over it, feet first"], "triggers": ["lab.construct_warden.r4b"]},
-		{"id": "brick_looks_701", "date": "2026-10-18", "pass": "Pass 701", "title": "BR1 brick construct looks, red bricks", "steps": ["Ring Lab > Constructs > Construct look: BRE emerald or BRN neon bricks", "Red ring: Ring Lab > Corps > Red constructs: BRJR red bricks", "Make a construct to see it"], "triggers": ["lab.construct_look.br1_emerald", "lab.construct_look.br1_neon", "lab.red_look.br1_red"]},
-		{"id": "ring_beam_t1bc", "date": "2026-10-18", "pass": "Pass 840", "title": "Ring beams T1b and T1c", "steps": ["Ring Lab > Beams > Beam look: T1b hex collars or T1c hex screw", "Fire the Beam: collars slide down it shedding sparks, or a spinning screw throws a spark fountain at the hit"], "triggers": ["lab.beam_look.t1b_hex_collars", "lab.beam_look.t1c_hex_screw"]},
-		{"id": "charge_arm_attached", "date": "2026-10-18", "pass": "", "title": "Arm stays on when charging at a set-down lantern", "steps": ["Lantern in the off hand, K > Lantern > Charge style: a set-down one (L1c push, K3c kneel, lean, shrine)", "Charge in first person: your arm leans toward the lantern and its light streams to your ring", "You stay where you started until the charge ends; let go of the clicks to stop"], "triggers": ["lantern.charge"]},
-		{"id": "worn_ring_corps_gem", "date": "2026-10-18", "pass": "", "title": "Every ring's gem in its own colour", "steps": ["Wear or hold a Yellow, Red, Blue, Violet or Orange ring", "Its gem and face glow in that colour, not green", "Works for every ring model: K > Ring > Ring model"], "triggers": []},
-		{"id": "dropped_ring_glow", "date": "2026-10-16", "pass": "", "title": "Dropped ring glows", "steps": ["Q: drop your ring somewhere dark", "It lies there as the real 3D ring, turning slowly", "Its gem glows and lights the ground round it"], "triggers": ["ring.dropped"]},
-		{"id": "caps_mode_cycle", "date": "2026-10-18", "pass": "", "title": "Caps Lock switches ring mode", "steps": ["Ring in hand or worn, press Caps Lock", "The ring goes to its next mode and the wheel shows it", "Press again for the next one; click or wait to close", "G still opens the wheel on its own; rebind under Controls"], "triggers": ["ring.mode_cycle"]},
-		{"id": "primed_glow", "date": "2026-10-18", "pass": "", "title": "Ring glows stronger when primed", "steps": ["Charged ring in hand or worn", "Hold Shift (primed slams, hyper speed in flight)", "The ring and your arm glow brighter; others also see sparks circling it"], "triggers": ["ring.primed_glow"]},
-		{"id": "lasso_wreck", "date": "2026-10-18", "pass": "", "title": "Lasso wrecks through blocks", "steps": ["G > Lasso, hold right-click on a mob", "Swing the bubble through a wall: the blocks break and fly off the way you swung", "Let go: the sphere comes apart, and a hard throw still flies on", "Throw a mob into a hillside: it gouges a crater along the way it was going"], "triggers": ["mode.lasso.wreck", "mode.lasso.crater"]},
-		{"id": "red_battery_size", "date": "2026-10-16", "pass": "", "title": "Red battery: Dark Lantern size, deep crimson", "steps": ["Red ring, Red battery in your off hand", "Charge at it (Shoulder lean too): no bigger than the Dark Lantern", "Under shaders the stone stays deep crimson with a glossy highlight"], "triggers": []},
-		{"id": "dome_above_ground", "date": "2026-10-16", "pass": "", "title": "Dome stays above the ground", "steps": ["Ring in Dome mode, stand by a pit or slope", "Hold right-click", "The dome stops at your feet and never runs down into the ground"], "triggers": ["mode.dome"]},
-		{"id": "click_boom_removed", "date": "2026-10-16", "pass": "", "title": "No click boom in flight", "steps": ["V, fly with the ring", "Clicking no longer launches you to 60 b/s with a sonic boom", "Shift while flying forward is still hyper speed, with its boom"], "triggers": []},
-		{"id": "drill_no_plate", "date": "2026-10-16", "pass": "", "title": "Drills lose their bottom plate", "steps": ["G > Blast, hold right-click", "No flat plate at the drill's back; same glow", "Every drill model: K > Combat > Drill model"], "triggers": ["mode.blast.drill"]},
-		{"id": "blast_steer_drill", "date": "2026-10-15", "pass": "", "title": "Steer the Blast drill", "steps": ["G > Blast, hold right-click: the drill forms and waits", "Left-click: it bores straight on", "Double-click: it curves toward where you look", "Double-click and hold: it keeps turning and boring"], "triggers": ["mode.blast.steer", "mode.blast.steer_hold"]},
-		{"id": "ultimate_dome_solid", "date": "2026-10-15", "pass": "Pass 835 · D1 Snap", "title": "Ultimate dome is solid to you too", "steps": ["Green lantern out, look up, hold R", "Once the dome has formed, walk or fly into it", "You bounce off it like everything else"], "triggers": ["lantern.ultimate_dome_solid"]},
-		{"id": "fear_nuke_throw", "date": "2026-10-15", "pass": "", "title": "Fear Nuke: drop in, throw, heavy fall", "steps": ["Yellow ring in Aerial mode", "Hold right-click: the nuke drops into place over your ring in half a second", "Aim and let go: it's thrown that way in a heavy arc, no hovering", "It goes off on contact, or with its bottom about 5 blocks over the ground"], "triggers": ["yellow.fear_nuke_throw"]},
-		{"id": "charge_rays_fix", "date": "2026-10-15", "pass": "", "title": "Calmer lantern charge", "steps": ["Charge the ring at the lantern in first person", "No light shafts across your view", "The world dims, but no longer goes black"], "triggers": ["lantern.charge"]},
-		{"id": "red_battery_shine", "date": "2026-10-15", "pass": "", "title": "Red battery shines like diamond", "steps": ["Red ring and Red battery in your off hand", "Patched Complementary pack on", "The crimson stone now gleams like a diamond block"], "triggers": []},
-		{"id": "whats_new_book", "date": "2026-10-15", "pass": "", "title": "This book", "steps": ["Ticks itself when you try each entry", "Mark done for the ones it can't see", "New copy: K > Updates > Get the What's New book"], "triggers": ["book.mark_done"]},
-		{"id": "glow_fix", "date": "2026-10-15", "pass": "Pass 807 · L3 Core swirl", "title": "Softer glow under shaders, L3 core swirl", "steps": ["With your shader pack on, build constructs and punch", "Glow no longer washes the screen green", "Charge at the lantern: only the core swirls"], "triggers": ["lantern.charge"]},
-		{"id": "fp_punch", "date": "2026-10-15", "pass": "Pass 502 · P1b Step-in jab", "title": "Punches in first person", "steps": ["Ring in hand or worn, on foot", "Left-click: the ring fist jabs, the free fist guards", "P1c hook: K > Combat > Punch"], "triggers": ["combat.punch"]},
-		{"id": "fp_flurry", "date": "2026-10-15", "pass": "Pass 520 · 01V Flurry F2, vanilla", "title": "Flying flurry in first person", "steps": ["V, fly with a charged ring", "Left-click a mob: jab, cross, backfist", "Arm size: K > Combat > First-person punch and flurry arms"], "triggers": ["combat.flying_flurry"]},
-		{"id": "pass_labels", "date": "2026-10-15", "pass": "", "title": "Pass names in the Ring Lab", "steps": ["K > any tab", "Takes read like the review site: Pass 836 · H3 Braid"], "triggers": ["lab.opened"]},
-		{"id": "ultimate_dome", "date": "2026-10-15", "pass": "Pass 835 · D1 Snap", "title": "Ultimate dome", "steps": ["Green lantern: crouch + R to summon it", "Look up (45° or more)", "Hold R: a 150-block dome"], "triggers": ["lantern.ultimate_dome"]},
-		{"id": "omega_chain_r4", "date": "2026-10-15", "pass": "Pass 837 · R4 E3 look, k 0.45", "title": "Omega beams chain from mob to mob", "steps": ["Charged ring on you", "Aim at a group of mobs, hold X", "K > Beams > Omega beams: chain"], "triggers": ["omega.chain"]},
-		{"id": "punches", "date": "2026-10-15", "pass": "Pass 502 · P1b Step-in jab", "title": "Punch, blast and wall poses", "steps": ["Ring in hand or worn, on foot", "Left-click: P1b jab (P1c hook in K > Combat > Punch)", "Blast and Wall show their poses too"], "triggers": ["combat.punch"]},
-		{"id": "dash_strike", "date": "2026-10-15", "pass": "Pass 505 · R3a-3 Dash strike, flying ring fist", "title": "Dash strike", "steps": ["Charged ring, on foot", "Left-click a mob 4.5 to 6.5 blocks away"], "triggers": ["combat.dash_strike"]},
-		{"id": "construct_pig", "date": "2026-10-15", "pass": "Pass 828 · P2 Pig H1 hex", "title": "Army construct pig", "steps": ["G > Army", "Hold right-click, left-click until Pig", "Let go: it rams hostiles", "P3 weave: K > Looks > Construct pig"], "triggers": ["army.pig"]},
-		{"id": "construct_rays", "date": "2026-10-15", "pass": "Pass 305 · D2 Shafts+", "title": "Light rays from constructs", "steps": ["Build a Wall, Dome or Bridge", "Look for shafts and dust in the light", "K > Looks > Construct light rays"], "triggers": []},
-		{"id": "lasers_834_830", "date": "2026-10-15", "pass": "Pass 834 · L1 Hard-light lance", "title": "Lances and flowing ring beams", "steps": ["K > Beams > Beam look: L1, L2 (pass 834) or T2-T6 (pass 830)", "G > Beam, then right-click"], "triggers": ["lab.beam_look.l1_lance", "lab.beam_look.l2_construct_lance", "lab.beam_look.t2_brick_flow", "lab.beam_look.t3_weave_flow", "lab.beam_look.t4_ripple_flow", "lab.beam_look.t5_hex_flow", "lab.beam_look.t6_double_helix"]},
-		{"id": "lasers_836", "date": "2026-10-15", "pass": "Pass 836 · H3 Braid", "title": "Eight test lasers", "steps": ["K > Beams > Beam look", "Pick H3, N1, N2, N3, P1, C1, C2 or C3", "G > Beam, then right-click"], "triggers": ["lab.beam_look.h3_braid", "lab.beam_look.n1_needle", "lab.beam_look.n2_layered", "lab.beam_look.n3_crackle", "lab.beam_look.p1_pulses", "lab.beam_look.c1_weave", "lab.beam_look.c2_brick", "lab.beam_look.c3_hex_tube"]},
-		{"id": "lasso_bubble", "date": "2026-10-15", "pass": "", "title": "Lasso bubble controls", "steps": ["G > Lasso", "Hold right-click on a mob to catch it", "Scroll to reel out or in", "Swing and let go to throw"], "triggers": ["mode.lasso.throw"]},
-		{"id": "charge_light_l3", "date": "2026-10-15", "pass": "Pass 807 · L3 Core swirl", "title": "Lantern charge light", "steps": ["Lantern of your ring's colour: crouch + R", "Hold right-click with the ring to charge", "Watch the core swirl in the glass"], "triggers": ["lantern.charge"]},
-		{"id": "hit_shatter", "date": "2026-10-15", "pass": "Pass 815 · F1 Construct shatter", "title": "Constructs shatter when hit", "steps": ["Ring in hand or worn", "Left-click a Wall, Dome or Bridge block"], "triggers": ["hit.shatter"]},
-		{"id": "hit_flash", "date": "2026-10-15", "pass": "Pass 815 · F3 Outline flash", "title": "Outline flash on hurt mobs", "steps": ["Hurt a mob with a punch or any ring power"], "triggers": ["hit.flash"]},
-		{"id": "landing_l4", "date": "2026-10-14", "pass": "Pass 405 · L4 Brake 2 + 5-tick drop", "title": "Double-tap landing, 0.3 carry", "steps": ["Fly within 5 blocks of the ground", "Double-tap jump", "Also works flying forward: brake, drop in"], "triggers": ["move.landing"]},
-		{"id": "arm_lead", "date": "2026-10-14", "pass": "Pass 404 · D1 Pure lead", "title": "Ring arm leads the flight", "steps": ["Fly and turn: the ring arm leads", "D3 adds a bank: K > Flight > Ring arm leads"], "triggers": ["lab.arm_lead.d3"]},
-		{"id": "dart_arm", "date": "2026-10-14", "pass": "Pass 403 · R3A2 Dart, arm a little forward", "title": "Running dart take-off", "steps": ["V, then run", "Jump, then jump again in the air", "A1 arm at the side: K > Move > Take-off: free arm"], "triggers": ["move.dart"]},
-		{"id": "ring_slot", "date": "2026-10-14", "pass": "", "title": "Ring slot", "steps": ["E: put the ring in the slot above the off hand", "It stays on your right hand", "An empty hand works as the ring"], "triggers": ["ring.worn"]},
-		{"id": "tools_mode", "date": "2026-10-14", "pass": "", "title": "Tools mode", "steps": ["Green or Blue ring > G > Tools", "Right-click: six tools in the hotbar", "Mine or fight with them; right-click again to put away"], "triggers": ["mode.tools.use"]},
-		{"id": "hyper_speed", "date": "2026-10-14", "pass": "", "title": "Shift hyper speed", "steps": ["V, then sprint-fly forward", "Hold shift: sonic boom"], "triggers": ["flight.boom"]},
-		{"id": "primed_flight_slam", "date": "2026-10-14", "pass": "Pass 518 · P1 Primed flight slam (shift)", "title": "Primed flight slam", "steps": ["In hyper speed (shift)", "Look 40° down and dive into the ground", "Left-click the crater within 3 s to rebuild"], "triggers": ["slam.primed_flight"]},
-		{"id": "primed_jump_slam", "date": "2026-10-14", "pass": "Pass 518 · P2 Primed super-jump slam (crouch)", "title": "Primed super-jump slam", "steps": ["Flight off: sprint about 0.75 s, jump", "Crouch on the way down (or hold left-click)"], "triggers": ["slam.primed_jump"]},
-		{"id": "slide_trench", "date": "2026-10-14", "pass": "Pass 518 · U1 Unprimed slide", "title": "Lined slide trench", "steps": ["Flight off: sprint, super jump", "Land fast without priming: the slide leaves a lined trench"], "triggers": ["land.power.dissolve", "land.power.plough"]},
-		{"id": "set_down_lantern", "date": "2026-10-14", "pass": "Pass 519 · K3c Kneel, pick the lantern up", "title": "Set the lantern down", "steps": ["Lantern in the off hand", "Crouch + hold right-click on a block", "Stands one block tall; in-hand size: K > Lantern > Set-down lantern size"], "triggers": ["lantern.set_down"]},
-		{"id": "hip_carry", "date": "2026-10-14", "pass": "Pass 519 · S5b Sprint, lantern 57 deg", "title": "Hip carry and first-person kneel", "steps": ["K > Lantern > Charge style: Hip carry or K3c kneel", "Charge the ring and watch in first person"], "triggers": ["lab.charge_style.hip", "lab.charge_style.kneel"]},
-		{"id": "lab_keeps", "date": "2026-10-14", "pass": "", "title": "Ring Lab keeps your picks", "steps": ["K: change any row; new jars never undo it", "★ new on a row = a newer pick to try", "✎ adds a note; Updates tab saves a profile"], "triggers": ["lab.note", "lab.profile"]},
-		{"id": "construct_hammer", "date": "2026-10-14", "pass": "Pass 519 · R2a Hammer overhead", "title": "Construct hammer swing", "steps": ["G > Hammer", "Tap right-click: overhead swing", "Tap at a wall: R2b side swing"], "triggers": ["mode.hammer.swing"]},
-		{"id": "omega_beams", "date": "2026-10-14", "pass": "Pass 506 · O3-Z2 Calm chaining barrage", "title": "Omega beams", "steps": ["Charged ring on you", "Aim and hold X", "Several mobs: barrage; works under water"], "triggers": ["omega.fire"]},
-		{"id": "rings_801", "date": "2026-10-14", "pass": "Pass 801 · R19d Concentric", "title": "Rings R19d, R12b, R12c, R16a", "steps": ["K > Ring > Ring model", "Step to R19d, R12b, R12c or R16a"], "triggers": ["lab.ring_model.r19d", "lab.ring_model.r12b", "lab.ring_model.r12c", "lab.ring_model.r16a"]},
-		{"id": "rings_596", "date": "2026-10-14", "pass": "Pass 596 · N04 Faithful light lines", "title": "Square emblem rings", "steps": ["K > Ring > Ring model", "N04 is the ★ pick; also P03 and N01"], "triggers": ["lab.ring_model.p03", "lab.ring_model.n01", "lab.ring_model.n04"]},
-		{"id": "takeoff", "date": "2026-10-14", "pass": "Pass 403 · S2b Fastest spring", "title": "Double-jump take-off", "steps": ["V (flight on), stand still", "Jump, then jump again in the air"], "triggers": ["move.takeoff"]},
-		{"id": "superjump_ground_flight", "date": "2026-10-14", "pass": "", "title": "Super jump into ground flight", "steps": ["V on, sprint until the jump arms", "Jump, then double-tap jump while sprinting"], "triggers": ["move.ground_flight"]},
-		{"id": "flight_slam", "date": "2026-10-14", "pass": "Pass 510 · S3 H5 S3 M3 slam, 5 blocks", "title": "Big flight slam", "steps": ["V, sprint-fly fast", "Dive 40° down into the ground", "Height: K > Combat > Flight slam"], "triggers": ["combat.flight_slam"]},
-		{"id": "flying_flurry", "date": "2026-10-14", "pass": "Pass 519 · F2f Flurry jab-cross-backfist", "title": "Flying flurry", "steps": ["V, fly with a charged ring", "Left-click a mob"], "triggers": ["combat.flying_flurry"]},
-		{"id": "absorb", "date": "2026-10-14", "pass": "Pass 519 · R4b Absorb and fire back", "title": "Absorb and return blast", "steps": ["Ring in hand or worn", "Hold left-click while a skeleton shoots you", "Let go to fire it back"], "triggers": ["combat.absorb.return"]},
-		{"id": "power_landing", "date": "2026-10-14", "pass": "Pass 519 · D0 Power landing, stop dead", "title": "Power landing", "steps": ["Flight off: sprint, super jump, don't prime", "Slow: stop dead; fast: A3 dissolve", "B2 plough: K > Move > Power landing slide"], "triggers": ["land.power.*"]},
-		{"id": "lab_overhaul", "date": "2026-10-14", "pass": "", "title": "Ring Lab tabs and search", "steps": ["K: tabs along the top, type to search", "Tab and arrow keys move; Copy report"], "triggers": ["lab.report"]},
-		{"id": "charge_l1c_k3c", "date": "2026-10-14", "pass": "Pass 601 · C6a L1c charge, C6a timing", "title": "Charge: lean in or kneel", "steps": ["K > Lantern > Charge style: L1c lean or K3c kneel", "Lantern out (crouch + R), hold right-click with the ring"], "triggers": ["lab.charge_style.push", "lab.charge_style.kneel"]},
-		{"id": "ground_flight", "date": "2026-10-14", "pass": "Pass 519 · F2 Flight take-off", "title": "Ground flight and sonic boom", "steps": ["V, sprint, look 25° down", "Double-tap jump: skim the ground", "Go fast for the sonic boom; trail: K > Flight > Flight trail"], "triggers": ["move.ground_flight", "flight.boom"]},
-		{"id": "saw", "date": "2026-10-14", "pass": "", "title": "Saw mode", "steps": ["Green ring > G > Saw", "Hold right-click on a block, drag along the ground", "Hold left-click too to cut a trench"], "triggers": ["mode.saw.cut"]},
-		{"id": "nebula_light", "date": "2026-10-14", "pass": "Pass 430 · L1 Column", "title": "Nebula lantern light", "steps": ["K > Lantern > Lantern model: Nebula", "Nebula light: L1 Column or L4 Core & cage"], "triggers": ["lab.lantern_model.nebula"]},
-		{"id": "black_hole", "date": "2026-10-14", "pass": "", "title": "Black hole: spreading eat, final bang", "steps": ["Green ring > G > Black Hole", "Hold right-click to aim, left-click for size", "Let go and wait for the bang"], "triggers": ["mode.black_hole"]},
-		{"id": "blast_drills", "date": "2026-10-14", "pass": "Pass 211 · D2 Tiered", "title": "Blast drills", "steps": ["G > Blast, hold right-click (left-click: level)", "Let go: the drill bores in", "Drill model: K > Combat; barrier T1-T9: K > Looks"], "triggers": ["mode.blast.drill"]},
-		{"id": "hope_sanctuary", "date": "2026-10-13", "pass": "A6 Sanctuary", "title": "Hope sanctuary", "steps": ["Place a Blue lantern near animals or villagers", "Crouch + right-click it with a ring", "The squad domes them, a sanctuary forms above"], "triggers": ["blue.squad"]},
-		{"id": "super_jump", "date": "2026-10-13", "pass": "", "title": "Super jump and sprint", "steps": ["Flight off, charged ring: sprint about 0.75 s", "Jump: low forward arc, WASD steers", "Prime in the air: crater + dome landing"], "triggers": ["move.super_jump"]},
-		{"id": "hammer_mode", "date": "2026-10-13", "pass": "", "title": "Hammer leap and smash", "steps": ["G > Hammer", "Hold right-click to aim the landing ring", "Let go to leap and smash"], "triggers": ["mode.hammer.smash"]},
-		{"id": "ram_barrier", "date": "2026-10-13", "pass": "", "title": "Ram barrier", "steps": ["V, sprint-fly fast for about 2 s", "Fly into a wall or another barrier"], "triggers": ["flight.ram_barrier"]},
-		{"id": "bridge", "date": "2026-10-13", "pass": "", "title": "Bridge", "steps": ["Green or Blue ring > G > Bridge", "Hold right-click to pick a level", "Hold left-click too to build; space up, crouch down"], "triggers": ["mode.bridge.build"]},
-		{"id": "wall", "date": "2026-10-13", "pass": "", "title": "Wall: pin and drag", "steps": ["G > Wall", "Hold right-click to pin it, drag 3x3 to 17x17", "Let go"], "triggers": ["mode.wall.drag"]},
-		{"id": "deluge", "date": "2026-10-13", "pass": "W3", "title": "Green Deluge", "steps": ["G > Deluge", "Hold right-click, let go: glowing hard-light flood"], "triggers": []},
-		{"id": "red_battery", "date": "2026-10-13", "pass": "R2 Bloodfire", "title": "Red battery and bloodfire", "steps": ["Get a Red lantern and ring", "K > Corps > Red constructs and Red lantern"], "triggers": ["lab.red_look.*", "lab.red_lantern.*"]},
-		{"id": "blue_squad", "date": "2026-10-13", "pass": "", "title": "Blue rescue squad", "steps": ["Place a Blue lantern", "Crouch + right-click it with any ring"], "triggers": ["blue.squad"]},
-		{"id": "red_rage", "date": "2026-10-13", "pass": "", "title": "Red rage", "steps": ["Get hurt by a Red Lantern: a red-ring mob,", "a Rage Bull or a player with a Red ring"], "triggers": ["red.rage"]},
-		{"id": "orange_horde", "date": "2026-10-13", "pass": "", "title": "Orange horde", "steps": ["Orange lantern: crouch + R", "Hold R"], "triggers": ["orange.horde"]},
-		{"id": "red_self_destruct", "date": "2026-10-13", "pass": "", "title": "Red self-destruct", "steps": ["Red lantern: crouch + R, hold R", "You die and lanterns within 15 blocks break"], "triggers": ["red.self_destruct"]},
-		{"id": "fear_nuke", "date": "2026-10-13", "pass": "", "title": "Fear Nuke", "steps": ["Yellow ring > G > Aerial Drop", "Hold right-click until it's built in the sky", "Let go (costs 75-90%)"], "triggers": ["yellow.fear_nuke"]},
-		{"id": "dread_runner", "date": "2026-10-13", "pass": "", "title": "Dread Runner", "steps": ["Yellow ring > G > Blast", "Hold right-click, left-click to level 4", "Let go"], "triggers": ["yellow.dread_runner"]}
+		{
+			"id": "hope_carriage",
+			"date": "2026-12-12",
+			"pass": "BLUEVILLAGE · Carriages",
+			"title": "Blue Lantern villagers have jobs you can see, and carriages to ride",
+			"steps": [
+				"Creative, Spawn Eggs tab: Hope Carriage with Coachman. Place it and he drives his round, or wait by a village for one to come by",
+				"Right click the carriage to take a seat; sneak and right click rings the bell",
+				"Right click the coachman to trade: he sells a carriage of your own for 28 emeralds and a saddle",
+				"On your own carriage, climb on near the front: W goes, A and D turn, sprint canters, jump rings the bell",
+				"Give a Blue Lantern villager a job block: it wears that job's clothes, works with its tool, and sells its own things"
+			],
+			"triggers": [
+				"carriage.ride"
+			]
+		},
+		{
+			"id": "lasso_rope",
+			"date": "2026-12-11",
+			"pass": "ROPELASSO · Lasso rope",
+			"title": "Lasso: the string is a real rope now",
+			"steps": [
+				"Lasso a mob: the rope flies out of your ring to the bubble",
+				"Hold it still: the rope hangs in a curve and sways",
+				"Drag it fast: the rope pulls straight and flares as it snaps taut; stop and it swings back into its curve",
+				"Throw it: the rope rides the bubble until it runs out, then whips back into your ring",
+				"Other players see the same rope"
+			],
+			"triggers": [
+				"mode.lasso.throw"
+			]
+		},
+		{
+			"id": "fossil_canyon",
+			"date": "2026-12-08",
+			"pass": "",
+			"title": "T-rex arena: a hidden fossil canyon under the land",
+			"steps": [
+				"Find one: fossil bones stand round a hole in the ground with a tunnel sloping down (or /arena to be told where)",
+				"Walk down the tunnel into a giant skull: its mouth opens on a canyon about 200 long under a ribcage of bone",
+				"Swing your web from the ribs; the canyon falls downhill to a pool at the far end",
+				"Three slots in the walls are too narrow for anything big to follow you into"
+			],
+			"triggers": []
+		},
+		{
+			"id": "new_things",
+			"date": "2026-12-07",
+			"pass": "",
+			"title": "New items arrive in your inventory, with a task list",
+			"steps": [
+				"Join your world: each new item is given once",
+				"Panel > New tab: one line per thing; done ones disappear",
+				"In a world that is not yours: /whatsnew gifts on"
+			],
+			"triggers": []
+		},
+		{
+			"id": "web_rope",
+			"date": "2026-12-06",
+			"pass": "WEB4 · Real web rope",
+			"title": "Web-shooters: a real rope, a 3D shooter, no lines into water",
+			"steps": [
+				"Swing on a line: it trails a little slack as it flies, then snaps straight under your weight",
+				"Grab something and turn fast: it hangs on the rope, swings out and the rope whips after it",
+				"Double-click a mob: its line goes slack as it flies in to you",
+				"Drop a web-shooter or look in your hotbar: it is a small 3D cuff now, not a flat picture",
+				"Shoot into water: it just splashes, no line; click something in the water to pull it out",
+				"Slam or throw a mob with the web: it comes down dizzy"
+			],
+			"triggers": [
+				"web_grab",
+				"web_zip"
+			]
+		},
+		{
+			"id": "anim_map_3",
+			"date": "2026-12-08",
+			"pass": "",
+			"title": "Anims tab: smooth charge takes, Wall and Shield poses, hawk and runner maps, lanterns on their ports",
+			"steps": [
+				"Open the panel's Anims tab holding the ring: queue Charging's lift, then the Quick pump or Two-handed cradle loop: the body eases into the take from its start, no jump",
+				"Construct > Game: the Wall sweeps your ring arm up; Shield in front raises the shield on your arm (third and first person)",
+				"Look at a Diving hawk: its map has perch, glide, fly and dive (stoop, then the strike pulling up); click a step and the hawk plays it",
+				"Look at a Dread runner: sprint, and its four kills as variations (scroll over the step)",
+				"Charge with the Red battery or the Blue lantern: the ring now docks on the lit port behind the cover and on the emblem dome"
+			],
+			"triggers": []
+		},
+		{
+			"id": "modsweep_takes",
+			"date": "2026-12-06",
+			"pass": "Pass 410 · Ram barrier takes; Pass 420 · Dread Runner kills",
+			"title": "Ram barrier models R1-R4 and Dread Runner kill moves K1-K4 (test takes, off by default)",
+			"steps": [
+				"K > Combat > Ram barrier: R1-R4",
+				"K > Combat > Dread Runner kill: K1-K4 (Off by default)"
+			],
+			"triggers": [
+				"lab.ram_barrier_model.*",
+				"lab.dread_kill.*"
+			]
+		},
+		{
+			"id": "coord_book",
+			"date": "2026-12-06",
+			"pass": "",
+			"title": "The coordinator panel: one chat at a time, clickable, no book",
+			"steps": [
+				"A small panel floats at the bottom right while you play: the chat whose status changed last, with its colour, code word, state, steps, memory and last words",
+				"Press the backtick key (`): the cursor is free on the panel and the world keeps running; press it again (or Esc) to give the mouse back. Wheel or the arrows step to the other chats",
+				"It stays drawn over the inventory, chests and the creative screen and takes clicks there. Drag its top bar to move it; it remembers the place",
+				"Tabs: Chats, Ask (pick options, send), Notes (type, Snap, Draw, Send), Try (Pass, Fail, Note), Lab (the Ring Lab rows). The book is gone",
+				"Numbers and words come live from the Polio Helper on this PC; the x on the top bar hides the panel (backtick brings it back)"
+			],
+			"triggers": []
+		},
+		{
+			"id": "feel",
+			"date": "2026-12-06",
+			"pass": "Pass 446 · Feel",
+			"title": "Every move is felt: view width, tilt, shake, wind streaks, water round the legs",
+			"steps": [
+				"Sprint, slide, jump and land from high up: the view widens, nods and shakes, more for a bigger fall",
+				"Go fast (a slide, a fling, flight): thin wind streaks rush out from where you are heading",
+				"Swim: the view dips as you go in, sways with each stroke and lifts as you surface; standing or wading, half-block water rings spread round your legs",
+				"Walk near a mammoth or an iron golem: each footfall shakes the screen, harder closer and the bigger it is",
+				"Web-shooters, the lantern charge and hits each have their own nod, roll and shake",
+				"Ring Lab > Feel: everything On, Calm (half) or Off for comfort, and each kind from 0 to 150%",
+				"Third person: the camera trails a little when you speed up"
+			],
+			"triggers": [
+				"lab.feel_all.*"
+			]
+		},
+		{
+			"id": "web_wrist",
+			"date": "2026-12-06",
+			"pass": "Pass 445 · Web-shooters on the wrist",
+			"title": "Web-shooters: worn on the wrist, every move animated",
+			"steps": [
+				"Craft one (iron and string round a slime ball) or /give @s lanternring:web_shooter 2; hold one in each hand",
+				"Each wrist wears a shooter in first and third person, and other players see them too",
+				"Shoot a line: the wrist flips palm up as it leaves, then recoils as it sticks",
+				"Hold S on a line and back away: the wrist turns in, then rolls further in with the pull to nearly palm down; the view narrows and the line creaks; near full it clicks armed",
+				"Let go of S: the view snaps wide and both fists throw forward as you fly",
+				"Zip, slam, grab and throw each have their own arm move; a heavy grabbed thing tugs you",
+				"Shift + click in the air shoots a new line (on the ground it still globs)"
+			],
+			"triggers": [
+				"web_shooter"
+			]
+		},
+		{
+			"id": "web_grab",
+			"date": "2026-12-06",
+			"pass": "Pass 443 · Web grab & glob",
+			"title": "Web-shooters: grab, swing, throw and slam things; web globs",
+			"steps": [
+				"Click and hold on a mob, a dropped item, a falling block, a boat or a minecart: the web grabs it and reels it in",
+				"Move your camera to swing it: it trails your hand, heavier things lag more and keep their momentum",
+				"Let go after a swing: it flies where you look, as hard as you swung (a hard swing throws a cow up to 80 blocks)",
+				"Press Shift while holding: it goes up over your head and slams down into the ground in front of you, hurting everything round it",
+				"Shift + click: a web glob, small out of the hand and big on contact; keep the button held to keep a thin line to it",
+				"Glob a skeleton's bow arm: it can't shoot; a zombie's face: it can't bite; a mob's head: it can't see on that side; legs: slowed",
+				"A glob on your own face webs over that side of your screen"
+			],
+			"triggers": [
+				"web_grab",
+				"web_throw",
+				"web_grab_slam",
+				"web_glob"
+			]
+		},
+		{
+			"id": "mob_eggs",
+			"date": "2026-12-06",
+			"pass": "Pass 901 · Mob eggs",
+			"title": "A spawn egg for every Lantern Ring mob; a warmer, bolder mammoth",
+			"steps": [
+				"Creative inventory, Spawn Eggs tab, scroll to the end: eggs for the mammoth, hard-light constructs, spiders, rage mobs and the blue ravager",
+				"Or /summon lanternring:mammoth (any Lantern Ring mob works the same way)",
+				"The mammoth is brighter and browner with thicker tusks and a smoother body"
+			],
+			"triggers": []
+		},
+		{
+			"id": "mammoth",
+			"date": "2026-12-06",
+			"pass": "Pass 900 · Mammoth",
+			"title": "Mammoths from the Builder walk the plains and snow",
+			"steps": [
+				"Find plains or snowy plains (rare), or /summon lanternring:mammoth",
+				"A woolly mammoth (steppe, scarred or frost look) walks the land; come within 12 blocks and it trumpets, then charges",
+				"It hits hard, throws you, then stands winded for two seconds"
+			],
+			"triggers": []
+		},
+		{
+			"id": "slide_slam",
+			"date": "2026-12-06",
+			"pass": "Pass 442 · Slide & slam",
+			"title": "Titanfall slide, speed slam, feet-first landings and the pin kick",
+			"steps": [
+				"Sprint, then crouch: you drop into a slide that keeps your speed; steer with the camera",
+				"Jump out of a slide: the speed is kept with a push; land with crouch held to slide on (slide-hops build speed)",
+				"Run or fly into a mob faster than the Ring Lab speed (default the sprint-jump): it is hurt and thrown",
+				"Land hard on the floor (three-point), hit a wall fast (crouch on it; Space kicks off) or a ceiling (hang): no fall damage, no blocks broken",
+				"Drop onto a mob, or slam it into a wall: a fast, very damaging pin kick; it is pinned, then dizzy and turned the wrong way",
+				"Humanoids fold and slide down, four-legged mobs buckle and roll; iron golems, wardens and ravagers are not pinned: you bounce off",
+				"Ring Lab > Movement: Titanfall slide, Speed slam, Feet-first landings"
+			],
+			"triggers": [
+				"slide",
+				"speed_slam",
+				"feet_landing",
+				"pin_kick"
+			]
+		},
+		{
+			"id": "web_zip",
+			"date": "2026-12-06",
+			"pass": "Pass 441 · Web zip & slam",
+			"title": "Web-shooters: automatic pull, double-click zip, exit boost, ground slam, stretch slingshot",
+			"steps": [
+				"No Space to be pulled: the line you shot last pulls you along it in an arc and lets go at the end, flinging you on",
+				"Double-click a wall or surface: zip straight to it and hold there a moment (the zip carries on after you let go)",
+				"Double-click a mob: it is thrown to you in an arc",
+				"Space mid-swing: one boost up, higher the faster you swing; the next comes with your next line",
+				"In the air, shoot steeply down at the ground: the line drags you down into a slam that hurts and throws mobs round you",
+				"Ring Lab > Movement > Web-shooter ground slam: K2 also breaks soft blocks under you",
+				"Slingshot: on one or two lines hold S to back away; they stretch and get tighter (thinner lines, straining arms)",
+				"Let go of S (or stretch them all the way): you are flung over the anchor and the wall it is on, higher the tighter; two lines fling harder",
+				"The safety-net web bed is gone"
+			],
+			"triggers": [
+				"web_zip",
+				"web_slam",
+				"lab.web_slam.k2"
+			]
+		},
+		{
+			"id": "web_shooter",
+			"date": "2026-12-06",
+			"pass": "Pass 440 · Web-shooters",
+			"title": "Web-shooters: swing on a line from either hand, round corners",
+			"steps": [
+				"Creative, Combat tab: take a Web-Shooter (two for both hands: the second goes in the off hand)",
+				"One in your main hand: hold right click on a block up to 50 away to swing from it; let go to fly on (left click still attacks)",
+				"A second in the off hand: hold left click for the left line",
+				"The line bends round corners a little out from them and unwraps as you swing back",
+				"Each arm reaches to its own line, first and third person",
+				"Shift reels in",
+				"No fall damage while you swing or until you touch down"
+			],
+			"triggers": [
+				"web_shooter"
+			]
+		},
+		{
+			"id": "warren_lair",
+			"date": "2026-10-20",
+			"pass": "Pass v2.0114 · Warren lair",
+			"title": "The Dread Warren lair behind the mineshaft entrances",
+			"steps": [
+				"New chunks only: find a Warren entrance at an old mineshaft dead end",
+				"Past its first cave a narrow lined tunnel winds on into the lair",
+				"A vast dark cavern (about 200 across, 56 high): hourglass columns, dripstone spikes hanging from the roof",
+				"A ring tunnel under its rim joins 5 dens; burrows climb from the dens up through the lair floor and walls",
+				"Empty for now: the spiders and webs come later"
+			],
+			"triggers": []
+		},
+		{
+			"id": "warren_mineshaft_entrance",
+			"date": "2026-10-20",
+			"pass": "Pass v2.0114 · Warren mineshaft entrance",
+			"title": "Dread Warren entrances in old mineshafts",
+			"steps": [
+				"New chunks only: explore fresh land underground",
+				"Near a Dread Warren (about 300 blocks across) more than half the mineshaft dead ends carry on: two old dark timber frames, then a round tunnel lined in dark stone",
+				"Follow it down into the Warren's first cave (the Warren itself comes later)",
+				"Nothing above gives it away: no signs, light or webs"
+			],
+			"triggers": []
+		},
+		{
+			"id": "dark_lantern_light",
+			"date": "2026-10-18",
+			"pass": "",
+			"title": "Dark Lantern light: bloom halo, stays lit overcharged",
+			"steps": [
+				"Ring Lab > Lantern > Dark Lantern light (LIVE is the new default)",
+				"Charge at the Dark Lantern: a green halo grows round it, widest at the climax",
+				"While your ring is overcharged the glass keeps breathing at half light",
+				"HALO: the halo only; G3: as before"
+			],
+			"triggers": [
+				"lab.dark_light.*"
+			]
+		},
+		{
+			"id": "red_lantern_materials",
+			"date": "2026-10-18",
+			"pass": "",
+			"title": "Red Lantern material takes",
+			"steps": [
+				"Ring Lab > Corps > Red Lantern material",
+				"M1 ruby + gold, M2 obsidian + ruby lens, M3 lacquer + black steel, M4 matte stone + polished lens",
+				"Restart once after updating so the shader pack copy is remade",
+				"Hold the Red Lantern under Complementary and compare"
+			],
+			"triggers": [
+				"lab.red_material.m1",
+				"lab.red_material.m2",
+				"lab.red_material.m3",
+				"lab.red_material.m4"
+			]
+		},
+		{
+			"id": "sword_s3b",
+			"date": "2026-10-18",
+			"pass": "Pass 844",
+			"title": "Construct sword: S3b sweep pair",
+			"steps": [
+				"G > Tools, right-click: the tools come into your hotbar",
+				"Pick the sword: it extrudes out of your ring fist",
+				"Hit a mob: the sword sweeps across and back, and the backswing hits everything in front again"
+			],
+			"triggers": [
+				"tools.sword.sweep"
+			]
+		},
+		{
+			"id": "warden_r4b",
+			"date": "2026-10-18",
+			"pass": "Pass 838",
+			"title": "Warden construct in weave plate armour",
+			"steps": [
+				"Ring Lab > Constructs > Construct warden: R4b (the default)",
+				"G > Army: summon the Warden",
+				"The real warden appears and W1 weave plates form over it, feet first"
+			],
+			"triggers": [
+				"lab.construct_warden.r4b"
+			]
+		},
+		{
+			"id": "brick_looks_701",
+			"date": "2026-10-18",
+			"pass": "Pass 701",
+			"title": "BR1 brick construct looks, red bricks",
+			"steps": [
+				"Ring Lab > Constructs > Construct look: BRE emerald or BRN neon bricks",
+				"Red ring: Ring Lab > Corps > Red constructs: BRJR red bricks",
+				"Make a construct to see it"
+			],
+			"triggers": [
+				"lab.construct_look.br1_emerald",
+				"lab.construct_look.br1_neon",
+				"lab.red_look.br1_red"
+			]
+		},
+		{
+			"id": "ring_beam_t1bc",
+			"date": "2026-10-18",
+			"pass": "Pass 840",
+			"title": "Ring beams T1b and T1c",
+			"steps": [
+				"Ring Lab > Beams > Beam look: T1b hex collars or T1c hex screw",
+				"Fire the Beam: collars slide down it shedding sparks, or a spinning screw throws a spark fountain at the hit"
+			],
+			"triggers": [
+				"lab.beam_look.t1b_hex_collars",
+				"lab.beam_look.t1c_hex_screw"
+			]
+		},
+		{
+			"id": "charge_arm_attached",
+			"date": "2026-10-18",
+			"pass": "",
+			"title": "Arm stays on when charging at a set-down lantern",
+			"steps": [
+				"Lantern in the off hand, K > Lantern > Charge style: a set-down one (L1c push, K3c kneel, lean, shrine)",
+				"Charge in first person: your arm leans toward the lantern and its light streams to your ring",
+				"You stay where you started until the charge ends; let go of the clicks to stop"
+			],
+			"triggers": [
+				"lantern.charge"
+			]
+		},
+		{
+			"id": "worn_ring_corps_gem",
+			"date": "2026-10-18",
+			"pass": "",
+			"title": "Every ring's gem in its own colour",
+			"steps": [
+				"Wear or hold a Yellow, Red, Blue, Violet or Orange ring",
+				"Its gem and face glow in that colour, not green",
+				"Works for every ring model: K > Ring > Ring model"
+			],
+			"triggers": []
+		},
+		{
+			"id": "dropped_ring_glow",
+			"date": "2026-10-16",
+			"pass": "",
+			"title": "Dropped ring glows",
+			"steps": [
+				"Q: drop your ring somewhere dark",
+				"It lies there as the real 3D ring, turning slowly",
+				"Its gem glows and lights the ground round it"
+			],
+			"triggers": [
+				"ring.dropped"
+			]
+		},
+		{
+			"id": "caps_mode_cycle",
+			"date": "2026-10-18",
+			"pass": "",
+			"title": "Caps Lock switches ring mode",
+			"steps": [
+				"Ring in hand or worn, press Caps Lock",
+				"The ring goes to its next mode and the wheel shows it",
+				"Press again for the next one; click or wait to close",
+				"G still opens the wheel on its own; rebind under Controls"
+			],
+			"triggers": [
+				"ring.mode_cycle"
+			]
+		},
+		{
+			"id": "primed_glow",
+			"date": "2026-10-18",
+			"pass": "",
+			"title": "Ring glows stronger when primed",
+			"steps": [
+				"Charged ring in hand or worn",
+				"Hold Shift (primed slams, hyper speed in flight)",
+				"The ring and your arm glow brighter; others also see sparks circling it"
+			],
+			"triggers": [
+				"ring.primed_glow"
+			]
+		},
+		{
+			"id": "lasso_wreck",
+			"date": "2026-10-18",
+			"pass": "",
+			"title": "Lasso wrecks through blocks",
+			"steps": [
+				"G > Lasso, hold right-click on a mob",
+				"Swing the bubble through a wall: the blocks break and fly off the way you swung",
+				"Let go: the sphere comes apart, and a hard throw still flies on",
+				"Throw a mob into a hillside: it gouges a crater along the way it was going"
+			],
+			"triggers": [
+				"mode.lasso.wreck",
+				"mode.lasso.crater"
+			]
+		},
+		{
+			"id": "red_battery_size",
+			"date": "2026-10-16",
+			"pass": "",
+			"title": "Red battery: Dark Lantern size, deep crimson",
+			"steps": [
+				"Red ring, Red battery in your off hand",
+				"Charge at it (Shoulder lean too): no bigger than the Dark Lantern",
+				"Under shaders the stone stays deep crimson with a glossy highlight"
+			],
+			"triggers": []
+		},
+		{
+			"id": "dome_above_ground",
+			"date": "2026-10-16",
+			"pass": "",
+			"title": "Dome stays above the ground",
+			"steps": [
+				"Ring in Dome mode, stand by a pit or slope",
+				"Hold right-click",
+				"The dome stops at your feet and never runs down into the ground"
+			],
+			"triggers": [
+				"mode.dome"
+			]
+		},
+		{
+			"id": "click_boom_removed",
+			"date": "2026-10-16",
+			"pass": "",
+			"title": "No click boom in flight",
+			"steps": [
+				"V, fly with the ring",
+				"Clicking no longer launches you to 60 b/s with a sonic boom",
+				"Shift while flying forward is still hyper speed, with its boom"
+			],
+			"triggers": []
+		},
+		{
+			"id": "drill_no_plate",
+			"date": "2026-10-16",
+			"pass": "",
+			"title": "Drills lose their bottom plate",
+			"steps": [
+				"G > Blast, hold right-click",
+				"No flat plate at the drill's back; same glow",
+				"Every drill model: K > Combat > Drill model"
+			],
+			"triggers": [
+				"mode.blast.drill"
+			]
+		},
+		{
+			"id": "blast_steer_drill",
+			"date": "2026-10-15",
+			"pass": "",
+			"title": "Steer the Blast drill",
+			"steps": [
+				"G > Blast, hold right-click: the drill forms and waits",
+				"Left-click: it bores straight on",
+				"Double-click: it curves toward where you look",
+				"Double-click and hold: it keeps turning and boring"
+			],
+			"triggers": [
+				"mode.blast.steer",
+				"mode.blast.steer_hold"
+			]
+		},
+		{
+			"id": "ultimate_dome_solid",
+			"date": "2026-10-15",
+			"pass": "Pass 835 · D1 Snap",
+			"title": "Ultimate dome is solid to you too",
+			"steps": [
+				"Green lantern out, look up, hold R",
+				"Once the dome has formed, walk or fly into it",
+				"You bounce off it like everything else"
+			],
+			"triggers": [
+				"lantern.ultimate_dome_solid"
+			]
+		},
+		{
+			"id": "fear_nuke_throw",
+			"date": "2026-10-15",
+			"pass": "",
+			"title": "Fear Nuke: drop in, throw, heavy fall",
+			"steps": [
+				"Yellow ring in Aerial mode",
+				"Hold right-click: the nuke drops into place over your ring in half a second",
+				"Aim and let go: it's thrown that way in a heavy arc, no hovering",
+				"It goes off on contact, or with its bottom about 5 blocks over the ground"
+			],
+			"triggers": [
+				"yellow.fear_nuke_throw"
+			]
+		},
+		{
+			"id": "charge_rays_fix",
+			"date": "2026-10-15",
+			"pass": "",
+			"title": "Calmer lantern charge",
+			"steps": [
+				"Charge the ring at the lantern in first person",
+				"No light shafts across your view",
+				"The world dims, but no longer goes black"
+			],
+			"triggers": [
+				"lantern.charge"
+			]
+		},
+		{
+			"id": "red_battery_shine",
+			"date": "2026-10-15",
+			"pass": "",
+			"title": "Red battery shines like diamond",
+			"steps": [
+				"Red ring and Red battery in your off hand",
+				"Patched Complementary pack on",
+				"The crimson stone now gleams like a diamond block"
+			],
+			"triggers": []
+		},
+		{
+			"id": "whats_new_book",
+			"date": "2026-10-15",
+			"pass": "",
+			"title": "This book",
+			"steps": [
+				"Ticks itself when you try each entry",
+				"Mark done for the ones it can't see",
+				"New copy: K > Updates > Get the What's New book"
+			],
+			"triggers": [
+				"book.mark_done"
+			]
+		},
+		{
+			"id": "glow_fix",
+			"date": "2026-10-15",
+			"pass": "Pass 807 · L3 Core swirl",
+			"title": "Softer glow under shaders, L3 core swirl",
+			"steps": [
+				"With your shader pack on, build constructs and punch",
+				"Glow no longer washes the screen green",
+				"Charge at the lantern: only the core swirls"
+			],
+			"triggers": [
+				"lantern.charge"
+			]
+		},
+		{
+			"id": "fp_punch",
+			"date": "2026-10-15",
+			"pass": "Pass 502 · P1b Step-in jab",
+			"title": "Punches in first person",
+			"steps": [
+				"Ring in hand or worn, on foot",
+				"Left-click: the ring fist jabs, the free fist guards",
+				"P1c hook: K > Combat > Punch"
+			],
+			"triggers": [
+				"combat.punch"
+			]
+		},
+		{
+			"id": "fp_flurry",
+			"date": "2026-10-15",
+			"pass": "Pass 520 · 01V Flurry F2, vanilla",
+			"title": "Flying flurry in first person",
+			"steps": [
+				"V, fly with a charged ring",
+				"Left-click a mob: jab, cross, backfist",
+				"Arm size: K > Combat > First-person punch and flurry arms"
+			],
+			"triggers": [
+				"combat.flying_flurry"
+			]
+		},
+		{
+			"id": "pass_labels",
+			"date": "2026-10-15",
+			"pass": "",
+			"title": "Pass names in the Ring Lab",
+			"steps": [
+				"K > any tab",
+				"Takes read like the review site: Pass 836 · H3 Braid"
+			],
+			"triggers": [
+				"lab.opened"
+			]
+		},
+		{
+			"id": "ultimate_dome",
+			"date": "2026-10-15",
+			"pass": "Pass 835 · D1 Snap",
+			"title": "Ultimate dome",
+			"steps": [
+				"Green lantern: crouch + R to summon it",
+				"Look up (45° or more)",
+				"Hold R: a 150-block dome"
+			],
+			"triggers": [
+				"lantern.ultimate_dome"
+			]
+		},
+		{
+			"id": "omega_chain_r4",
+			"date": "2026-10-15",
+			"pass": "Pass 837 · R4 E3 look, k 0.45",
+			"title": "Omega beams chain from mob to mob",
+			"steps": [
+				"Charged ring on you",
+				"Aim at a group of mobs, hold X",
+				"K > Beams > Omega beams: chain"
+			],
+			"triggers": [
+				"omega.chain"
+			]
+		},
+		{
+			"id": "punches",
+			"date": "2026-10-15",
+			"pass": "Pass 502 · P1b Step-in jab",
+			"title": "Punch, blast and wall poses",
+			"steps": [
+				"Ring in hand or worn, on foot",
+				"Left-click: P1b jab (P1c hook in K > Combat > Punch)",
+				"Blast and Wall show their poses too"
+			],
+			"triggers": [
+				"combat.punch"
+			]
+		},
+		{
+			"id": "dash_strike",
+			"date": "2026-10-15",
+			"pass": "Pass 505 · R3a-3 Dash strike, flying ring fist",
+			"title": "Dash strike",
+			"steps": [
+				"Charged ring, on foot",
+				"Left-click a mob 4.5 to 6.5 blocks away"
+			],
+			"triggers": [
+				"combat.dash_strike"
+			]
+		},
+		{
+			"id": "construct_pig",
+			"date": "2026-10-15",
+			"pass": "Pass 828 · P2 Pig H1 hex",
+			"title": "Army construct pig",
+			"steps": [
+				"G > Army",
+				"Hold right-click, left-click until Pig",
+				"Let go: it rams hostiles",
+				"P3 weave: K > Looks > Construct pig"
+			],
+			"triggers": [
+				"army.pig"
+			]
+		},
+		{
+			"id": "construct_rays",
+			"date": "2026-10-15",
+			"pass": "Pass 305 · D2 Shafts+",
+			"title": "Light rays from constructs",
+			"steps": [
+				"Build a Wall, Dome or Bridge",
+				"Look for shafts and dust in the light",
+				"K > Looks > Construct light rays"
+			],
+			"triggers": []
+		},
+		{
+			"id": "lasers_834_830",
+			"date": "2026-10-15",
+			"pass": "Pass 834 · L1 Hard-light lance",
+			"title": "Lances and flowing ring beams",
+			"steps": [
+				"K > Beams > Beam look: L1, L2 (pass 834) or T2-T6 (pass 830)",
+				"G > Beam, then right-click"
+			],
+			"triggers": [
+				"lab.beam_look.l1_lance",
+				"lab.beam_look.l2_construct_lance",
+				"lab.beam_look.t2_brick_flow",
+				"lab.beam_look.t3_weave_flow",
+				"lab.beam_look.t4_ripple_flow",
+				"lab.beam_look.t5_hex_flow",
+				"lab.beam_look.t6_double_helix"
+			]
+		},
+		{
+			"id": "lasers_836",
+			"date": "2026-10-15",
+			"pass": "Pass 836 · H3 Braid",
+			"title": "Eight test lasers",
+			"steps": [
+				"K > Beams > Beam look",
+				"Pick H3, N1, N2, N3, P1, C1, C2 or C3",
+				"G > Beam, then right-click"
+			],
+			"triggers": [
+				"lab.beam_look.h3_braid",
+				"lab.beam_look.n1_needle",
+				"lab.beam_look.n2_layered",
+				"lab.beam_look.n3_crackle",
+				"lab.beam_look.p1_pulses",
+				"lab.beam_look.c1_weave",
+				"lab.beam_look.c2_brick",
+				"lab.beam_look.c3_hex_tube"
+			]
+		},
+		{
+			"id": "lasso_bubble",
+			"date": "2026-10-15",
+			"pass": "",
+			"title": "Lasso bubble controls",
+			"steps": [
+				"G > Lasso",
+				"Hold right-click on a mob to catch it",
+				"Scroll to reel out or in",
+				"Swing and let go to throw"
+			],
+			"triggers": [
+				"mode.lasso.throw"
+			]
+		},
+		{
+			"id": "charge_light_l3",
+			"date": "2026-10-15",
+			"pass": "Pass 807 · L3 Core swirl",
+			"title": "Lantern charge light",
+			"steps": [
+				"Lantern of your ring's colour: crouch + R",
+				"Hold right-click with the ring to charge",
+				"Watch the core swirl in the glass"
+			],
+			"triggers": [
+				"lantern.charge"
+			]
+		},
+		{
+			"id": "hit_shatter",
+			"date": "2026-10-15",
+			"pass": "Pass 815 · F1 Construct shatter",
+			"title": "Constructs shatter when hit",
+			"steps": [
+				"Ring in hand or worn",
+				"Left-click a Wall, Dome or Bridge block"
+			],
+			"triggers": [
+				"hit.shatter"
+			]
+		},
+		{
+			"id": "hit_flash",
+			"date": "2026-10-15",
+			"pass": "Pass 815 · F3 Outline flash",
+			"title": "Outline flash on hurt mobs",
+			"steps": [
+				"Hurt a mob with a punch or any ring power"
+			],
+			"triggers": [
+				"hit.flash"
+			]
+		},
+		{
+			"id": "landing_l4",
+			"date": "2026-10-14",
+			"pass": "Pass 405 · L4 Brake 2 + 5-tick drop",
+			"title": "Double-tap landing, 0.3 carry",
+			"steps": [
+				"Fly within 5 blocks of the ground",
+				"Double-tap jump",
+				"Also works flying forward: brake, drop in"
+			],
+			"triggers": [
+				"move.landing"
+			]
+		},
+		{
+			"id": "arm_lead",
+			"date": "2026-10-14",
+			"pass": "Pass 404 · D1 Pure lead",
+			"title": "Ring arm leads the flight",
+			"steps": [
+				"Fly and turn: the ring arm leads",
+				"D3 adds a bank: K > Flight > Ring arm leads"
+			],
+			"triggers": [
+				"lab.arm_lead.d3"
+			]
+		},
+		{
+			"id": "dart_arm",
+			"date": "2026-10-14",
+			"pass": "Pass 403 · R3A2 Dart, arm a little forward",
+			"title": "Running dart take-off",
+			"steps": [
+				"V, then run",
+				"Jump, then jump again in the air",
+				"A1 arm at the side: K > Move > Take-off: free arm"
+			],
+			"triggers": [
+				"move.dart"
+			]
+		},
+		{
+			"id": "ring_slot",
+			"date": "2026-10-14",
+			"pass": "",
+			"title": "Ring slot",
+			"steps": [
+				"E: put the ring in the slot above the off hand",
+				"It stays on your right hand",
+				"An empty hand works as the ring"
+			],
+			"triggers": [
+				"ring.worn"
+			]
+		},
+		{
+			"id": "tools_mode",
+			"date": "2026-10-14",
+			"pass": "",
+			"title": "Tools mode",
+			"steps": [
+				"Green or Blue ring > G > Tools",
+				"Right-click: six tools in the hotbar",
+				"Mine or fight with them; right-click again to put away"
+			],
+			"triggers": [
+				"mode.tools.use"
+			]
+		},
+		{
+			"id": "hyper_speed",
+			"date": "2026-10-14",
+			"pass": "",
+			"title": "Shift hyper speed",
+			"steps": [
+				"V, then sprint-fly forward",
+				"Hold shift: sonic boom"
+			],
+			"triggers": [
+				"flight.boom"
+			]
+		},
+		{
+			"id": "primed_flight_slam",
+			"date": "2026-10-14",
+			"pass": "Pass 518 · P1 Primed flight slam (shift)",
+			"title": "Primed flight slam",
+			"steps": [
+				"In hyper speed (shift)",
+				"Look 40° down and dive into the ground",
+				"Left-click the crater within 3 s to rebuild"
+			],
+			"triggers": [
+				"slam.primed_flight"
+			]
+		},
+		{
+			"id": "primed_jump_slam",
+			"date": "2026-10-14",
+			"pass": "Pass 518 · P2 Primed super-jump slam (crouch)",
+			"title": "Primed super-jump slam",
+			"steps": [
+				"Flight off: sprint about 0.75 s, jump",
+				"Crouch on the way down (or hold left-click)"
+			],
+			"triggers": [
+				"slam.primed_jump"
+			]
+		},
+		{
+			"id": "slide_trench",
+			"date": "2026-10-14",
+			"pass": "Pass 518 · U1 Unprimed slide",
+			"title": "Lined slide trench",
+			"steps": [
+				"Flight off: sprint, super jump",
+				"Land fast without priming: the slide leaves a lined trench"
+			],
+			"triggers": [
+				"land.power.dissolve",
+				"land.power.plough"
+			]
+		},
+		{
+			"id": "set_down_lantern",
+			"date": "2026-10-14",
+			"pass": "Pass 519 · K3c Kneel, pick the lantern up",
+			"title": "Set the lantern down",
+			"steps": [
+				"Lantern in the off hand",
+				"Crouch + hold right-click on a block",
+				"Stands one block tall; in-hand size: K > Lantern > Set-down lantern size"
+			],
+			"triggers": [
+				"lantern.set_down"
+			]
+		},
+		{
+			"id": "hip_carry",
+			"date": "2026-10-14",
+			"pass": "Pass 519 · S5b Sprint, lantern 57 deg",
+			"title": "Hip carry and first-person kneel",
+			"steps": [
+				"K > Lantern > Charge style: Hip carry or K3c kneel",
+				"Charge the ring and watch in first person"
+			],
+			"triggers": [
+				"lab.charge_style.hip",
+				"lab.charge_style.kneel"
+			]
+		},
+		{
+			"id": "lab_keeps",
+			"date": "2026-10-14",
+			"pass": "",
+			"title": "Ring Lab keeps your picks",
+			"steps": [
+				"K: change any row; new jars never undo it",
+				"★ new on a row = a newer pick to try",
+				"✎ adds a note; Updates tab saves a profile"
+			],
+			"triggers": [
+				"lab.note",
+				"lab.profile"
+			]
+		},
+		{
+			"id": "construct_hammer",
+			"date": "2026-10-14",
+			"pass": "Pass 519 · R2a Hammer overhead",
+			"title": "Construct hammer swing",
+			"steps": [
+				"G > Hammer",
+				"Tap right-click: overhead swing",
+				"Tap at a wall: R2b side swing"
+			],
+			"triggers": [
+				"mode.hammer.swing"
+			]
+		},
+		{
+			"id": "omega_beams",
+			"date": "2026-10-14",
+			"pass": "Pass 506 · O3-Z2 Calm chaining barrage",
+			"title": "Omega beams",
+			"steps": [
+				"Charged ring on you",
+				"Aim and hold X",
+				"Several mobs: barrage; works under water"
+			],
+			"triggers": [
+				"omega.fire"
+			]
+		},
+		{
+			"id": "rings_801",
+			"date": "2026-10-14",
+			"pass": "Pass 801 · R19d Concentric",
+			"title": "Rings R19d, R12b, R12c, R16a",
+			"steps": [
+				"K > Ring > Ring model",
+				"Step to R19d, R12b, R12c or R16a"
+			],
+			"triggers": [
+				"lab.ring_model.r19d",
+				"lab.ring_model.r12b",
+				"lab.ring_model.r12c",
+				"lab.ring_model.r16a"
+			]
+		},
+		{
+			"id": "rings_596",
+			"date": "2026-10-14",
+			"pass": "Pass 596 · N04 Faithful light lines",
+			"title": "Square emblem rings",
+			"steps": [
+				"K > Ring > Ring model",
+				"N04 is the ★ pick; also P03 and N01"
+			],
+			"triggers": [
+				"lab.ring_model.p03",
+				"lab.ring_model.n01",
+				"lab.ring_model.n04"
+			]
+		},
+		{
+			"id": "takeoff",
+			"date": "2026-10-14",
+			"pass": "Pass 403 · S2b Fastest spring",
+			"title": "Double-jump take-off",
+			"steps": [
+				"V (flight on), stand still",
+				"Jump, then jump again in the air"
+			],
+			"triggers": [
+				"move.takeoff"
+			]
+		},
+		{
+			"id": "superjump_ground_flight",
+			"date": "2026-10-14",
+			"pass": "",
+			"title": "Super jump into ground flight",
+			"steps": [
+				"V on, sprint until the jump arms",
+				"Jump, then double-tap jump while sprinting"
+			],
+			"triggers": [
+				"move.ground_flight"
+			]
+		},
+		{
+			"id": "flight_slam",
+			"date": "2026-10-14",
+			"pass": "Pass 510 · S3 H5 S3 M3 slam, 5 blocks",
+			"title": "Big flight slam",
+			"steps": [
+				"V, sprint-fly fast",
+				"Dive 40° down into the ground",
+				"Height: K > Combat > Flight slam"
+			],
+			"triggers": [
+				"combat.flight_slam"
+			]
+		},
+		{
+			"id": "flying_flurry",
+			"date": "2026-10-14",
+			"pass": "Pass 519 · F2f Flurry jab-cross-backfist",
+			"title": "Flying flurry",
+			"steps": [
+				"V, fly with a charged ring",
+				"Left-click a mob"
+			],
+			"triggers": [
+				"combat.flying_flurry"
+			]
+		},
+		{
+			"id": "absorb",
+			"date": "2026-10-14",
+			"pass": "Pass 519 · R4b Absorb and fire back",
+			"title": "Absorb and return blast",
+			"steps": [
+				"Ring in hand or worn",
+				"Hold left-click while a skeleton shoots you",
+				"Let go to fire it back"
+			],
+			"triggers": [
+				"combat.absorb.return"
+			]
+		},
+		{
+			"id": "power_landing",
+			"date": "2026-10-14",
+			"pass": "Pass 519 · D0 Power landing, stop dead",
+			"title": "Power landing",
+			"steps": [
+				"Flight off: sprint, super jump, don't prime",
+				"Slow: stop dead; fast: A3 dissolve",
+				"B2 plough: K > Move > Power landing slide"
+			],
+			"triggers": [
+				"land.power.*"
+			]
+		},
+		{
+			"id": "lab_overhaul",
+			"date": "2026-10-14",
+			"pass": "",
+			"title": "Ring Lab tabs and search",
+			"steps": [
+				"K: tabs along the top, type to search",
+				"Tab and arrow keys move; Copy report"
+			],
+			"triggers": [
+				"lab.report"
+			]
+		},
+		{
+			"id": "charge_l1c_k3c",
+			"date": "2026-10-14",
+			"pass": "Pass 601 · C6a L1c charge, C6a timing",
+			"title": "Charge: lean in or kneel",
+			"steps": [
+				"K > Lantern > Charge style: L1c lean or K3c kneel",
+				"Lantern out (crouch + R), hold right-click with the ring"
+			],
+			"triggers": [
+				"lab.charge_style.push",
+				"lab.charge_style.kneel"
+			]
+		},
+		{
+			"id": "ground_flight",
+			"date": "2026-10-14",
+			"pass": "Pass 519 · F2 Flight take-off",
+			"title": "Ground flight and sonic boom",
+			"steps": [
+				"V, sprint, look 25° down",
+				"Double-tap jump: skim the ground",
+				"Go fast for the sonic boom; trail: K > Flight > Flight trail"
+			],
+			"triggers": [
+				"move.ground_flight",
+				"flight.boom"
+			]
+		},
+		{
+			"id": "saw",
+			"date": "2026-10-14",
+			"pass": "",
+			"title": "Saw mode",
+			"steps": [
+				"Green ring > G > Saw",
+				"Hold right-click on a block, drag along the ground",
+				"Hold left-click too to cut a trench"
+			],
+			"triggers": [
+				"mode.saw.cut"
+			]
+		},
+		{
+			"id": "nebula_light",
+			"date": "2026-10-14",
+			"pass": "Pass 430 · L1 Column",
+			"title": "Nebula lantern light",
+			"steps": [
+				"K > Lantern > Lantern model: Nebula",
+				"Nebula light: L1 Column or L4 Core & cage"
+			],
+			"triggers": [
+				"lab.lantern_model.nebula"
+			]
+		},
+		{
+			"id": "black_hole",
+			"date": "2026-10-14",
+			"pass": "",
+			"title": "Black hole: spreading eat, final bang",
+			"steps": [
+				"Green ring > G > Black Hole",
+				"Hold right-click to aim, left-click for size",
+				"Let go and wait for the bang"
+			],
+			"triggers": [
+				"mode.black_hole"
+			]
+		},
+		{
+			"id": "blast_drills",
+			"date": "2026-10-14",
+			"pass": "Pass 211 · D2 Tiered",
+			"title": "Blast drills",
+			"steps": [
+				"G > Blast, hold right-click (left-click: level)",
+				"Let go: the drill bores in",
+				"Drill model: K > Combat; barrier T1-T9: K > Looks"
+			],
+			"triggers": [
+				"mode.blast.drill"
+			]
+		},
+		{
+			"id": "hope_sanctuary",
+			"date": "2026-10-13",
+			"pass": "A6 Sanctuary",
+			"title": "Hope sanctuary",
+			"steps": [
+				"Place a Blue lantern near animals or villagers",
+				"Crouch + right-click it with a ring",
+				"The squad domes them, a sanctuary forms above"
+			],
+			"triggers": [
+				"blue.squad"
+			]
+		},
+		{
+			"id": "super_jump",
+			"date": "2026-10-13",
+			"pass": "",
+			"title": "Super jump and sprint",
+			"steps": [
+				"Flight off, charged ring: sprint about 0.75 s",
+				"Jump: low forward arc, WASD steers",
+				"Prime in the air: crater + dome landing"
+			],
+			"triggers": [
+				"move.super_jump"
+			]
+		},
+		{
+			"id": "hammer_mode",
+			"date": "2026-10-13",
+			"pass": "",
+			"title": "Hammer leap and smash",
+			"steps": [
+				"G > Hammer",
+				"Hold right-click to aim the landing ring",
+				"Let go to leap and smash"
+			],
+			"triggers": [
+				"mode.hammer.smash"
+			]
+		},
+		{
+			"id": "ram_barrier",
+			"date": "2026-10-13",
+			"pass": "",
+			"title": "Ram barrier",
+			"steps": [
+				"V, sprint-fly fast for about 2 s",
+				"Fly into a wall or another barrier"
+			],
+			"triggers": [
+				"flight.ram_barrier"
+			]
+		},
+		{
+			"id": "bridge",
+			"date": "2026-10-13",
+			"pass": "",
+			"title": "Bridge",
+			"steps": [
+				"Green or Blue ring > G > Bridge",
+				"Hold right-click to pick a level",
+				"Hold left-click too to build; space up, crouch down"
+			],
+			"triggers": [
+				"mode.bridge.build"
+			]
+		},
+		{
+			"id": "wall",
+			"date": "2026-10-13",
+			"pass": "",
+			"title": "Wall: pin and drag",
+			"steps": [
+				"G > Wall",
+				"Hold right-click to pin it, drag 3x3 to 17x17",
+				"Let go"
+			],
+			"triggers": [
+				"mode.wall.drag"
+			]
+		},
+		{
+			"id": "deluge",
+			"date": "2026-10-13",
+			"pass": "W3",
+			"title": "Green Deluge",
+			"steps": [
+				"G > Deluge",
+				"Hold right-click, let go: glowing hard-light flood"
+			],
+			"triggers": []
+		},
+		{
+			"id": "red_battery",
+			"date": "2026-10-13",
+			"pass": "R2 Bloodfire",
+			"title": "Red battery and bloodfire",
+			"steps": [
+				"Get a Red lantern and ring",
+				"K > Corps > Red constructs and Red lantern"
+			],
+			"triggers": [
+				"lab.red_look.*",
+				"lab.red_lantern.*"
+			]
+		},
+		{
+			"id": "blue_squad",
+			"date": "2026-10-13",
+			"pass": "",
+			"title": "Blue rescue squad",
+			"steps": [
+				"Place a Blue lantern",
+				"Crouch + right-click it with any ring"
+			],
+			"triggers": [
+				"blue.squad"
+			]
+		},
+		{
+			"id": "red_rage",
+			"date": "2026-10-13",
+			"pass": "",
+			"title": "Red rage",
+			"steps": [
+				"Get hurt by a Red Lantern: a red-ring mob,",
+				"a Rage Bull or a player with a Red ring"
+			],
+			"triggers": [
+				"red.rage"
+			]
+		},
+		{
+			"id": "orange_horde",
+			"date": "2026-10-13",
+			"pass": "",
+			"title": "Orange horde",
+			"steps": [
+				"Orange lantern: crouch + R",
+				"Hold R"
+			],
+			"triggers": [
+				"orange.horde"
+			]
+		},
+		{
+			"id": "red_self_destruct",
+			"date": "2026-10-13",
+			"pass": "",
+			"title": "Red self-destruct",
+			"steps": [
+				"Red lantern: crouch + R, hold R",
+				"You die and lanterns within 15 blocks break"
+			],
+			"triggers": [
+				"red.self_destruct"
+			]
+		},
+		{
+			"id": "fear_nuke",
+			"date": "2026-10-13",
+			"pass": "",
+			"title": "Fear Nuke",
+			"steps": [
+				"Yellow ring > G > Aerial Drop",
+				"Hold right-click until it's built in the sky",
+				"Let go (costs 75-90%)"
+			],
+			"triggers": [
+				"yellow.fear_nuke"
+			]
+		},
+		{
+			"id": "dread_runner",
+			"date": "2026-10-13",
+			"pass": "",
+			"title": "Dread Runner",
+			"steps": [
+				"Yellow ring > G > Blast",
+				"Hold right-click, left-click to level 4",
+				"Let go"
+			],
+			"triggers": [
+				"yellow.dread_runner"
+			]
+		}
 	]
 }

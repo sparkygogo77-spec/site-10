@@ -1,0 +1,16 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "building",
+	"pattern": [
+		"###",
+		"###",
+		"###"
+	],
+	"key": {
+		"#": "lanternring:star_metal_ingot"
+	},
+	"result": {
+		"id": "lanternring:star_metal_block",
+		"count": 1
+	}
+}

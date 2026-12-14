@@ -1,0 +1,78 @@
+{
+	"attributes": {
+		"minecraft:gameplay/natural_mob_spawns": {
+			"argument": {
+				"spawn_costs": {},
+				"spawns_by_category": {
+					"monster": [
+						{
+							"type": "lanternring:rille_stalker",
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 1,
+								"max_inclusive": 3
+							},
+							"weight": 130
+						},
+						{
+							"type": "minecraft:zombie",
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 2,
+								"max_inclusive": 3
+							},
+							"weight": 35
+						},
+						{
+							"type": "minecraft:skeleton",
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 1,
+								"max_inclusive": 2
+							},
+							"weight": 35
+						},
+						{
+							"type": "minecraft:enderman",
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 1,
+								"max_inclusive": 2
+							},
+							"weight": 30
+						}
+					],
+					"creature": [
+						{
+							"type": "lanternring:dust_hopper",
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 2,
+								"max_inclusive": 4
+							},
+							"weight": 30
+						},
+						{
+							"type": "lanternring:shellback",
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 2,
+								"max_inclusive": 4
+							},
+							"weight": 45
+						}
+					]
+				}
+			},
+			"modifier": "overlay"
+		}
+	},
+	"carvers": [],
+	"downfall": 0.0,
+	"effects": {
+		"water_color": "#5f7f9c"
+	},
+	"features": [],
+	"has_precipitation": false,
+	"temperature": 0.5
+}

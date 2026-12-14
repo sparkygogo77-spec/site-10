@@ -34,7 +34,15 @@
 		"WoundedRendererMixin",
 		"EnderDragonRendererMixin",
 		"AvatarHandMixin",
-		"GuiGraphicsAccessor"
+		"GuiGraphicsAccessor",
+		"MoonSkyMixin",
+		"MoonFogMixin",
+		"MoonCarryMixin",
+		"MoonSwapMixin",
+		"MoonSoundMixin",
+		"MoonLandMixin",
+		"MoonCloudMixin",
+		"MoonOitMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

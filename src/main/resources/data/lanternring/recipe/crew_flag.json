@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"pattern": [
+		"/#",
+		"/#",
+		"/ "
+	],
+	"key": {
+		"/": "minecraft:iron_ingot",
+		"#": "#minecraft:wool"
+	},
+	"result": {
+		"id": "lanternring:crew_flag",
+		"count": 2
+	}
+}

@@ -1,0 +1,14 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "building",
+	"pattern": [
+		"###"
+	],
+	"key": {
+		"#": "lanternring:moon_bricks"
+	},
+	"result": {
+		"id": "lanternring:moon_brick_slab",
+		"count": 6
+	}
+}

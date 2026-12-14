@@ -42,11 +42,20 @@ public final class BbRig {
 		return load(name, false);
 	}
 
+	/** 🛰 MOONLIFE: the solid layer holds the glowing cubes as well, and the glow is drawn over them. */
+	public static Layers loadWhole(String name) {
+		return load(name, false, true);
+	}
+
 	/**
 	 * The same; {@code lean} leaves out faces buried inside their own bone (see HiddenFaces). Only for a rig drawn
 	 * solid: a see-through or fading one (the Dread Runner, the Rage Bull) would show the gaps.
 	 */
 	public static Layers load(String name, boolean lean) {
+		return load(name, lean, false);
+	}
+
+	private static Layers load(String name, boolean lean, boolean whole) {
 		String path = "/assets/" + LanternRing.MOD_ID + "/bbmodel/" + name + ".bbmodel";
 		JsonObject json;
 		try (InputStream in = BbRig.class.getResourceAsStream(path)) {
@@ -75,7 +84,7 @@ public final class BbRig {
 			}
 			for (JsonElement e : json.getAsJsonArray("outliner")) if (e.isJsonObject()) bone(e.getAsJsonObject(), cubes, solid, faces);
 		}
-		return new Layers(build(json, cubes, false, texW, texH, faces), build(json, cubes, true, texW, texH, faces));
+		return new Layers(build(json, cubes, whole ? null : false, texW, texH, faces), build(json, cubes, true, texW, texH, faces));
 	}
 
 	/** Notes the faces worth drawing of every cube in a bone and the bones below it, each bone on its own: they move apart. */
@@ -89,7 +98,7 @@ public final class BbRig {
 		for (int i = 0; i < own.size(); i++) if (seen.get(i).size() < 6) faces.put(own.get(i), seen.get(i));
 	}
 
-	private static LayerDefinition build(JsonObject json, Map<String, JsonObject> cubes, boolean glow, int texW, int texH, Map<JsonObject, Set<Direction>> faces) {
+	private static LayerDefinition build(JsonObject json, Map<String, JsonObject> cubes, Boolean glow, int texW, int texH, Map<JsonObject, Set<Direction>> faces) {
 		MeshDefinition mesh = new MeshDefinition();
 		// Blockbench has the feet on y=0 and +Y up; entity models have them on y=24 and +Y down.
 		PartDefinition root = mesh.getRoot().addOrReplaceChild("rig", CubeListBuilder.create(), PartPose.offset(0, 24, 0));
@@ -112,7 +121,7 @@ public final class BbRig {
 		return LayerDefinition.create(mesh, texW, texH);
 	}
 
-	private static void group(PartDefinition parent, JsonObject g, float[] parentOrigin, Map<String, JsonObject> cubes, boolean glow, int[] counter,
+	private static void group(PartDefinition parent, JsonObject g, float[] parentOrigin, Map<String, JsonObject> cubes, Boolean glow, int[] counter,
 			Map<JsonObject, Set<Direction>> faces) {
 		float[] origin = g.has("origin") ? vec(g, "origin") : new float[3];
 		float[] rot = g.has("rotation") ? vec(g, "rotation") : new float[3];
@@ -136,8 +145,8 @@ public final class BbRig {
 		}
 	}
 
-	private static boolean wanted(JsonObject el, boolean glow) {
-		return str(el, "name", "").startsWith("glow") == glow;
+	private static boolean wanted(JsonObject el, Boolean glow) {
+		return glow == null || str(el, "name", "").startsWith("glow") == glow;
 	}
 
 	private static boolean isTurned(JsonObject el) {

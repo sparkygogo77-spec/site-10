@@ -1,0 +1,18 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"pattern": [
+		"gmg",
+		"mbm",
+		"gmg"
+	],
+	"key": {
+		"g": "minecraft:gold_ingot",
+		"m": "lanternring:moonstone_block",
+		"b": "lanternring:star_metal_block"
+	},
+	"result": {
+		"id": "lanternring:moonstone_heart",
+		"count": 1
+	}
+}

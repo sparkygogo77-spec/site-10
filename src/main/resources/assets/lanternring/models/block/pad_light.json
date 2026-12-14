@@ -1,0 +1,107 @@
+{
+	"parent": "minecraft:block/block",
+	"textures": {
+		"lamp": "lanternring:block/pad_light",
+		"metal": "lanternring:block/star_metal_block",
+		"particle": "lanternring:block/star_metal_block"
+	},
+	"elements": [
+		{
+			"from": [
+				5,
+				0,
+				5
+			],
+			"to": [
+				11,
+				1.5,
+				11
+			],
+			"faces": {
+				"north": {
+					"texture": "#metal"
+				},
+				"south": {
+					"texture": "#metal"
+				},
+				"east": {
+					"texture": "#metal"
+				},
+				"west": {
+					"texture": "#metal"
+				},
+				"up": {
+					"texture": "#metal"
+				},
+				"down": {
+					"texture": "#metal"
+				}
+			}
+		},
+		{
+			"from": [
+				6,
+				1.5,
+				6
+			],
+			"to": [
+				10,
+				4.5,
+				10
+			],
+			"light_emission": 13,
+			"faces": {
+				"north": {
+					"texture": "#lamp"
+				},
+				"south": {
+					"texture": "#lamp"
+				},
+				"east": {
+					"texture": "#lamp"
+				},
+				"west": {
+					"texture": "#lamp"
+				},
+				"up": {
+					"texture": "#lamp"
+				},
+				"down": {
+					"texture": "#lamp"
+				}
+			}
+		},
+		{
+			"from": [
+				5.5,
+				4.5,
+				5.5
+			],
+			"to": [
+				10.5,
+				5.5,
+				10.5
+			],
+			"faces": {
+				"north": {
+					"texture": "#metal"
+				},
+				"south": {
+					"texture": "#metal"
+				},
+				"east": {
+					"texture": "#metal"
+				},
+				"west": {
+					"texture": "#metal"
+				},
+				"up": {
+					"texture": "#metal"
+				},
+				"down": {
+					"texture": "#metal"
+				}
+			}
+		}
+	]
+}

@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"pattern": [
+		"sss",
+		" / ",
+		" / "
+	],
+	"key": {
+		"s": "lanternring:star_metal_ingot",
+		"/": "minecraft:stick"
+	},
+	"result": {
+		"id": "lanternring:star_metal_pickaxe",
+		"count": 1
+	}
+}

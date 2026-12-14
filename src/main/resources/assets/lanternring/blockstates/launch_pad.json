@@ -1,0 +1,16 @@
+{
+	"variants": {
+		"height=1": {
+			"model": "lanternring:block/launch_pad_1"
+		},
+		"height=2": {
+			"model": "lanternring:block/launch_pad_2"
+		},
+		"height=3": {
+			"model": "lanternring:block/launch_pad_3"
+		},
+		"height=4": {
+			"model": "lanternring:block/launch_pad_4"
+		}
+	}
+}
