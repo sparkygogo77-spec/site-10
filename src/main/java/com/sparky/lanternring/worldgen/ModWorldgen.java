@@ -18,6 +18,7 @@ public final class ModWorldgen {
 	public static void init() {
 		WorldBlocks.init();
 		Registry.register(BuiltInRegistries.BIOME_SOURCE, LanternRing.id("deep_seas"), DeepSeasBiomeSource.CODEC);
+		SeaStructure.init();
 		Registry.register(BuiltInRegistries.FEATURE_TYPE, LanternRing.id("landmark"), LandmarkFeature.CODEC);
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.NATURAL_BLOCKS).register(out -> WorldBlocks.ITEMS.forEach(out::accept));
 	}

@@ -1,0 +1,50 @@
+{
+	"type": "minecraft:simple_block",
+	"to_place": {
+		"type": "minecraft:weighted",
+		"entries": [
+			{
+				"data": {
+					"id": "lanternring:glow_polyp",
+					"properties": {
+						"waterlogged": "true"
+					}
+				},
+				"weight": 4
+			},
+			{
+				"data": {
+					"id": "lanternring:sea_pen",
+					"properties": {
+						"waterlogged": "true"
+					}
+				},
+				"weight": 3
+			},
+			{
+				"data": {
+					"id": "lanternring:anemone",
+					"properties": {
+						"waterlogged": "true"
+					}
+				},
+				"weight": 2
+			},
+			{
+				"data": {
+					"id": "lanternring:whip_coral",
+					"properties": {
+						"waterlogged": "true"
+					}
+				},
+				"weight": 1
+			},
+			{
+				"data": {
+					"id": "minecraft:seagrass"
+				},
+				"weight": 3
+			}
+		]
+	}
+}

@@ -1,0 +1,14 @@
+{
+	"placement": {
+		"type": "minecraft:random_spread",
+		"salt": 71130133,
+		"separation": 6,
+		"spacing": 16
+	},
+	"structures": [
+		{
+			"structure": "lanternring:sea_grotto",
+			"weight": 1
+		}
+	]
+}

@@ -1,0 +1,195 @@
+{
+	"attributes": {
+		"minecraft:audio/background_music": {
+			"creative": {
+				"max_delay": 24000,
+				"min_delay": 12000,
+				"sound": "minecraft:music.creative"
+			},
+			"default": {
+				"max_delay": 24000,
+				"min_delay": 12000,
+				"sound": "minecraft:music.game"
+			},
+			"underwater": {
+				"max_delay": 24000,
+				"min_delay": 12000,
+				"sound": "minecraft:music.under_water"
+			}
+		},
+		"minecraft:gameplay/natural_mob_spawns": {
+			"argument": {
+				"spawn_costs": {},
+				"spawns_by_category": {
+					"ambient": [
+						{
+							"type": "minecraft:bat",
+							"count": 8,
+							"weight": 10
+						}
+					],
+					"monster": [
+						{
+							"type": "lanternring:kraken",
+							"weight": 12,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 1,
+								"max_inclusive": 1
+							}
+						},
+						{
+							"type": "lanternring:angler",
+							"weight": 8,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 1,
+								"max_inclusive": 2
+							}
+						},
+						{
+							"type": "lanternring:gulper",
+							"weight": 6,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 1,
+								"max_inclusive": 1
+							}
+						}
+					],
+					"underground_water_creature": [
+						{
+							"type": "lanternring:vent_crab",
+							"weight": 18,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 2,
+								"max_inclusive": 5
+							}
+						},
+						{
+							"type": "lanternring:isopod",
+							"weight": 6,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 1,
+								"max_inclusive": 2
+							}
+						}
+					],
+					"water_ambient": [
+						{
+							"type": "lanternring:hatchetfish",
+							"weight": 4,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 3,
+								"max_inclusive": 6
+							}
+						}
+					],
+					"water_creature": [
+						{
+							"type": "minecraft:nautilus",
+							"weight": 2,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 1,
+								"max_inclusive": 1
+							}
+						}
+					]
+				}
+			},
+			"modifier": "overlay"
+		},
+		"minecraft:visual/sky_color": "#7ba4ff",
+		"minecraft:visual/water_fog_color": "#1c0d0a",
+		"minecraft:visual/water_fog_end_distance": {
+			"argument": 2.6,
+			"modifier": "multiply"
+		},
+		"minecraft:visual/ambient_light_color": "#2a1612",
+		"minecraft:visual/ambient_particles": {
+			"argument": [
+				{
+					"particle": {
+						"type": "minecraft:ash"
+					},
+					"probability": 0.03
+				}
+			],
+			"modifier": "append"
+		}
+	},
+	"carvers": [
+		"minecraft:cave",
+		"minecraft:cave_extra_underground",
+		"minecraft:canyon"
+	],
+	"downfall": 0.5,
+	"effects": {
+		"water_color": "#3a2238"
+	},
+	"features": [
+		[],
+		[
+			"minecraft:lake_lava_underground",
+			"minecraft:lake_lava_surface"
+		],
+		[
+			"minecraft:amethyst_geode",
+			"lanternring:black_smoker_far",
+			"lanternring:ember_spire",
+			"lanternring:riser_vent"
+		],
+		[
+			"minecraft:monster_room",
+			"minecraft:monster_room_deep"
+		],
+		[],
+		[],
+		[
+			"minecraft:ore_dirt",
+			"minecraft:ore_gravel",
+			"minecraft:ore_granite_upper",
+			"minecraft:ore_granite_lower",
+			"minecraft:ore_diorite_upper",
+			"minecraft:ore_diorite_lower",
+			"minecraft:ore_andesite_upper",
+			"minecraft:ore_andesite_lower",
+			"minecraft:ore_tuff",
+			"minecraft:ore_coal_upper",
+			"minecraft:ore_coal_lower",
+			"minecraft:ore_iron_upper",
+			"minecraft:ore_iron_middle",
+			"minecraft:ore_iron_small",
+			"minecraft:ore_gold",
+			"minecraft:ore_gold_lower",
+			"minecraft:ore_redstone",
+			"minecraft:ore_redstone_lower",
+			"minecraft:ore_diamond",
+			"minecraft:ore_diamond_medium",
+			"minecraft:ore_diamond_large",
+			"minecraft:ore_diamond_buried",
+			"minecraft:ore_lapis",
+			"minecraft:ore_lapis_buried",
+			"minecraft:ore_copper",
+			"minecraft:underwater_magma"
+		],
+		[],
+		[
+			"minecraft:spring_water",
+			"minecraft:spring_lava"
+		],
+		[
+			"minecraft:glow_lichen",
+			"lanternring:trench_worms"
+		],
+		[
+			"minecraft:freeze_top_layer"
+		]
+	],
+	"has_precipitation": true,
+	"temperature": 0.5
+}

@@ -19,10 +19,9 @@ public abstract class DeepWaterVisionMixin {
 		LocalPlayer me = (LocalPlayer) (Object) this;
 		double y = me.getEyeY();
 		if (y >= DeepSeasBiomeSource.TWILIGHT_TOP || cir.getReturnValueF() <= 0) return;
-		var biome = me.level().getBiome(me.blockPosition());
-		if (!biome.is(DeepSeasBiomeSource.TWILIGHT) && !biome.is(DeepSeasBiomeSource.ABYSS) && !biome.is(DeepSeasBiomeSource.TRENCH)) return;
+		if (!com.sparky.lanternring.sea.DeepWater.deepZone(me.level().getBiome(me.blockPosition()))) return;
 		// 1 at the top of the twilight, under a third at y 0, almost none at the trench floor.
 		float down = Mth.clamp((DeepSeasBiomeSource.TWILIGHT_TOP - (float) y) / 85f, 0f, 1f);
-		cir.setReturnValue(cir.getReturnValueF() * Mth.lerp((float) Math.pow(down, 0.35), 1f, 0.06f));
+		cir.setReturnValue(cir.getReturnValueF() * Mth.lerp((float) Math.pow(down, 0.35), 1f, 0.06f + 0.16f * com.sparky.lanternring.sea.DiveLight.level(me) / 15f));   // your own light matters: it lifts the murk a little too
 	}
 }

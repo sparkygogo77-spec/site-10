@@ -1,14 +1,204 @@
 {
   "lasso_hum": {
-    "sounds": [{"name": "lanternring:lasso_hum", "stream": false}],
+    "sounds": [
+      {
+        "name": "lanternring:lasso_hum",
+        "stream": false
+      }
+    ],
     "subtitle": "subtitles.lanternring.lasso_hum"
   },
   "sonic_boom": {
-    "sounds": [{"name": "lanternring:sonic_boom", "stream": false, "attenuation_distance": 64}],
+    "sounds": [
+      {
+        "name": "lanternring:sonic_boom",
+        "stream": false,
+        "attenuation_distance": 64
+      }
+    ],
     "subtitle": "subtitles.lanternring.sonic_boom"
   },
   "sonic_boom_close": {
-    "sounds": [{"name": "lanternring:sonic_boom_close", "stream": false}],
+    "sounds": [
+      {
+        "name": "lanternring:sonic_boom_close",
+        "stream": false
+      }
+    ],
     "subtitle": "subtitles.lanternring.sonic_boom_close"
+  },
+  "sea.pressure": {
+    "sounds": [
+      {
+        "name": "lanternring:sea/pressure"
+      }
+    ]
+  },
+  "sea.drop": {
+    "sounds": [
+      {
+        "name": "lanternring:sea/drop"
+      }
+    ]
+  },
+  "sea.far_call": {
+    "sounds": [
+      {
+        "name": "lanternring:sea/far_call1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "lanternring:sea/far_call2",
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.lanternring.sea.far_call"
+  },
+  "sea.whisper": {
+    "sounds": [
+      {
+        "name": "lanternring:sea/whisper"
+      }
+    ],
+    "subtitle": "subtitles.lanternring.sea.whisper"
+  },
+  "sea.creak": {
+    "sounds": [
+      {
+        "name": "lanternring:sea/creak1"
+      },
+      {
+        "name": "lanternring:sea/creak2"
+      }
+    ],
+    "subtitle": "subtitles.lanternring.sea.creak"
+  },
+  "sea.snap": {
+    "sounds": [
+      {
+        "name": "lanternring:sea/snap1"
+      },
+      {
+        "name": "lanternring:sea/snap2"
+      }
+    ],
+    "subtitle": "subtitles.lanternring.sea.snap"
+  },
+  "sea.slam": {
+    "sounds": [
+      {
+        "name": "lanternring:sea/slam",
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.lanternring.sea.slam"
+  },
+  "sea.sting": {
+    "sounds": [
+      {
+        "name": "lanternring:sea/sting"
+      }
+    ],
+    "subtitle": "subtitles.lanternring.sea.sting"
+  },
+  "sea.megalodon": {
+    "sounds": [
+      {
+        "name": "lanternring:sea/megalodon1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "lanternring:sea/megalodon2",
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.lanternring.sea.megalodon"
+  },
+  "sea.kraken": {
+    "sounds": [
+      {
+        "name": "lanternring:sea/kraken1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "lanternring:sea/kraken2",
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.lanternring.sea.kraken"
+  },
+  "sea.mosasaur": {
+    "sounds": [
+      {
+        "name": "lanternring:sea/mosasaur1",
+        "attenuation_distance": 64
+      },
+      {
+        "name": "lanternring:sea/mosasaur2",
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.lanternring.sea.mosasaur"
+  },
+  "sea.angler": {
+    "sounds": [
+      {
+        "name": "lanternring:sea/angler1"
+      },
+      {
+        "name": "lanternring:sea/angler2"
+      }
+    ],
+    "subtitle": "subtitles.lanternring.sea.angler"
+  },
+  "sea.gulper": {
+    "sounds": [
+      {
+        "name": "lanternring:sea/gulper1"
+      },
+      {
+        "name": "lanternring:sea/gulper2"
+      }
+    ],
+    "subtitle": "subtitles.lanternring.sea.gulper"
+  },
+  "sea.jelly": {
+    "sounds": [
+      {
+        "name": "lanternring:sea/jelly1"
+      },
+      {
+        "name": "lanternring:sea/jelly2"
+      }
+    ],
+    "subtitle": "subtitles.lanternring.sea.jelly"
+  },
+  "sea.crab": {
+    "sounds": [
+      {
+        "name": "lanternring:sea/crab1"
+      },
+      {
+        "name": "lanternring:sea/crab2"
+      }
+    ],
+    "subtitle": "subtitles.lanternring.sea.crab"
+  },
+  "sea.vent": {
+    "sounds": [
+      {
+        "name": "lanternring:sea/vent"
+      }
+    ],
+    "subtitle": "subtitles.lanternring.sea.vent"
+  },
+  "sea.stir": {
+    "sounds": [
+      {
+        "name": "lanternring:sea/stir",
+        "attenuation_distance": 64
+      }
+    ],
+    "subtitle": "subtitles.lanternring.sea.stir"
   }
 }

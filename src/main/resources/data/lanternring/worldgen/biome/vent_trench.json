@@ -30,81 +30,68 @@
 					],
 					"monster": [
 						{
-							"type": "minecraft:spider",
-							"count": 4,
-							"weight": 100
-						},
-						{
-							"type": "minecraft:zombie",
-							"count": 4,
-							"weight": 95
-						},
-						{
-							"type": "minecraft:zombie_villager",
-							"count": 1,
-							"weight": 5
-						},
-						{
-							"type": "minecraft:skeleton",
-							"count": 4,
-							"weight": 100
-						},
-						{
-							"type": "minecraft:creeper",
-							"count": 4,
-							"weight": 100
-						},
-						{
-							"type": "minecraft:slime",
-							"count": 4,
-							"weight": 100
-						},
-						{
-							"type": "minecraft:enderman",
-							"count": {
-								"type": "minecraft:uniform",
-								"max_inclusive": 4,
-								"min_inclusive": 1
-							},
-							"weight": 10
-						},
-						{
-							"type": "minecraft:witch",
-							"count": 1,
-							"weight": 5
-						},
-						{
-							"type": "minecraft:drowned",
-							"count": 1,
-							"weight": 5
-						}
-					],
-					"underground_water_creature": [
-						{
-							"type": "minecraft:glow_squid",
+							"type": "lanternring:angler",
 							"weight": 12,
 							"count": {
 								"type": "minecraft:uniform",
 								"min_inclusive": 1,
-								"max_inclusive": 3
+								"max_inclusive": 2
+							}
+						},
+						{
+							"type": "lanternring:gulper",
+							"weight": 12,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 1,
+								"max_inclusive": 2
+							}
+						},
+						{
+							"type": "lanternring:kraken",
+							"weight": 4,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 1,
+								"max_inclusive": 1
+							}
+						}
+					],
+					"underground_water_creature": [
+						{
+							"type": "lanternring:vent_crab",
+							"weight": 18,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 2,
+								"max_inclusive": 5
+							}
+						},
+						{
+							"type": "lanternring:isopod",
+							"weight": 6,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 1,
+								"max_inclusive": 2
 							}
 						}
 					],
 					"water_ambient": [
 						{
-							"type": "minecraft:cod",
+							"type": "lanternring:hatchetfish",
+							"weight": 4,
 							"count": {
 								"type": "minecraft:uniform",
-								"max_inclusive": 6,
-								"min_inclusive": 3
-							},
-							"weight": 10
+								"min_inclusive": 3,
+								"max_inclusive": 6
+							}
 						}
 					],
 					"water_creature": [
 						{
 							"type": "minecraft:nautilus",
-							"weight": 5,
+							"weight": 2,
 							"count": {
 								"type": "minecraft:uniform",
 								"min_inclusive": 1,
@@ -152,7 +139,8 @@
 		],
 		[
 			"minecraft:amethyst_geode",
-			"lanternring:black_smoker"
+			"lanternring:black_smoker",
+			"lanternring:riser_vent"
 		],
 		[
 			"minecraft:monster_room",
@@ -195,6 +183,7 @@
 		],
 		[
 			"minecraft:glow_lichen",
+			"lanternring:sea_pens",
 			"lanternring:trench_worms"
 		],
 		[

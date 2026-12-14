@@ -1,0 +1,35 @@
+{
+	"type": "minecraft:simple_block",
+	"to_place": {
+		"type": "minecraft:weighted",
+		"entries": [
+			{
+				"data": {
+					"id": "lanternring:whip_coral",
+					"properties": {
+						"waterlogged": "true"
+					}
+				},
+				"weight": 4
+			},
+			{
+				"data": {
+					"id": "lanternring:glass_sponge",
+					"properties": {
+						"waterlogged": "true"
+					}
+				},
+				"weight": 2
+			},
+			{
+				"data": {
+					"id": "lanternring:sea_fan",
+					"properties": {
+						"waterlogged": "true"
+					}
+				},
+				"weight": 1
+			}
+		]
+	}
+}

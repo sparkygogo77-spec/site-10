@@ -32,7 +32,8 @@ public record LandmarkFeature(Kind kind) implements Feature {
 
 	public enum Kind implements StringRepresentable {
 		GIANT_KELP, SEA_SPIRE, SEA_ARCH, LANTERN_STALK, WHALE_FALL, BLACK_SMOKER,
-		REDWOOD, YOUNG_REDWOOD, FALLEN_REDWOOD, BASALT_STACK, GLOW_CAP, CRYSTAL_CLUSTER, BOULDER, MAMMOTH_BONES;
+		REDWOOD, YOUNG_REDWOOD, FALLEN_REDWOOD, BASALT_STACK, GLOW_CAP, CRYSTAL_CLUSTER, BOULDER, MAMMOTH_BONES,
+		GLOW_CORAL, CORAL_HEAD, HULK, EMBER_SPIRE, RISER_VENT, SEA_BONES;
 
 		@Override
 		public String getSerializedName() {
@@ -76,6 +77,12 @@ public record LandmarkFeature(Kind kind) implements Feature {
 			case GLOW_CAP -> glowCap(level, r, pos);
 			case CRYSTAL_CLUSTER -> crystalCluster(level, r, pos);
 			case BOULDER -> boulder(level, r, pos);
+			case GLOW_CORAL -> glowCoral(level, r, pos);
+			case CORAL_HEAD -> coralHead(level, r, pos);
+			case HULK -> hulk(level, r, pos);
+			case EMBER_SPIRE -> emberSpire(level, r, pos);
+			case RISER_VENT -> riserVent(level, r, pos);
+			case SEA_BONES -> seaBones(level, r, pos);
 		}
 		return true;
 	}
@@ -218,6 +225,145 @@ public record LandmarkFeature(Kind kind) implements Feature {
 			}
 		}
 		scatter(level, r, pos, 8, 34, WorldBlocks.TUBE_WORMS);
+	}
+
+	/** A tree of light: a branching prismarine trunk whose every tip is a lamp, for the glowing garden. */
+	private static void glowCoral(WorldGenLevel level, RandomSource r, BlockPos pos) {
+		boolean great = r.nextInt(5) == 0;
+		Block glow = switch (r.nextInt(5)) {
+			case 0 -> Blocks.PEARLESCENT_FROGLIGHT;
+			case 1 -> Blocks.SEA_LANTERN;
+			case 2 -> Blocks.OCHRE_FROGLIGHT;
+			default -> Blocks.VERDANT_FROGLIGHT;
+		};
+		Skin trunk = mix(Blocks.PRISMARINE, Blocks.PRISMARINE, Blocks.DARK_PRISMARINE, Blocks.WARPED_WART_BLOCK);
+		branch(level, r, pos.getX() + 0.5, pos.getY() - 1, pos.getZ() + 0.5, r.nextDouble() * 6.28, 1.45, great ? 13 + r.nextInt(6) : 5 + r.nextInt(6), great ? 1.5 : 0.8, trunk, glow.defaultBlockState(), great ? 4 : 3);
+		scatter(level, r, pos, 6, 10, WorldBlocks.SEA_PEN);
+		polyps(level, r, pos, 7, 7);
+	}
+
+	private static void branch(WorldGenLevel level, RandomSource r, double x, double y, double z, double yaw, double pitch, double length, double thick, Skin skin, BlockState lamp, int left) {
+		double bend = (r.nextDouble() - 0.5) * 0.08;
+		for (double t = 0; t < length; t += 0.6) {
+			x += Math.cos(yaw) * Math.cos(pitch) * 0.6;
+			z += Math.sin(yaw) * Math.cos(pitch) * 0.6;
+			y += Math.sin(pitch) * 0.6;
+			yaw += bend;
+			if (y > SEA - 6) return;
+			if (thick > 0.9) ball(level, r, x - 0.5, y - 0.5, z - 0.5, thick, skin, 0);
+			else put(level, BlockPos.containing(x, y, z), skin.at(r, 0));
+		}
+		if (left == 0 || length < 2.2) {
+			ball(level, r, x - 0.5, y, z - 0.5, 1.1, (rr, up) -> lamp, 1);
+			return;
+		}
+		int forks = 2 + r.nextInt(2);
+		double turn = r.nextDouble() * 6.28;
+		for (int i = 0; i < forks; i++) branch(level, r, x, y, z, turn + i * 6.28 / forks + r.nextDouble() * 0.7, 0.35 + r.nextDouble() * 0.75, length * (0.45 + r.nextDouble() * 0.25), thick * 0.62, skin, lamp, left - 1);
+	}
+
+	/** A coral head of the lit shallows: a lumpy boulder of living colours with fans and anemones on it, sometimes a shelf. */
+	private static void coralHead(WorldGenLevel level, RandomSource r, BlockPos pos) {
+		Block[] corals = {Blocks.TUBE_CORAL_BLOCK, Blocks.BRAIN_CORAL_BLOCK, Blocks.BUBBLE_CORAL_BLOCK, Blocks.FIRE_CORAL_BLOCK, Blocks.HORN_CORAL_BLOCK};
+		int lumps = 2 + r.nextInt(5);
+		double size = 1.2 + r.nextDouble() * 1.8;
+		Block main = corals[r.nextInt(5)];
+		for (int i = 0; i < lumps; i++) {
+			Block here = r.nextInt(3) == 0 ? corals[r.nextInt(5)] : main;
+			double x = pos.getX() + r.nextGaussian() * size * 1.1, z = pos.getZ() + r.nextGaussian() * size * 1.1, rad = size * (0.6 + r.nextDouble() * 0.6);
+			double y = floor(level, (int) x, (int) z) - 0.5 + (r.nextInt(3) == 0 ? rad : 0);
+			if (y > SEA - 5) continue;
+			if (r.nextInt(3) == 0) flatBall(level, r, x, y + rad, z, rad * 1.5, (rr, up) -> here.defaultBlockState());   // a table coral
+			ball(level, r, x, y, z, rad, (rr, up) -> (rr.nextInt(6) == 0 ? Blocks.CALCITE : here).defaultBlockState(), 0);
+		}
+		scatter(level, r, pos, 8, 12, WorldBlocks.SEA_FAN);
+		scatter(level, r, pos, 7, 8, WorldBlocks.ANEMONE);
+	}
+
+	/** A small boat that did not come home: ribs, a few strakes, now and then a light nobody put out. */
+	private static void hulk(WorldGenLevel level, RandomSource r, BlockPos pos) {
+		double yaw = r.nextDouble() * 6.28, heel = (r.nextDouble() - 0.5) * 1.5, half = 4 + r.nextDouble() * 6.5, wide = 1.4 + half * 0.2, deep = 1.6 + half * 0.22;
+		double cx = pos.getX() + 0.5, cy = pos.getY() - 0.4, cz = pos.getZ() + 0.5;
+		Skin plank = mix(Blocks.SPRUCE_PLANKS, Blocks.DARK_OAK_PLANKS, Blocks.OAK_PLANKS, Blocks.MOSSY_COBBLESTONE);
+		for (double s = -half; s <= half; s += 0.5) {
+			double w = wide * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(s) / half, 2.4)));
+			boolean rib = Math.floorMod((int) Math.floor(s), 3) == 0;
+			for (double h = 0; h <= deep; h += 0.5) {
+				double side = w * Math.pow(Math.min(1, (h + 0.4) / deep), 0.5);
+				for (int k = -1; k <= 1; k += 2) {
+					if (!rib && (r.nextInt(5) < 2 || Math.sin(s * 1.1 + yaw * 5) > 0.55)) continue;
+					double a = k * side, u = h, sd = a * Math.cos(heel) - u * Math.sin(heel), up = a * Math.sin(heel) + u * Math.cos(heel);
+					put(level, BlockPos.containing(cx + Math.cos(yaw) * s - Math.sin(yaw) * sd, cy + up, cz + Math.sin(yaw) * s + Math.cos(yaw) * sd), rib ? Blocks.DARK_OAK_LOG.defaultBlockState() : plank.at(r, 0));
+				}
+			}
+			put(level, BlockPos.containing(cx + Math.cos(yaw) * s, cy, cz + Math.sin(yaw) * s), Blocks.DARK_OAK_LOG.defaultBlockState());
+		}
+		if (half > 7) {   // a mast, snapped
+			int tall = 4 + r.nextInt(8);
+			for (int h = 0; h < tall; h++) put(level, BlockPos.containing(cx - Math.cos(yaw + 1.57) * Math.sin(heel) * h, cy + h * Math.cos(heel), cz - Math.sin(yaw + 1.57) * Math.sin(heel) * h), Blocks.STRIPPED_SPRUCE_WOOD.defaultBlockState());
+		}
+		if (r.nextInt(3) == 0) {
+			BlockPos l = BlockPos.containing(cx + Math.cos(yaw) * half * 0.4, cy + 1.2, cz + Math.sin(yaw) * half * 0.4);
+			put(level, l, Blocks.SOUL_LANTERN.defaultBlockState());
+		}
+		if (r.nextInt(4) == 0) put(level, BlockPos.containing(cx - Math.cos(yaw) * 2, cy + 1, cz - Math.sin(yaw) * 2), Blocks.BARREL.defaultBlockState());
+		scatter(level, r, pos, 9, 5, WorldBlocks.GLASS_SPONGE);
+	}
+
+	/** Where the fire nearly got out: a horned basalt crag with ember seams running up it. */
+	private static void emberSpire(WorldGenLevel level, RandomSource r, BlockPos pos) {
+		int tall = 5 + r.nextInt(13);
+		double wide = 1.8 + tall * 0.13, curl = 0.05 + r.nextDouble() * 0.09, yaw = r.nextDouble() * 6.28, turn = r.nextDouble() * 6;
+		for (int h = -3; h <= tall; h++) {
+			double up = Math.max(0, h / (double) tall), lean = curl * h * h * 0.5;
+			double rad = wide * Math.pow(1 - up, 0.8) + 0.45, cx = pos.getX() + Math.cos(yaw) * lean, cz = pos.getZ() + Math.sin(yaw) * lean;
+			int reach = (int) Math.ceil(rad * 1.3);
+			for (int x = -reach; x <= reach; x++) {
+				for (int z = -reach; z <= reach; z++) {
+					double a = Math.atan2(z, x), d = Math.hypot(x, z);
+					if (d > rad * (1 + 0.2 * Math.sin(a * 3 + turn))) continue;
+					boolean seam = d > rad - 1.1 && Math.abs(Math.sin(a * 1.5 + h * 0.22 + turn)) < 0.16 + (1 - up) * 0.06;
+					put(level, new BlockPos((int) Math.round(cx) + x, pos.getY() + h, (int) Math.round(cz) + z), (seam ? WorldBlocks.EMBER_ROCK : r.nextInt(5) == 0 ? Blocks.BLACKSTONE : r.nextInt(3) == 0 ? Blocks.SMOOTH_BASALT : Blocks.BASALT).defaultBlockState());
+				}
+			}
+		}
+	}
+
+	/** A warm vent that lifts: a ring of pale rock round a column of bubbles that carries a diver, breathing, to the top. */
+	private static void riserVent(WorldGenLevel level, RandomSource r, BlockPos pos) {
+		Skin rock = mix(Blocks.CALCITE, Blocks.CALCITE, Blocks.DIORITE, Blocks.SMOOTH_BASALT);
+		for (int i = 0; i < 9; i++) {
+			double a = i * 0.698 + r.nextDouble() * 0.3, d = 2.1 + r.nextDouble() * 0.7;
+			int x = pos.getX() + (int) Math.round(Math.cos(a) * d), z = pos.getZ() + (int) Math.round(Math.sin(a) * d), up = r.nextInt(4);
+			for (int y = floor(level, x, z) - 1; y <= pos.getY() + up; y++) put(level, new BlockPos(x, y, z), rock.at(r, 0));
+		}
+		for (int x = 0; x <= 1; x++) {
+			for (int z = 0; z <= 1; z++) {
+				BlockPos b = new BlockPos(pos.getX() + x, pos.getY() - 1, pos.getZ() + z);
+				force(level, b, Blocks.SOUL_SAND.defaultBlockState());
+				force(level, b.below(), Blocks.BASALT.defaultBlockState());
+				for (BlockPos p = b.above(); p.getY() < SEA && level.getBlockState(p).canBeReplaced(); p = p.above()) set(level, p, Blocks.BUBBLE_COLUMN.defaultBlockState().setValue(net.minecraft.world.level.block.BubbleColumnBlock.DRAG_DOWN, false));
+			}
+		}
+		scatter(level, r, pos, 7, 18, WorldBlocks.TUBE_WORMS);
+		scatter(level, r, pos, 8, 8, WorldBlocks.GLASS_SPONGE);
+	}
+
+	/** A leviathan's ribs: the great hoops of something far bigger than a whale, standing out of the silt in a row. */
+	private static void seaBones(WorldGenLevel level, RandomSource r, BlockPos pos) {
+		double yaw = r.nextDouble() * 3.14, dx = Math.cos(yaw), dz = Math.sin(yaw);
+		for (int i = -3; i <= 3; i++) {
+			double big = 7.5 - Math.abs(i) * 0.9 + r.nextDouble(), lean = (r.nextDouble() - 0.5) * 0.5, snap = r.nextInt(3) == 0 ? 1.1 + r.nextDouble() : 3.14;
+			double cx = pos.getX() + dx * i * 3.6, cz = pos.getZ() + dz * i * 3.6;
+			for (double a = 0; a < snap; a += 0.05) {
+				double out = Math.cos(a) * big * 0.85, up = Math.sin(a) * big * 1.25 - 1.5;
+				BlockPos p = BlockPos.containing(cx - dz * out + dx * up * lean, pos.getY() + up, cz + dx * out + dz * up * lean);
+				put(level, p, bone(Math.abs(Math.cos(a)) > 0.75 ? Direction.Axis.Y : Math.abs(dx) > 0.7 ? Direction.Axis.Z : Direction.Axis.X));
+				if (up < 4 && big > 5) put(level, p.above(), bone(Direction.Axis.Y));
+			}
+		}
+		scatter(level, r, pos, 11, 14, WorldBlocks.TUBE_WORMS);
+		polyps(level, r, pos, 11, 10);
 	}
 
 	// ---- The land

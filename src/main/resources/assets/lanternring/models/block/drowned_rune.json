@@ -1,0 +1,48 @@
+{
+	"parent": "minecraft:block/block",
+	"textures": {
+		"all": "lanternring:block/drowned_rune",
+		"particle": "lanternring:block/drowned_rune"
+	},
+	"elements": [
+		{
+			"from": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				16,
+				16,
+				16
+			],
+			"light_emission": 8,
+			"faces": {
+				"north": {
+					"texture": "#all",
+					"cullface": "north"
+				},
+				"south": {
+					"texture": "#all",
+					"cullface": "south"
+				},
+				"east": {
+					"texture": "#all",
+					"cullface": "east"
+				},
+				"west": {
+					"texture": "#all",
+					"cullface": "west"
+				},
+				"up": {
+					"texture": "#all",
+					"cullface": "up"
+				},
+				"down": {
+					"texture": "#all",
+					"cullface": "down"
+				}
+			}
+		}
+	]
+}

@@ -37,8 +37,15 @@ public final class DeepSeasBiomeSource extends BiomeSource {
 	public static final ResourceKey<Biome> BASALT = key("basalt_coast");
 	public static final ResourceKey<Biome> GLOW_MARSH = key("glow_marsh");
 	public static final ResourceKey<Biome> SHARDS = key("shard_fields");
+	// 🐋 Deep life: the lit shallows, and three bold sea places from J's own words (the glowing one, the wrecks, the magma floor).
+	public static final ResourceKey<Biome> REEF = key("sunlit_reef");
+	public static final ResourceKey<Biome> GARDEN = key("glowing_garden");
+	public static final ResourceKey<Biome> GRAVEYARD = key("ship_graveyard");
+	public static final ResourceKey<Biome> EMBER = key("ember_floor");
 	private static final java.util.List<ResourceKey<Biome>> OURS =
-			java.util.List.of(KELP, TWILIGHT, ABYSS, TRENCH, STEPPE, REDWOOD, BASALT, GLOW_MARSH, SHARDS);
+			java.util.List.of(KELP, TWILIGHT, ABYSS, TRENCH, STEPPE, REDWOOD, BASALT, GLOW_MARSH, SHARDS, REEF, GARDEN, GRAVEYARD, EMBER);
+	/** The sea zones where daylight no longer reaches: light, sound, air and sight change here. */
+	public static final java.util.List<ResourceKey<Biome>> DEEP = java.util.List.of(TWILIGHT, ABYSS, TRENCH, GARDEN, GRAVEYARD, EMBER);
 
 	/** Below these heights the open water turns into the next zone. */
 	public static final int TWILIGHT_TOP = 36, ABYSS_TOP = 4, TRENCH_TOP = -20;
@@ -112,9 +119,10 @@ public final class DeepSeasBiomeSource extends BiomeSource {
 			if (base.is(Biomes.MUSHROOM_FIELDS)) return null;
 			if (floor >= 60) return c < -0.34f ? BASALT : null;   // a seamount that broke the surface
 			if (floor > 16 && c > -0.46f && c < -0.25f + j && t > -0.45f && t < 0.5f && h > -0.12f) return KELP;
-			if (y < TRENCH_TOP && floor < -27) return TRENCH;
-			if (y < ABYSS_TOP && floor < 0) return ABYSS;
-			if (y < TWILIGHT_TOP && floor < 30) return TWILIGHT;
+			if (y < TRENCH_TOP && floor < -27) return t + w * 0.4f > 0.12f ? EMBER : TRENCH;
+			if (y < ABYSS_TOP && floor < 0) return h + w * 0.5f > 0.16f ? GRAVEYARD : ABYSS;
+			if (y < TWILIGHT_TOP && floor < 30) return floor > -2 && t - h * 0.5f > 0.0f ? GARDEN : TWILIGHT;
+			if (floor >= 30 && c > -0.4f && t > -0.2f && t < 0.5f) return REEF;
 			return null;
 		}
 		ResourceKey<Biome> b = base.unwrapKey().orElse(null);

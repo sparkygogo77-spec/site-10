@@ -57,6 +57,22 @@ public final class WorldBlocks {
 	public static final Block TUBE_WORMS = block("tube_worms", p -> new Growth(p, 15), plant(MapColor.COLOR_RED, SoundType.CORAL_BLOCK, 3));
 	public static final Block GLOW_POLYP = block("glow_polyp", p -> new Growth(p, 12), plant(MapColor.COLOR_CYAN, SoundType.CORAL_BLOCK, 10));
 
+	// 🐋 Deep life: what grows at each depth, the hot floor, and the stone of the drowned gate.
+	public static final Block SEA_FAN = block("sea_fan", p -> new Growth(p, 14), plant(MapColor.COLOR_PINK, SoundType.CORAL_BLOCK, 0));
+	public static final Block ANEMONE = block("anemone", p -> new Growth(p, 9), plant(MapColor.COLOR_ORANGE, SoundType.CORAL_BLOCK, 4));
+	public static final Block WHIP_CORAL = block("whip_coral", p -> new Growth(p, 16), plant(MapColor.COLOR_RED, SoundType.CORAL_BLOCK, 0));
+	public static final Block GLASS_SPONGE = block("glass_sponge", p -> new Growth(p, 14), plant(MapColor.SNOW, SoundType.GLASS, 5));
+	public static final Block SEA_PEN = block("sea_pen", p -> new Growth(p, 15), plant(MapColor.COLOR_PURPLE, SoundType.CORAL_BLOCK, 9));
+	public static final Block EMBER_ROCK = block("ember_rock", Ember::new,
+			BlockBehaviour.Properties.of().mapColor(MapColor.FIRE).strength(1.5f, 6f).sound(SoundType.BASALT).lightLevel(s -> 11).requiresCorrectToolForDrops());
+	public static final Block DROWNED_STONE = block("drowned_stone", Block::new,
+			BlockBehaviour.Properties.of().mapColor(MapColor.WARPED_NYLIUM).strength(30f, 1200f).sound(SoundType.DEEPSLATE_TILES).requiresCorrectToolForDrops());
+	public static final Block DROWNED_RUNE = block("drowned_rune", Block::new,
+			BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(30f, 1200f).sound(SoundType.DEEPSLATE_TILES).lightLevel(s -> 8).requiresCorrectToolForDrops());
+	public static final Block SLEEPER_ALTAR = block("sleeper_altar", com.sparky.lanternring.sea.SleeperAltar::new,
+			BlockBehaviour.Properties.of().mapColor(MapColor.COLOR_CYAN).strength(-1f, 3600000f).noLootTable().sound(SoundType.DEEPSLATE_TILES)
+					.lightLevel(s -> s.getValue(com.sparky.lanternring.sea.SleeperAltar.STAR) ? 14 : 4).noOcclusion());
+
 	private WorldBlocks() {
 	}
 
@@ -100,6 +116,24 @@ public final class WorldBlocks {
 						pos.getZ() + 0.3 + r.nextDouble() * 0.4, (r.nextDouble() - 0.5) * 0.03, 0.12 + r.nextDouble() * 0.1, (r.nextDouble() - 0.5) * 0.03);
 			}
 			level.addParticle(ParticleTypes.BUBBLE_COLUMN_UP, pos.getX() + r.nextDouble(), pos.getY() + 1.2, pos.getZ() + r.nextDouble(), 0, 0.1, 0);
+		}
+	}
+
+	/** The floor over the world's fire: cracks that glow, and burn whoever walks on them. No bubbles that drag you down, unlike magma. */
+	private static final class Ember extends Block {
+		Ember(Properties p) {
+			super(p);
+		}
+
+		@Override
+		public void stepOn(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.Entity e) {
+			if (!e.isSteppingCarefully() && e instanceof net.minecraft.world.entity.LivingEntity && !(e instanceof com.sparky.lanternring.sea.SeaCreature)) e.hurt(level.damageSources().hotFloor(), 1f);
+			super.stepOn(level, pos, state, e);
+		}
+
+		@Override
+		public void animateTick(BlockState state, Level level, BlockPos pos, RandomSource r) {
+			if (r.nextInt(5) == 0 && level.getFluidState(pos.above()).is(Fluids.WATER)) level.addParticle(ParticleTypes.BUBBLE, pos.getX() + r.nextDouble(), pos.getY() + 1.05, pos.getZ() + r.nextDouble(), 0, 0.15, 0);
 		}
 	}
 

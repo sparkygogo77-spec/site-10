@@ -1,0 +1,243 @@
+{
+	"parent": "minecraft:block/block",
+	"ambientocclusion": false,
+	"textures": {
+		"stone": "lanternring:block/drowned_stone",
+		"rune": "lanternring:block/drowned_rune",
+		"star": "lanternring:block/deep_star",
+		"particle": "lanternring:block/drowned_stone"
+	},
+	"elements": [
+		{
+			"from": [
+				0,
+				0,
+				0
+			],
+			"to": [
+				16,
+				4,
+				16
+			],
+			"light_emission": 0,
+			"faces": {
+				"north": {
+					"texture": "#stone"
+				},
+				"south": {
+					"texture": "#stone"
+				},
+				"east": {
+					"texture": "#stone"
+				},
+				"west": {
+					"texture": "#stone"
+				},
+				"up": {
+					"texture": "#stone"
+				},
+				"down": {
+					"texture": "#stone"
+				}
+			}
+		},
+		{
+			"from": [
+				3,
+				4,
+				3
+			],
+			"to": [
+				13,
+				10,
+				13
+			],
+			"light_emission": 5,
+			"faces": {
+				"north": {
+					"texture": "#rune"
+				},
+				"south": {
+					"texture": "#rune"
+				},
+				"east": {
+					"texture": "#rune"
+				},
+				"west": {
+					"texture": "#rune"
+				},
+				"up": {
+					"texture": "#rune"
+				},
+				"down": {
+					"texture": "#rune"
+				}
+			}
+		},
+		{
+			"from": [
+				1,
+				10,
+				1
+			],
+			"to": [
+				15,
+				13,
+				15
+			],
+			"light_emission": 0,
+			"faces": {
+				"north": {
+					"texture": "#stone"
+				},
+				"south": {
+					"texture": "#stone"
+				},
+				"east": {
+					"texture": "#stone"
+				},
+				"west": {
+					"texture": "#stone"
+				},
+				"up": {
+					"texture": "#stone"
+				},
+				"down": {
+					"texture": "#stone"
+				}
+			}
+		},
+		{
+			"from": [
+				1,
+				13,
+				1
+			],
+			"to": [
+				3,
+				17,
+				3
+			],
+			"light_emission": 0,
+			"faces": {
+				"north": {
+					"texture": "#stone"
+				},
+				"south": {
+					"texture": "#stone"
+				},
+				"east": {
+					"texture": "#stone"
+				},
+				"west": {
+					"texture": "#stone"
+				},
+				"up": {
+					"texture": "#stone"
+				},
+				"down": {
+					"texture": "#stone"
+				}
+			}
+		},
+		{
+			"from": [
+				1,
+				13,
+				13
+			],
+			"to": [
+				3,
+				17,
+				15
+			],
+			"light_emission": 0,
+			"faces": {
+				"north": {
+					"texture": "#stone"
+				},
+				"south": {
+					"texture": "#stone"
+				},
+				"east": {
+					"texture": "#stone"
+				},
+				"west": {
+					"texture": "#stone"
+				},
+				"up": {
+					"texture": "#stone"
+				},
+				"down": {
+					"texture": "#stone"
+				}
+			}
+		},
+		{
+			"from": [
+				13,
+				13,
+				1
+			],
+			"to": [
+				15,
+				17,
+				3
+			],
+			"light_emission": 0,
+			"faces": {
+				"north": {
+					"texture": "#stone"
+				},
+				"south": {
+					"texture": "#stone"
+				},
+				"east": {
+					"texture": "#stone"
+				},
+				"west": {
+					"texture": "#stone"
+				},
+				"up": {
+					"texture": "#stone"
+				},
+				"down": {
+					"texture": "#stone"
+				}
+			}
+		},
+		{
+			"from": [
+				13,
+				13,
+				13
+			],
+			"to": [
+				15,
+				17,
+				15
+			],
+			"light_emission": 0,
+			"faces": {
+				"north": {
+					"texture": "#stone"
+				},
+				"south": {
+					"texture": "#stone"
+				},
+				"east": {
+					"texture": "#stone"
+				},
+				"west": {
+					"texture": "#stone"
+				},
+				"up": {
+					"texture": "#stone"
+				},
+				"down": {
+					"texture": "#stone"
+				}
+			}
+		}
+	]
+}

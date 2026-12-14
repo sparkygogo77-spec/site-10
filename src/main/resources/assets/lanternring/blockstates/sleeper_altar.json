@@ -1,0 +1,10 @@
+{
+	"variants": {
+		"star=false": {
+			"model": "lanternring:block/sleeper_altar"
+		},
+		"star=true": {
+			"model": "lanternring:block/sleeper_altar_star"
+		}
+	}
+}

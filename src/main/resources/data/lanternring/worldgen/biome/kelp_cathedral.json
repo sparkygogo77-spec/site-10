@@ -131,7 +131,25 @@
 						},
 						{
 							"type": "minecraft:nautilus",
+							"weight": 3,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 1,
+								"max_inclusive": 1
+							}
+						},
+						{
+							"type": "lanternring:manta",
 							"weight": 5,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 1,
+								"max_inclusive": 2
+							}
+						},
+						{
+							"type": "lanternring:reef_crab",
+							"weight": 4,
 							"count": {
 								"type": "minecraft:uniform",
 								"min_inclusive": 1,
@@ -224,6 +242,7 @@
 			"minecraft:seagrass_deep",
 			"minecraft:kelp_cold",
 			"lanternring:giant_kelp",
+			"lanternring:coral_head",
 			"lanternring:sea_meadow"
 		],
 		[

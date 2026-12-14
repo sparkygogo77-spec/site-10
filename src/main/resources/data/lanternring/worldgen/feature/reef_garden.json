@@ -1,0 +1,32 @@
+{
+	"type": "minecraft:simple_block",
+	"to_place": {
+		"type": "minecraft:weighted",
+		"entries": [
+			{
+				"data": {
+					"id": "lanternring:sea_fan",
+					"properties": {
+						"waterlogged": "true"
+					}
+				},
+				"weight": 5
+			},
+			{
+				"data": {
+					"id": "lanternring:anemone",
+					"properties": {
+						"waterlogged": "true"
+					}
+				},
+				"weight": 2
+			},
+			{
+				"data": {
+					"id": "minecraft:seagrass"
+				},
+				"weight": 9
+			}
+		]
+	}
+}

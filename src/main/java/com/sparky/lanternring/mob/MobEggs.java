@@ -27,7 +27,7 @@ public final class MobEggs {
 	/** The entity-type ids of those eggs (and of the older eggs elsewhere), for the tests. */
 	public static final List<EntityType<? extends Mob>> TYPES = new ArrayList<>();
 
-	private static Item egg(String id, EntityType<? extends Mob> type) {
+	public static Item egg(String id, EntityType<? extends Mob> type) {
 		ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, LanternRing.id(id + "_spawn_egg"));
 		Item item = Registry.register(BuiltInRegistries.ITEM, key, new SpawnEggItem(new Item.Properties().spawnEgg(type).setId(key)));
 		EGGS.add(item);

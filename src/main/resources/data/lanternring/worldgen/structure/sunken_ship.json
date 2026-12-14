@@ -1,0 +1,11 @@
+{
+	"type": "lanternring:sea",
+	"kind": "sunken_ship",
+	"biomes": [
+		"lanternring:ship_graveyard",
+		"lanternring:twilight_sea",
+		"lanternring:abyssal_plain"
+	],
+	"spawn_overrides": {},
+	"step": "surface_structures"
+}

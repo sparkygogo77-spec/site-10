@@ -1,0 +1,10 @@
+{
+	"type": "lanternring:sea",
+	"kind": "drowned_gate",
+	"biomes": [
+		"lanternring:vent_trench",
+		"lanternring:ember_floor"
+	],
+	"spawn_overrides": {},
+	"step": "surface_structures"
+}

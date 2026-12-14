@@ -1,0 +1,10 @@
+{
+	"type": "lanternring:sea",
+	"kind": "drowned_ruins",
+	"biomes": [
+		"lanternring:twilight_sea",
+		"lanternring:glowing_garden"
+	],
+	"spawn_overrides": {},
+	"step": "surface_structures"
+}

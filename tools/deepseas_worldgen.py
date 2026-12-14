@@ -138,6 +138,15 @@ surface = seq(
                                block('mud')), block('mud')),
     biome('vent_trench', seq(patch(-9, -0.3, block('blackstone')), patch(-0.05, 0.12, block('tuff')), patch(0.4, 9, block('gravel')),
                              block('smooth_basalt')), block('basalt')),
+    # 🐋 Deep life: the lit shallows and three bold places.
+    biome('sunlit_reef', seq(patch(-9, -0.45, block('calcite')), patch(0.42, 0.6, block('gravel')), patch(-0.1, 0.0, block('coarse_dirt')), block('sand')),
+          seq(patch(-9, -0.3, block('stone')), block('sandstone'))),
+    biome('glowing_garden', seq(patch(-9, -0.42, block('dark_prismarine')), patch(-0.42, -0.25, block('prismarine')), patch(0.1, 0.3, block('moss_block')),
+                                patch(0.5, 9, block('clay')), block('mud')), seq(patch(-9, -0.2, block('tuff')), block('mud'))),
+    biome('ship_graveyard', seq(patch(-9, -0.5, block('tuff')), patch(-0.2, -0.05, block('soul_sand')), patch(0.2, 0.5, block('gravel')), patch(0.7, 9, block('coarse_dirt')),
+                                block('mud')), block('mud')),
+    biome('ember_floor', seq(patch(-0.045, 0.045, block('lanternring:ember_rock')), patch(-9, -0.4, block('blackstone')), patch(0.3, 0.36, block('lanternring:ember_rock')),
+                             patch(0.5, 9, block('gravel')), block('smooth_basalt')), block('basalt')),
     biome('mammoth_steppe', seq(patch(-0.75, -0.5, seq(when(DRY, block('coarse_dirt')), block('gravel'))), patch(0.6, 0.8, block('gravel')),
                                 grass('gravel')), block('dirt')),
     biome('redwood_giants', seq(patch(-9, -0.15, seq(when(DRY, block('podzol')), block('dirt'))), patch(0.35, 0.6, seq(when(DRY, block('moss_block')), block('dirt'))),
@@ -213,6 +222,21 @@ FEATURES = {
     'young_redwood': (9, landmark('young_redwood'), spot(1, dry=True)),
     'glow_cap': (9, landmark('glow_cap'), spot(4, dry=True)),
     'giant_kelp': (9, landmark('giant_kelp'), spot(7)),
+    'sea_bones': (2, landmark('sea_bones'), spot(rare=34)),
+    'hulk': (2, landmark('hulk'), spot(rare=3)),
+    'hulk_far': (2, landmark('hulk'), spot(rare=40)),
+    'whale_fall_near': (2, landmark('whale_fall'), spot(rare=12)),
+    'black_smoker_far': (2, landmark('black_smoker'), spot(rare=6)),
+    'ember_spire': (2, landmark('ember_spire'), spot(rare=2)),
+    'riser_vent': (2, landmark('riser_vent'), spot(rare=14)),
+    'coral_head': (9, landmark('coral_head'), spot(3)),
+    'glow_coral': (9, landmark('glow_coral'), spot(2)),
+    'reef_garden': (9, simple(('lanternring:sea_fan', 5), ('lanternring:anemone', 2), ('seagrass', 9), water=True), patches(4, 22, 6, water=True)),
+    'reef_kelp': (9, {'type': 'minecraft:kelp'}, spot(rare=2)),
+    'whip_corals': (9, simple(('lanternring:whip_coral', 4), ('lanternring:glass_sponge', 2), ('lanternring:sea_fan', 1), water=True), patches(1, 16, 5, water=True, rare=2)),
+    'sea_pens': (9, simple(('lanternring:sea_pen', 1), water=True), patches(1, 10, 5, water=True, rare=3)),
+    'sponge_field': (9, simple(('lanternring:glass_sponge', 3), ('lanternring:sea_pen', 1), water=True), patches(1, 14, 6, water=True, rare=4)),
+    'garden_floor': (9, simple(('lanternring:glow_polyp', 4), ('lanternring:sea_pen', 3), ('lanternring:anemone', 2), ('lanternring:whip_coral', 1), ('seagrass', 3), water=True), patches(5, 18, 7, water=True)),
     'lantern_stalk': (9, landmark('lantern_stalk'), spot(rare=2)),
     'sea_meadow': (9, {'type': 'minecraft:simple_block', 'to_place': {'id': 'minecraft:seagrass'}}, patches(2, 40, 7, water=True)),
     'deep_polyps': (9, simple(('lanternring:glow_polyp', 1), water=True), patches(1, 9, 4, water=True, rare=2)),
@@ -247,30 +271,67 @@ def make(name, base, drop=(), features=(), effects=None, attributes=None, spawns
     out('worldgen/biome/' + name, b)
 
 
+# Who lives at each depth: (kind, weight, least, most). The rules of each one (how deep, how much room, how far apart) are in SeaMobs.spawns.
+DROWNED = ('drowned', 5, 1, 1)
+TWILIGHT_LIFE = {
+    'water_ambient': [('lanternring:hatchetfish', 20, 6, 12)], 'underground_water_creature': [('glow_squid', 12, 2, 4), ('lanternring:isopod', 5, 1, 2)],
+    'water_creature': [('lanternring:lions_mane', 9, 1, 2), ('lanternring:glow_mosasaur', 2, 1, 1), ('squid', 5, 2, 4), ('nautilus', 2, 1, 1)],
+    'monster': [('lanternring:megalodon', 12, 1, 1), ('lanternring:angler', 3, 1, 1), DROWNED]}
+MIDNIGHT_LIFE = {
+    'water_ambient': [('lanternring:hatchetfish', 14, 4, 9)], 'underground_water_creature': [('lanternring:isopod', 14, 1, 4), ('glow_squid', 6, 1, 3)],
+    'water_creature': [('lanternring:lions_mane', 2, 1, 1), ('nautilus', 2, 1, 1)],
+    'monster': [('lanternring:angler', 14, 1, 2), ('lanternring:gulper', 10, 1, 1), ('lanternring:wreck_crab', 2, 1, 1), DROWNED]}
+TRENCH_LIFE = {
+    'water_ambient': [('lanternring:hatchetfish', 4, 3, 6)], 'underground_water_creature': [('lanternring:vent_crab', 18, 2, 5), ('lanternring:isopod', 6, 1, 2)],
+    'water_creature': [('nautilus', 2, 1, 1)],
+    'monster': [('lanternring:angler', 12, 1, 2), ('lanternring:gulper', 12, 1, 2), ('lanternring:kraken', 4, 1, 1)]}
+
 times = lambda x: {'argument': x, 'modifier': 'multiply'}
 snow = lambda kind, p: {'argument': [{'particle': {'type': 'minecraft:' + kind}, 'probability': p}], 'modifier': 'append'}
 SEA_PLANTS = ('trees_water', 'flower_default', 'patch_grass_badlands', 'brown_mushroom_normal', 'red_mushroom_normal', 'patch_pumpkin',
               'patch_sugar_cane', 'patch_firefly_bush_near_water', 'seagrass_deep', 'kelp_cold', 'disk_sand', 'disk_clay', 'disk_gravel')
 
-make('kelp_cathedral', 'deep_ocean', features=['giant_kelp', 'sea_meadow', 'sea_spire'],
+make('kelp_cathedral', 'deep_ocean', features=['giant_kelp', 'sea_meadow', 'sea_spire', 'coral_head'],
      effects={'water_color': '#2f7f8c'},
      attributes={'visual/water_fog_color': '#0d4a4a', 'visual/water_fog_end_distance': times(0.8)},
-     spawns={'water_ambient': [('cod', 12, 4, 8), ('salmon', 8, 3, 5)], 'water_creature': [('dolphin', 2, 1, 2), ('squid', 2, 1, 3), ('nautilus', 5, 1, 1)]})
-make('twilight_sea', 'deep_ocean', SEA_PLANTS, ['sea_spire', 'sea_arch', 'deep_polyps'],
+     spawns={'water_ambient': [('cod', 12, 4, 8), ('salmon', 8, 3, 5)], 'water_creature': [('dolphin', 2, 1, 2), ('squid', 2, 1, 3), ('nautilus', 3, 1, 1), ('lanternring:manta', 5, 1, 2), ('lanternring:reef_crab', 4, 1, 1)]})
+make('twilight_sea', 'deep_ocean', SEA_PLANTS, ['sea_spire', 'sea_arch', 'deep_polyps', 'whip_corals', 'sea_pens', 'hulk_far', 'riser_vent'],
      effects={'water_color': '#2a56b0'},
      attributes={'visual/water_fog_color': '#0a3070', 'visual/water_fog_end_distance': times(1.0), 'visual/ambient_light_color': '#12233a',
                  'visual/ambient_particles': snow('white_ash', 0.004)},
-     spawns={'underground_water_creature': [('glow_squid', 20, 3, 6)], 'water_creature': [('squid', 10, 2, 4), ('nautilus', 5, 1, 1)]})
-make('abyssal_plain', 'deep_ocean', SEA_PLANTS, ['whale_fall', 'lantern_stalk', 'deep_polyps', 'abyss_rock'],
+     spawns={**TWILIGHT_LIFE})
+make('abyssal_plain', 'deep_ocean', SEA_PLANTS, ['whale_fall', 'lantern_stalk', 'deep_polyps', 'abyss_rock', 'sea_bones', 'sponge_field', 'sea_pens', 'hulk_far', 'riser_vent'],
      effects={'water_color': '#1c3a86'},
      attributes={'visual/water_fog_color': '#041226', 'visual/water_fog_end_distance': times(2.4), 'visual/ambient_light_color': '#0d1a2c',
                  'visual/ambient_particles': snow('white_ash', 0.012)},
-     spawns={'underground_water_creature': [('glow_squid', 30, 2, 5)], 'water_creature': [('nautilus', 5, 1, 1)]})
-make('vent_trench', 'deep_ocean', SEA_PLANTS, ['black_smoker', 'trench_worms'],
+     spawns={**MIDNIGHT_LIFE})
+make('vent_trench', 'deep_ocean', SEA_PLANTS, ['black_smoker', 'trench_worms', 'riser_vent', 'sea_pens'],
      effects={'water_color': '#18285c'},
      attributes={'visual/water_fog_color': '#140e16', 'visual/water_fog_end_distance': times(2.2), 'visual/ambient_light_color': '#1d1418',
                  'visual/ambient_particles': snow('ash', 0.02)},
-     spawns={'underground_water_creature': [('glow_squid', 12, 1, 3)], 'water_creature': [('nautilus', 5, 1, 1)]})
+     spawns={**TRENCH_LIFE})
+
+# 🐋 Deep life ------------------------------------------------------------------------------------------------------------
+make('sunlit_reef', 'lukewarm_ocean', SEA_PLANTS + ('kelp_warm', 'seagrass_normal', 'seagrass_warm', 'warm_ocean_vegetation'), ['coral_head', 'reef_garden', 'reef_kelp'],
+     effects={'water_color': '#35b5d6'},
+     attributes={'visual/water_fog_color': '#127a96', 'visual/water_fog_end_distance': times(1.35)},
+     spawns={'water_ambient': [('tropical_fish', 25, 6, 8), ('cod', 6, 3, 6), ('pufferfish', 3, 1, 2)],
+             'water_creature': [('dolphin', 3, 1, 2), ('squid', 2, 1, 2), ('lanternring:manta', 7, 1, 2), ('lanternring:reef_crab', 5, 1, 1), ('nautilus', 2, 1, 1)]})
+make('glowing_garden', 'deep_ocean', SEA_PLANTS, ['glow_coral', 'garden_floor', 'sea_arch', 'riser_vent'],
+     effects={'water_color': '#2a6fb0'},
+     attributes={'visual/water_fog_color': '#0a4a6a', 'visual/water_fog_end_distance': times(1.3), 'visual/ambient_light_color': '#16364a',
+                 'visual/ambient_particles': snow('warped_spore', 0.006)},
+     spawns={**TWILIGHT_LIFE, 'water_creature': [('lanternring:lions_mane', 6, 1, 2), ('lanternring:glow_mosasaur', 6, 1, 1), ('lanternring:reef_crab', 4, 1, 1), ('squid', 2, 1, 3)]})
+make('ship_graveyard', 'deep_ocean', SEA_PLANTS, ['hulk', 'whale_fall_near', 'sea_bones', 'sponge_field', 'deep_polyps', 'riser_vent'],
+     effects={'water_color': '#1f4a6e'},
+     attributes={'visual/water_fog_color': '#07202c', 'visual/water_fog_end_distance': times(2.2), 'visual/ambient_light_color': '#10222a',
+                 'visual/ambient_particles': snow('white_ash', 0.014)},
+     spawns={**MIDNIGHT_LIFE, 'monster': MIDNIGHT_LIFE['monster'] + [('lanternring:wreck_crab', 10, 1, 1)]})
+make('ember_floor', 'deep_ocean', SEA_PLANTS, ['ember_spire', 'black_smoker_far', 'trench_worms', 'riser_vent'],
+     effects={'water_color': '#3a2238'},
+     attributes={'visual/water_fog_color': '#1c0d0a', 'visual/water_fog_end_distance': times(2.6), 'visual/ambient_light_color': '#2a1612',
+                 'visual/ambient_particles': snow('ash', 0.03)},
+     spawns={**TRENCH_LIFE, 'monster': [('lanternring:kraken', 12, 1, 1), ('lanternring:angler', 8, 1, 2), ('lanternring:gulper', 6, 1, 1)]})
 
 make('mammoth_steppe', 'plains', ('patch_tall_grass_2', 'trees_plains', 'patch_grass_plain', 'patch_bush', 'patch_pumpkin'),
      ['boulder', 'mammoth_bones', 'steppe_grass', 'steppe_heather'],
@@ -296,7 +357,7 @@ make('shard_fields', 'savanna', ('trees_savanna', 'patch_tall_grass', 'patch_gra
 
 # ---- Tags: which vanilla things belong in ours -----------------------------------------------------------------------
 L = lambda *n: ['lanternring:' + x for x in n]
-SEA = L('kelp_cathedral', 'twilight_sea', 'abyssal_plain', 'vent_trench')
+SEA = L('kelp_cathedral', 'twilight_sea', 'abyssal_plain', 'vent_trench', 'sunlit_reef', 'glowing_garden', 'ship_graveyard', 'ember_floor')
 LAND = L('mammoth_steppe', 'redwood_giants', 'basalt_coast', 'glow_marsh', 'shard_fields')
 TAGS = {
     'is_overworld': SEA + LAND, 'is_ocean': SEA, 'is_taiga': L('redwood_giants'), 'is_forest': L('redwood_giants'), 'is_beach': L('basalt_coast'),
@@ -305,7 +366,7 @@ TAGS = {
     'has_structure/village_plains': L('shard_fields'), 'has_structure/pillager_outpost': L('mammoth_steppe'),
     'has_structure/swamp_hut': L('glow_marsh'), 'has_structure/trail_ruins': L('redwood_giants'), 'has_structure/trial_chambers': LAND,
     'has_structure/ruined_portal_standard': L('mammoth_steppe', 'shard_fields'), 'has_structure/ruined_portal_swamp': L('glow_marsh'),
-    'has_structure/ocean_ruin_cold': L('kelp_cathedral', 'twilight_sea'),
+    'has_structure/ocean_ruin_cold': L('kelp_cathedral', 'twilight_sea'), 'has_structure/ocean_ruin_warm': L('sunlit_reef'),
 }
 for tag, values in TAGS.items():
     assert f'data/minecraft/tags/worldgen/biome/{tag}.json' in JAR.namelist(), tag

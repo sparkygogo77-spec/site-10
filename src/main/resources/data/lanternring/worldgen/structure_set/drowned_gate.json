@@ -1,0 +1,14 @@
+{
+	"placement": {
+		"type": "minecraft:random_spread",
+		"salt": 71130134,
+		"separation": 5,
+		"spacing": 12
+	},
+	"structures": [
+		{
+			"structure": "lanternring:drowned_gate",
+			"weight": 1
+		}
+	]
+}

@@ -1,0 +1,12 @@
+{
+	"type": "lanternring:sea",
+	"kind": "sea_grotto",
+	"biomes": [
+		"lanternring:twilight_sea",
+		"lanternring:glowing_garden",
+		"lanternring:abyssal_plain",
+		"lanternring:ship_graveyard"
+	],
+	"spawn_overrides": {},
+	"step": "underground_structures"
+}
