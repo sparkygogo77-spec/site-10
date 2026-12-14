@@ -19,7 +19,7 @@ public class CarriageHorseRenderer extends EntityRenderer<CarriageHorse, Carriag
 		com.sparky.lanternring.client.wound.BodyHoles.Hurt wounds;
 	}
 
-	private final CubeRig rig = CubeRig.get("carriage_horse");
+	private final CubeRig rig = CubeRig.get("city_horse");
 	private final int neck = rig.bone("neck"), head = rig.bone("head");
 
 	public CarriageHorseRenderer(EntityRendererProvider.Context context) {

@@ -88,6 +88,13 @@ public final class CityLife {
 		return m == null ? null : m.get(key);
 	}
 
+	/** What a man of this trade and skill would sell, for tests. */
+	public static net.minecraft.world.item.trading.MerchantOffers goods(ServerLevel level, String trade, int skill, long seed) {
+		var o = new net.minecraft.world.item.trading.MerchantOffers();
+		CityTrades.fill(level, o, trade, skill, RandomSource.create(seed));
+		return o;
+	}
+
 	/** Whether a running city is under this place. */
 	public static boolean over(ServerLevel level, BlockPos p) {
 		Map<Long, Town> m = TOWNS.get(level.dimension());

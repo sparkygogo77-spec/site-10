@@ -13,6 +13,9 @@ public class Dump {
 			Plot p = n.startsWith("city") ? new CityPlan(11 + k, k % 3, k < 3, k % 3 == 0 ? Builds.DARK : k % 3 == 1 ? Builds.COLD : Builds.DARK).plot : new Plot();
 			Pen b = new Pen(p, new Random(7 + k), 0, 0, 0, 0);
 			if (n.startsWith("city")) { }
+			else if (n.equals("hall")) Builds.hall(b, Builds.DARK);
+			else if (n.equals("well")) Builds.well(b, Builds.DARK);
+			else if (n.startsWith("stall")) Builds.stall(b, Builds.DARK, k, Builds.GOODS[new int[] {4, 3, 6}[k]][0], Builds.GOODS[new int[] {4, 3, 6}[k]][1]);
 			else if (n.startsWith("smithy")) Smithies.build(b, Builds.DARK, k);
 			else if (n.startsWith("cathedral")) Cathedral.build(b, k, new int[] {0, 2, 1, 1}[k], new String[] {"blue", "cyan", "purple", "blue"}[k], k != 1);
 			else if (n.equals("houses")) {

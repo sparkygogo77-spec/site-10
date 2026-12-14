@@ -233,6 +233,8 @@ public final class Plot {
 			if (!fence && !wall && !pane && !stairs) continue;
 			int x = kx(e.getKey()), y = ky(e.getKey()), z = kz(e.getKey());
 			if (stairs) {
+				int done = s.indexOf(",shape=");
+				if (done > 0) s = s.substring(0, done) + "]";
 				String shape = shape(x, y, z, s);
 				if (!shape.equals("straight")) out.put(e.getKey(), s.substring(0, s.length() - 1) + ",shape=" + shape + "]");
 				continue;

@@ -2,6 +2,8 @@ package com.sparky.lanternring.test;
 
 import com.sparky.lanternring.cities.Builds;
 import com.sparky.lanternring.cities.Cathedral;
+import com.sparky.lanternring.cities.CityLife;
+import com.sparky.lanternring.cities.CityPlan;
 import com.sparky.lanternring.cities.Plot;
 import com.sparky.lanternring.cities.Plot.Pen;
 import com.sparky.lanternring.cities.Smithies;
@@ -35,6 +37,7 @@ public class CitiesServerTest {
 		}
 		Plot c = new Plot();
 		for (int i = 0; i < 4; i++) Cathedral.build(new Pen(c, new Random(i), i * 60, 0, 0, i), i, i % 3, List.of("blue", "cyan", "purple", "blue").get(i), i % 2 == 0);
+		for (int i = 0; i < 3; i++) c.blocks.putAll(new CityPlan(20 + i, i, i != 1, List.of(Builds.DARK, Builds.COLD, Builds.HOT).get(i)).plot.blocks);
 		p.join();
 		c.join();
 		var blocks = h.getLevel().registryAccess().lookupOrThrow(Registries.BLOCK);
@@ -79,6 +82,46 @@ public class CitiesServerTest {
 			seen.add(p.blocks.hashCode());
 		}
 		h.assertTrue(seen.size() == 4, "only " + seen.size() + " different cathedrals");
+		h.succeed();
+	}
+
+	/** The only tell is the goods: an ordinary smith's blade is worn and plain, a great one's is not, and he sells held light. No name or note says why. */
+	@GameTest
+	public void skillShowsOnlyInTheGoods(GameTestHelper h) {
+		StringBuilder bad = new StringBuilder();
+		for (String trade : List.of("smith", "wizard", "butcher", "farmer", "librarian", "mason", "fletcher", "shepherd", "leatherworker", "cartographer", "fisherman")) {
+			int was = -1;
+			for (int s = 0; s < 4; s++) {
+				var o = CityLife.goods(h.getLevel(), trade, s, 5);
+				int worth = 0;
+				for (var x : o) {
+					worth += x.getCostA().getCount();
+					if (x.getResult().has(net.minecraft.core.component.DataComponents.CUSTOM_NAME) || x.getResult().has(net.minecraft.core.component.DataComponents.LORE) && !x.getResult().get(net.minecraft.core.component.DataComponents.LORE).lines().isEmpty()) bad.append(' ').append(trade).append(s).append(" says something on ").append(x.getResult());
+				}
+				if (o.isEmpty() || worth < was) bad.append(' ').append(trade).append(s).append(" sells ").append(worth).append(" after ").append(was);
+				was = worth;
+			}
+		}
+		var poor = CityLife.goods(h.getLevel(), "smith", 0, 5);
+		var great = CityLife.goods(h.getLevel(), "smith", 3, 5);
+		if (poor.stream().noneMatch(x -> x.getResult().isDamaged())) bad.append(" the ordinary smith's tools are new");
+		if (great.stream().anyMatch(x -> x.getResult().isDamaged()) || great.size() < 6) bad.append(" the great smith sells ").append(great.size());
+		h.assertTrue(bad.isEmpty(), "Goods:" + bad);
+		h.succeed();
+	}
+
+	/** All five carriages answer to the same bones in the same order, so the one renderer drives them all. */
+	@GameTest
+	public void carriagesShareTheirBones(GameTestHelper h) throws Exception {
+		Set<String> orders = new HashSet<>();
+		for (String k : List.of("mail", "wagon", "dray", "omnibus", "cabin")) {
+			try (var in = CityLife.class.getResourceAsStream("/assets/lanternring/cuberig/city_" + k + ".json")) {
+				StringBuilder b = new StringBuilder();
+				com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in)).getAsJsonObject().getAsJsonArray("bones").forEach(x -> b.append(x.getAsJsonObject().get("n").getAsString()).append(' '));
+				orders.add(b.toString());
+			}
+		}
+		h.assertTrue(orders.size() == 1, "bones differ: " + orders);
 		h.succeed();
 	}
 

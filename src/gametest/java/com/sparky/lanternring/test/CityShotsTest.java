@@ -125,6 +125,29 @@ public class CityShotsTest implements FabricClientGameTest {
 			until(ctx, world, 3000, "something sold", l -> town(l).folk().stream().filter(f -> f.role().equals("stall")).mapToInt(Townsman::coins).sum() > coins[0] + 4);
 			say(count(world));
 
+			// The carriages, side by side on the road outside the south gate.
+			server.runOnServer(s -> {
+				ServerLevel level = s.overworld();
+				int[] g = com.sparky.lanternring.cities.CityPlan.gate(city.seed(), city.plan(), 0);
+				Set<Long> seen = new java.util.HashSet<>();
+				BlockPos base = new BlockPos(city.x(), city.y() + 40, city.z());
+				for (int x = -14; x <= 14; x++) for (int z = -8; z <= 8; z++) level.setBlock(base.offset(x, -1, z), net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState(), 2);
+				for (int i = 0; i < 80 && seen.size() < 5; i++) {
+					var c = com.sparky.lanternring.carriage.Carriages.place(level, Vec3.atBottomCenterOf(base.offset(-10 + seen.size() * 5, 0, 0)), 0, true);
+					if (c == null || seen.add(Math.floorMod(c.getUUID().getLeastSignificantBits(), 5L))) continue;
+					c.getPassengers().forEach(net.minecraft.world.entity.Entity::discard);
+					c.discard();
+				}
+				say("carriage kinds placed: " + seen.size() + " gate " + g[0]);
+			});
+			look(world, 7, 46, 15, -1, 40.5, 0);
+			ctx.waitTicks(25);
+			ctx.takeScreenshot("carriages");
+			server.runOnServer(s -> {
+				for (int x = -14; x <= 14; x++) for (int z = -8; z <= 8; z++) s.overworld().removeBlock(new BlockPos(city.x() + x, city.y() + 39, city.z() + z), false);
+				for (var e : s.overworld().getEntitiesOfClass(net.minecraft.world.entity.Entity.class, new net.minecraft.world.phys.AABB(city.x() - 20, city.y() + 30, city.z() - 20, city.x() + 20, city.y() + 50, city.z() + 20))) if (!(e instanceof ServerPlayer)) e.discard();
+			});
+
 			// The well: any day whose turn it is.
 			server.runOnServer(s -> {
 				long day = 1;

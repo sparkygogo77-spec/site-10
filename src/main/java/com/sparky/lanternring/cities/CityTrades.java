@@ -29,14 +29,16 @@ final class CityTrades {
 	}
 
 	static void fill(Townsman who, ServerLevel level, MerchantOffers o, @Nullable Town town) {
-		int s = who.skill();
-		RandomSource r = RandomSource.create(who.getUUID().getLeastSignificantBits());
 		if (who.role().equals("stall")) {
 			int n = town == null ? 0 : town.stock.getOrDefault(who.trade(), 0);
 			if (n > 0) o.add(new MerchantOffer(new ItemCost(Items.EMERALD, town.price(who.trade())), counted(town.goods(who.trade()), 4), n, 1, 0));
 			return;
 		}
-		switch (who.trade()) {
+		fill(level, o, who.trade(), who.skill(), RandomSource.create(who.getUUID().getLeastSignificantBits()));
+	}
+
+	static void fill(ServerLevel level, MerchantOffers o, String trade, int s, RandomSource r) {
+		switch (trade) {
 			case "smith" -> smith(level, o, s, r);
 			case "wizard", "cleric" -> {
 				sell(o, 1, Items.GLOWSTONE_DUST, 4);

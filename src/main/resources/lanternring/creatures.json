@@ -2,7 +2,7 @@
 "_readme": "WOUNDSALL: how every creature takes a round (Creatures.java). hide: the force a round needs to go in (1911 up close 1, silenced pistol 1.5, assault rifle 2.4, heavy pistol 3.5, sniper 17). flinch: 1 is a person, 0 never. moods: turn (on the shooter), flee, pack (its kind come for the shooter), herd (its kind run), yelp, blink (gone in a blink). blood: red, a colour, or none. A name with * is a word in the name of a creature not listed, also for those still to come from the Builder. limbs: model parts that are not what they are called.",
 
 "player mannequin": {"plan":"person","blood":"red","brain":false},
-"villager wandering_trader lanternring:corps_villager lanternring:coachman": {"plan":"person","blood":"red","moods":"flee herd"},
+"villager wandering_trader lanternring:corps_villager lanternring:townsman lanternring:coachman": {"plan":"person","blood":"red","moods":"flee herd"},
 "zombie husk drowned zombie_villager lanternring:rotwalker": {"plan":"person","stuff":"dry"},
 "giant": {"plan":"person","stuff":"dry","flinch":0.1,"hide":1.2},
 "skeleton stray bogged wither_skeleton parched": {"plan":"person","stuff":"bone","moods":"turn"},
