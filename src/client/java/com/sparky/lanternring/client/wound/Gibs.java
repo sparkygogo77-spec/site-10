@@ -245,18 +245,18 @@ public final class Gibs {
 		for (com.sparky.lanternring.wound.Matter m : com.sparky.lanternring.wound.Matter.ALL) for (int c = m.count(h.matter()); c > 0; c--) {
 			if (crowded && i++ % 2 == 1) continue;
 			float a = switch (m) {
-				case TEETH -> 0.0625f;
-				case BONE -> r(0.07f, 0.1f);
-				case EYE -> 0.085f;
-				case BRAIN -> r(0.08f, 0.125f);
-				default -> r(0.07f, 0.11f);
+				case TEETH -> 0.075f;
+				case BONE -> r(0.095f, 0.135f);
+				case EYE -> 0.1f;
+				case BRAIN -> r(0.11f, 0.165f);
+				default -> r(0.095f, 0.145f);
 			} * big;
 			boolean flake = m == com.sparky.lanternring.wound.Matter.BONE, meat = m == com.sparky.lanternring.wound.Matter.MEAT;
 			int tile = wet && meat && !red ? WoundTex.PALE_FRESH : WoundTex.matter(m, wet);
 			int ink = wet ? meat && !red ? WoundTex.bright(made.blood()) : 0xFFFFFFFF : m.ordinal() >= com.sparky.lanternring.wound.Matter.LUNG.ordinal() ? 0xFFC8C0AC : 0xFFFFFFFF;
 			// Out of the far side, in a cone round the way the round went.
 			Vec3 at = h.at().add(h.dir().scale((gone != 0 ? 0.3 : 0.22) * Math.min(2, e.getBbWidth() / 0.6))).add(r(-0.11f, 0.11f), r(-0.09f, 0.11f), r(-0.11f, 0.11f));
-			Vec3 v = h.dir().scale(r(0.1f, 0.34f) * Math.min(1.8f, 0.4f + 0.6f * h.power())).add(r(-0.09f, 0.09f), r(0.04f, 0.2f), r(-0.09f, 0.09f));
+			Vec3 v = h.dir().scale(r(0.06f, 0.27f) * Math.min(1.8f, 0.4f + 0.6f * h.power())).add(r(-0.09f, 0.09f), r(0.04f, 0.2f), r(-0.09f, 0.09f));
 			Piece p = chip(at, v, a, flake ? a * 0.6f : a * r(0.8f, 1f), a, tile, ink, 260 + R.nextInt(240));
 			// Soft things do not bounce.
 			p.bounce = flake || m == com.sparky.lanternring.wound.Matter.TEETH ? 0.4f : 0.08f;

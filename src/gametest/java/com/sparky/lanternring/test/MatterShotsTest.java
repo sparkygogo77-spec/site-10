@@ -59,6 +59,7 @@ public class MatterShotsTest implements FabricClientGameTest {
 	}
 
 	private static void shot(ClientGameTestContext ctx, String name) {
+		ctx.runOnClient(mc -> mc.gui.hud.getChat().clearMessages(false));
 		ctx.takeScreenshot(TestScreenshotOptions.of(name).withDeltaTicks(0.5f).withSize(854, 480));
 	}
 
@@ -66,7 +67,7 @@ public class MatterShotsTest implements FabricClientGameTest {
 	public void runTest(ClientGameTestContext ctx) {
 		try (TestSingleplayerContext world = ctx.worldBuilder().create()) {
 			var server = world.getServer();
-			for (String c : List.of("gamemode creative @a", "gamerule advance_time false", "gamerule spawn_mobs false", "gamerule send_command_feedback false", "time set 6000")) server.runCommand(c);
+			for (String c : List.of("gamemode creative @a", "gamerule advance_time false", "gamerule spawn_mobs false", "gamerule send_command_feedback false", "time set 6000", "gamerule show_advancement_messages false", "effect give @a night_vision infinite 0 true")) server.runCommand(c);
 			ctx.waitTicks(40);
 			ctx.runOnClient(mc -> com.sparky.lanternring.client.PanelSettings.get().shown = false);
 			server.runOnServer(s -> {
@@ -99,6 +100,8 @@ public class MatterShotsTest implements FabricClientGameTest {
 			z[0] = zombie(me(s).level(), at(0, 0, 0));
 			look(me(s), at(0.5, 1.62, 2.4), BodyMap.middle(z[0], part));
 		});
+		// For the picture it stays up: what the round did to it can be seen.
+		if (!part.leg()) server.runOnServer(s -> z[0].setPermanentlyInvulnerable(true));
 		ctx.waitTicks(14);
 		ctx.getInput().pressKey(k -> k.keyAttack);
 		String name = n + "_" + part.key();
@@ -114,6 +117,9 @@ public class MatterShotsTest implements FabricClientGameTest {
 			server.runOnServer(s -> {
 				look(me(s), at(0.8, 1.62, 4), at(0.8, 1, 0));
 				z[0].setNoAi(false);
+			});
+			ctx.waitTicks(5);
+			server.runOnServer(s -> {
 				was[0] = z[0].position();
 				z[0].getNavigation().moveTo(o.getX() + 6, o.getY(), o.getZ() + 0.5, 1);
 			});
