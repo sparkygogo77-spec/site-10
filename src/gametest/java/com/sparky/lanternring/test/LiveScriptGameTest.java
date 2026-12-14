@@ -77,7 +77,7 @@ public class LiveScriptGameTest {
 	/** Plays the file tick by tick on the server's own clock and passes or fails with the runner's words. */
 	static void play(GameTestHelper h, String name) {
 		TestScript script = LiveTests.fromJar(name);
-		GameTestStage stage = new GameTestStage(h, name.startsWith("zm_"));
+		GameTestStage stage = new GameTestStage(h, name.startsWith("zm_") || name.equals("egg_mob_walk")); // MODMERGE: the mobs of the test next door drew the cat off
 		ScriptRunner run = new ScriptRunner(script, stage);
 		if (!run.build()) {
 			h.fail(name + " could not be built: " + run.why());
