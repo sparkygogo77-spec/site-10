@@ -245,7 +245,7 @@ public final class Cut {
 			return new float[] {a + d * j, a + d * (j + 1)};
 		}
 
-		/** The raw side of a block: four pixels, bone at the skull's edge, brain in the upper middle, rot elsewhere. Sides: -x +x -y +y -z +z of the grid. */
+		/** The raw side of a block: four pixels, each what {@link com.sparky.lanternring.wound.Matter} says is there. Sides: -x +x -y +y -z +z of the grid. */
 		private Quads raw(int x, int y, int z, int f, float[] rx, float[] ry, float[] rz) {
 			int k = f / 2, dir = f % 2 == 0 ? -1 : 1, real = flip && k < 2 ? -dir : dir;
 			float[][] r = {rx, ry, rz};
@@ -259,8 +259,7 @@ public final class Cut {
 				px[k] += dir > 0 ? 1 : 0;
 				px[u] += flip && u < 2 ? 1 - a : a;
 				px[w] += flip && w < 2 ? 1 - b : b;
-				int edge = Math.min(Math.min(Math.min(px[0], 7 - px[0]), Math.min(px[2], 7 - px[2])), 7 - px[1]);
-				int tile = edge == 0 ? WoundTex.BONE : px[1] >= 3 && edge >= 1 ? WoundTex.BRAIN : WoundTex.FLESH;
+				int tile = WoundTex.matter(com.sparky.lanternring.wound.Matter.head(px[0], px[1], px[2]), false);
 				float[] uv = WoundTex.pixel(tile, px[0] + px[1] * 3 + k * 5, px[2] + px[1] + k * 3);
 				float du = (r[u][1] - r[u][0]) / 2, dw = (r[w][1] - r[w][0]) / 2;
 				float[][] c = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};

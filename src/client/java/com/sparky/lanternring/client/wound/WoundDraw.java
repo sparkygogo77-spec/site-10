@@ -136,6 +136,12 @@ final class WoundDraw {
 			if ((flip ? down : 1 - down) > BodyMap.left(w, limb) - 0.02f) return;
 		}
 		Cut.decal(spot, h.size() * unit, WoundTex.hole(h.look(), made), h.id() & 3, lift).draw(at, pose, vc, light, OverlayTexture.NO_OVERLAY, WoundTex.ink(h.look(), made));
+		if (h.look() >= Wounds.EXIT) {
+			// What is inside shows in the torn hole.
+			boolean wet = (h.look() & Wounds.WET) != 0;
+			int in = WoundTex.matter(com.sparky.lanternring.wound.Matter.ALL[h.look() & 7], wet);
+			Cut.decal(spot, h.size() * unit * 0.42f, in, h.id() & 3, lift + 0.004f).draw(at, pose, vc, light, OverlayTexture.NO_OVERLAY, wet ? 0xFFFFFFFF : 0xFFC8C0AC);
+		}
 	}
 
 	private static int cell(float v, float lo, float hi, boolean flip) {

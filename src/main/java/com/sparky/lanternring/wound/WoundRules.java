@@ -93,12 +93,23 @@ public final class WoundRules {
 		boolean brain = part == p.brain && !helmet && !stopped;
 		if (brain) flags |= WoundNet.BRAIN;
 
+		int spill = 0;
 		// The body changes before the damage, so a killing shot is seen on it too.
 		long headWas = w.head;
 		int offWas = w.off;
 		if (!helmet) {
 			if (!stopped) change(level, e, p, w, h, power);
 			hole(e, bleeds ? Wounds.BLOOD : stopped ? Wounds.GRAZE : HitSettings.kind(e) == HitProfile.Kind.ZOMBIE || made.stuff() == Creatures.Stuff.DRY ? Wounds.DRY : Wounds.HARD, w, h, dir, stopped ? power * 0.5 : power);
+			if (!stopped) {
+				// 🧲 What was inside along the way comes out, and a strong round tears a hole where it leaves.
+				Vector3f a = BodyMap.unit(h.vol().box(), h.localIn()), b = BodyMap.unit(h.vol().box(), h.localOut());
+				boolean four = made.plan().four();
+				spill = Matter.spill(made.stuff(), part, a, b, four, headWas, w.head, power);
+				if (Matter.leaves(power) && !skull && spill != 0) {
+					Vector3f in = new Vector3f(a).lerp(b, 0.7f);
+					exit(e, Wounds.EXIT + Matter.at(part, in.x, in.y, in.z, four).ordinal() + (bleeds ? Wounds.WET : 0), w, h, dir, power);
+				}
+			}
 		}
 		if (bleeds) {
 			w.bleed = Math.min(1, w.bleed + (float) (0.22 * power));
@@ -126,7 +137,7 @@ public final class WoundRules {
 		if (killed) flags |= WoundNet.KILLED;
 		else if (!stopped) adds(e, p, part, dir, power);
 		if (!(e instanceof Rotwalker)) Reactions.after(level, shooter, e, p, src, dir, stopped, killed);
-		WoundNet.around(level, h.in(), 80, new WoundNet.BodyHit(e.getId(), part.ordinal(), h.in(), dir, headWas, w.head, w.off & ~offWas, flags, (float) (power * (stopped ? 0.25 : 1) * (e instanceof Player ? 0.6 : Math.min(1.4, p.flinch)))));
+		WoundNet.around(level, h.in(), 80, new WoundNet.BodyHit(e.getId(), part.ordinal(), h.in(), dir, headWas, w.head, w.off & ~offWas, flags, (float) (power * (stopped ? 0.25 : 1) * (e instanceof Player ? 0.6 : Math.min(1.4, p.flinch))), spill));
 		sound(level, made.stuff(), bleeds, stopped, h.in(), w.head != headWas);
 		return new Result(e, part, hearts, killed, brain);
 	}
@@ -213,9 +224,28 @@ public final class WoundRules {
 		e.spawnAtLocation(level, held, e.getBbHeight() * 0.5f);
 	}
 
+	/** How big a hole is (half its width, in blocks): by the round, and on a very big body bigger, or nobody would ever see it. */
+	public static float holeSize(Entity e, double power) {
+		return (float) ((0.035 + 0.04 * power) * Math.max(1, Math.min(3, Math.sqrt(e.getBbHeight() / 2.2))));
+	}
+
+	/** Where a round came out: bigger than where it went in, looking back along the way it flew. */
+	private static void exit(Entity e, int look, Wounds w, BodyMap.Hit h, Vec3 dir, double power) {
+		float size = holeSize(e, power) * 1.6f;
+		if (h.vol().node() >= 0) {
+			Vector3f a = h.localOut(), d = new Vector3f(h.localIn()).sub(a);
+			if (d.lengthSquared() < 1e-9f) return;
+			d.normalize();
+			w.hole(new Wounds.Hole(++holes, h.vol().node(), a.x, a.y, a.z, d.x, d.y, d.z, look, size));
+			return;
+		}
+		Matrix4f back = BodyMap.stance(e, true).invert();
+		Vector3f a = back.transformPosition(h.out().subtract(e.position()).toVector3f()), d = back.transformDirection(dir.scale(-1).toVector3f()).normalize();
+		w.hole(new Wounds.Hole(++holes, -1, a.x, a.y, a.z, d.x, d.y, d.z, look, size));
+	}
+
 	private static void hole(Entity e, int look, Wounds w, BodyMap.Hit h, Vec3 dir, double power) {
-		// On a very big one a hole is drawn bigger, or nobody would ever see it.
-		float size = (float) ((0.055 + 0.02 * power) * Math.max(1, Math.min(3, Math.sqrt(e.getBbHeight() / 2.2))));
+		float size = holeSize(e, power);
 		if (h.vol().node() >= 0) {
 			Vector3f a = h.localIn(), d = new Vector3f(h.localOut()).sub(a);
 			if (d.lengthSquared() > 1e-9f) d.normalize();
@@ -298,7 +328,7 @@ public final class WoundRules {
 		if (part.leg() && !part.left()) w.legR = 1;
 		Wounds.put(e, w);
 		e.hurtServer(level, new DamageSource(level.registryAccess().lookupOrThrow(Registries.DAMAGE_TYPE).getOrThrow(BULLET), shooter), (float) Math.min(6, force * 2));
-		WoundNet.around(level, h.in(), 80, new WoundNet.BodyHit(e.getId(), h.part().ordinal(), h.in(), dir, 0, 0, 0, e.isRemoved() ? WoundNet.KILLED : 0, (float) power * 0.2f));
+		WoundNet.around(level, h.in(), 80, new WoundNet.BodyHit(e.getId(), h.part().ordinal(), h.in(), dir, 0, 0, 0, e.isRemoved() ? WoundNet.KILLED : 0, (float) power * 0.2f, 0));
 		sound(level, Creatures.of(e).stuff(), false, false, h.in(), false);
 		return new Result(null, h.part(), force, e.isRemoved(), false);
 	}

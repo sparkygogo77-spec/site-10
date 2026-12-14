@@ -23,7 +23,9 @@ public final class Wounds {
 	public static final int MAX_HOLES = 14;
 	public static final int DRY = 0, BLOOD = 1, HARD = 2,
 			/** Too weak to go in: a dent in the hide. */
-			GRAZE = 3;
+			GRAZE = 3,
+			/** 🧲 Where a strong round came out again: this plus a {@link Matter}'s number, and {@link #WET} when it bleeds. */
+			EXIT = 8, WET = 16;
 
 	/**
 	 * One hole. On a body whose skeleton both sides know ({@code node} 0 and up) the place is in that node's own space. Else

@@ -4,6 +4,7 @@ import com.sparky.lanternring.wound.Ballistics;
 import com.sparky.lanternring.wound.BodyMap;
 import com.sparky.lanternring.wound.BodyPart;
 import com.sparky.lanternring.wound.HeadGrid;
+import com.sparky.lanternring.wound.Matter;
 import com.sparky.lanternring.wound.HitProfile;
 import com.sparky.lanternring.wound.HitSettings;
 import com.sparky.lanternring.wound.WoundNet;
@@ -206,6 +207,66 @@ public class BulletWoundServerTest {
 			// What is gone lets the next round through.
 			check(h, Double.isNaN(HeadGrid.firstSolid(~0L, 0.5, 0.5, 0, 0, 0, 1)), "a round stops in a head that is gone");
 			z.discard();
+			h.succeed();
+		});
+	}
+
+	/** 🧲 MODMERGE: what comes out is what was there, more of it from a bigger round, and a strong round tears a hole where it leaves. */
+	@GameTest(maxTicks = 300)
+	public void woundMatterByPlaceAndRound(GameTestHelper h) {
+		var flesh = com.sparky.lanternring.wound.Creatures.Stuff.DRY;
+		// Straight in over the eyes, out at the back: skull and brain, no teeth. Low: teeth and meat, no brain.
+		org.joml.Vector3f a = new org.joml.Vector3f(0.4f, 0.7f, 0), b = new org.joml.Vector3f(0.4f, 0.7f, 1);
+		int top = Matter.spill(flesh, BodyPart.FOREHEAD, a, b, false, 0, HeadGrid.carve(0, 0.4, 0.7, 0, 0, 0, 1, 1), 1);
+		int low = Matter.spill(flesh, BodyPart.JAW, a, b, false, 0, HeadGrid.JAW, 1);
+		check(h, Matter.BRAIN.count(top) >= 3 && Matter.BONE.count(top) > 0 && Matter.TEETH.count(top) == 0, "a high head shot threw " + Integer.toHexString(top));
+		check(h, Matter.TEETH.count(low) > 0 && Matter.BRAIN.count(low) == 0, "a jaw shot threw " + Integer.toHexString(low));
+		// The chest holds lungs and a heart, the belly guts, a leg bone and meat, a skeleton bone only.
+		int chest = Matter.spill(flesh, BodyPart.CHEST, new org.joml.Vector3f(0.42f, 0.7f, 0), new org.joml.Vector3f(0.42f, 0.7f, 1), false, 0, 0, 1);
+		int belly = Matter.spill(flesh, BodyPart.BELLY, new org.joml.Vector3f(0.42f, 0.25f, 0), new org.joml.Vector3f(0.42f, 0.25f, 1), false, 0, 0, 1);
+		int leg = Matter.spill(flesh, BodyPart.UPPER_LEG_LEFT, new org.joml.Vector3f(0.5f, 0.6f, 0), new org.joml.Vector3f(0.5f, 0.6f, 1), false, 0, 0, 1);
+		int bones = Matter.spill(com.sparky.lanternring.wound.Creatures.Stuff.BONE, BodyPart.CHEST, a, b, false, 0, 0, 1);
+		check(h, Matter.HEART.count(chest) > 0 && Matter.LUNG.count(chest) > 0 && Matter.GUT.count(chest) == 0, "the chest threw " + Integer.toHexString(chest));
+		check(h, Matter.GUT.count(belly) > 0 && Matter.HEART.count(belly) + Matter.LUNG.count(belly) == 0, "the belly threw " + Integer.toHexString(belly));
+		check(h, Matter.BONE.count(leg) > 0 && Matter.MEAT.count(leg) > 0 && Matter.GUT.count(leg) == 0, "the leg threw " + Integer.toHexString(leg));
+		check(h, Matter.total(bones) > 0 && Matter.total(bones) == Matter.BONE.count(bones), "a skeleton threw " + Integer.toHexString(bones));
+		check(h, Matter.spill(com.sparky.lanternring.wound.Creatures.Stuff.METAL, BodyPart.CHEST, a, b, false, 0, 0, 1) == 0, "a golem has insides");
+		// More from a bigger round, never more than the most.
+		int was = 0;
+		for (double power : new double[] {0.6, 1, 1.4, 1.65, 2.2}) {
+			int n = Matter.total(Matter.spill(flesh, BodyPart.FOREHEAD, a, b, false, 0, ~0L, power));
+			check(h, n > was && n <= Matter.MOST, "power " + power + " threw " + n + " after " + was);
+			was = n;
+		}
+		Vec3 o = floor(h, 10);
+		ServerPlayer p = player(h, o.add(0, 0, 8));
+		ready(h, o, () -> {
+			// The same belly and the same head, by a 1911 and by a Deagle.
+			float[] in = new float[2];
+			int[] lost = new int[2], out = new int[2];
+			for (int i = 0; i < 2; i++) {
+				Mob z = stand(h, EntityTypes.ZOMBIE, o);
+				z.setHealth(z.getMaxHealth());
+				Vec3 to = BodyMap.middle(z, BodyPart.BELLY);
+				Ballistics.fire(h.getLevel(), p, Guns.byId(i == 0 ? Guns.M1911 : "deagle"), false, 1, to.subtract(FACE.scale(3)), FACE);
+				Wounds w = Wounds.of(z);
+				check(h, !w.holes.isEmpty(), "the round left no hole");
+				in[i] = w.holes.get(0).size();
+				for (Wounds.Hole x : w.holes) if (x.look() >= Wounds.EXIT) {
+					out[i]++;
+					check(h, (x.look() & Wounds.WET) == 0, "a zombie's torn hole is wet");
+					check(h, x.size() > in[i] * 1.3, "it is no bigger where it came out");
+				}
+				z.discard();
+				z = stand(h, EntityTypes.ZOMBIE, o);
+				to = BodyMap.middle(z, BodyPart.HEAD_RIGHT);
+				Ballistics.fire(h.getLevel(), p, Guns.byId(i == 0 ? Guns.M1911 : "deagle"), false, 1, to.subtract(FACE.scale(3)), FACE);
+				lost[i] = Long.bitCount(Wounds.of(z).head);
+				z.discard();
+			}
+			check(h, out[0] == 0 && out[1] == 1, "torn holes: 1911 " + out[0] + ", Deagle " + out[1]);
+			check(h, in[1] > in[0] * 1.2, "the Deagle's hole is " + in[1] + ", the 1911's " + in[0]);
+			check(h, lost[0] > 0 && lost[1] > lost[0], "head blocks gone: 1911 " + lost[0] + ", Deagle " + lost[1]);
 			h.succeed();
 		});
 	}

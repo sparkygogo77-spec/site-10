@@ -61,7 +61,7 @@ public final class BodyHoles {
 					// Matted hair: a clot that stands out of the coat, the hole in its face.
 					float wide = h.size() * 1.5f * unit, deep = 0.34f * unit;
 					Matrix4f clot = new Matrix4f(at).translate(m.spot.at()).rotate(new org.joml.Quaternionf().rotationTo(new Vector3f(0, 0, 1), m.spot.normal()));
-					boolean wet = h.look() == Wounds.BLOOD;
+					boolean wet = h.look() == Wounds.BLOOD || h.look() >= Wounds.EXIT && (h.look() & Wounds.WET) != 0;
 					CLOT[wet ? WoundTex.red(hurt.made) ? 0 : 1 : 2].draw(clot.scale(wide, wide, deep * (wet ? 1 : 0.8f)), pose, vc, light, OverlayTexture.NO_OVERLAY, WoundTex.ink(h.look(), hurt.made));
 				}
 				Cut.decal(m.spot, h.size() * unit * (fur ? 1.5f : 1), WoundTex.hole(h.look(), hurt.made), h.id() & 3, fur ? 0.175f * unit : 0).draw(at, pose, vc, light, OverlayTexture.NO_OVERLAY, WoundTex.ink(h.look(), hurt.made));

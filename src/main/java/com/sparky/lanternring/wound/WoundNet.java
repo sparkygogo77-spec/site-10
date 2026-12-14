@@ -67,11 +67,11 @@ public final class WoundNet {
 			STOPPED = 16;
 
 	/** A body took a round: the part, where and which way, the head's blocks before and after, the limbs that just came off. */
-	public record BodyHit(int entity, int part, Vec3 at, Vec3 dir, long headWas, long headNow, int cameOff, int flags, float power) implements CustomPacketPayload {
+	public record BodyHit(int entity, int part, Vec3 at, Vec3 dir, long headWas, long headNow, int cameOff, int flags, float power, int matter) implements CustomPacketPayload {
 		public static final CustomPacketPayload.Type<BodyHit> TYPE = make("body_hit");
 		public static final StreamCodec<ByteBuf, BodyHit> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, BodyHit::entity, ByteBufCodecs.VAR_INT, BodyHit::part,
 				Vec3.STREAM_CODEC, BodyHit::at, Vec3.STREAM_CODEC, BodyHit::dir, ByteBufCodecs.LONG, BodyHit::headWas, ByteBufCodecs.LONG, BodyHit::headNow,
-				ByteBufCodecs.INT, BodyHit::cameOff, ByteBufCodecs.VAR_INT, BodyHit::flags, ByteBufCodecs.FLOAT, BodyHit::power, BodyHit::new);
+				ByteBufCodecs.INT, BodyHit::cameOff, ByteBufCodecs.VAR_INT, BodyHit::flags, ByteBufCodecs.FLOAT, BodyHit::power, ByteBufCodecs.INT, BodyHit::matter, BodyHit::new);
 
 		@Override
 		public Type<? extends CustomPacketPayload> type() {

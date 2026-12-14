@@ -220,12 +220,46 @@ public final class Gibs {
 			chip(h.at(), h.dir().scale(-0.07).add(r(-0.05f, 0.05f), 0.08, r(-0.05f, 0.05f)), 0.035f, 0.035f, 0.015f, WoundTex.BRASS, 0xFFFFFFFF, 90);
 			return;
 		}
+		if (h.matter() != 0) {
+			matter(h, e, gone, bleeds, made);
+			return;
+		}
 		int n = gone != 0 ? 9 : part.wing() || part == BodyPart.HORN || part == BodyPart.SHELL ? 6 : 3;
 		for (int i = 0; i < n; i++) {
 			boolean bone = gone != 0 && i % 3 == 0;
 			float a = r(0.02f, 0.045f);
 			Vec3 v = h.dir().scale(r(0.08f, 0.4f)).add(r(-0.1f, 0.1f), r(0.02f, 0.2f), r(-0.1f, 0.1f));
 			chip(h.at(), v, a, a, a * r(0.6f, 1.4f), bone ? WoundTex.BONE : tile, bone ? 0xFFFFFFFF : ink, 60 + R.nextInt(80));
+		}
+	}
+
+	/**
+	 * 🧲 MODMERGE: the little blocks of what was inside, as the server counted them: brain in soft lumps, skull and ribs in flakes,
+	 * teeth small. Never smaller than a pixel of the body, so they read as blocks; bigger from a bigger round and a bigger body.
+	 * When many lie about already, a hit throws half.
+	 */
+	private static void matter(WoundNet.BodyHit h, net.minecraft.world.entity.Entity e, long gone, boolean wet, com.sparky.lanternring.wound.Creatures.Creature made) {
+		float big = (0.85f + 0.15f * h.power()) * Mth.clamp(Mth.sqrt(e.getBbHeight() / 1.95f), 0.75f, 2f);
+		boolean crowded = LIVE.size() > MAX * 5 / 8, red = WoundTex.red(made);
+		int i = 0;
+		for (com.sparky.lanternring.wound.Matter m : com.sparky.lanternring.wound.Matter.ALL) for (int c = m.count(h.matter()); c > 0; c--) {
+			if (crowded && i++ % 2 == 1) continue;
+			float a = switch (m) {
+				case TEETH -> 0.0625f;
+				case BONE -> r(0.07f, 0.1f);
+				case EYE -> 0.085f;
+				case BRAIN -> r(0.08f, 0.125f);
+				default -> r(0.07f, 0.11f);
+			} * big;
+			boolean flake = m == com.sparky.lanternring.wound.Matter.BONE, meat = m == com.sparky.lanternring.wound.Matter.MEAT;
+			int tile = wet && meat && !red ? WoundTex.PALE_FRESH : WoundTex.matter(m, wet);
+			int ink = wet ? meat && !red ? WoundTex.bright(made.blood()) : 0xFFFFFFFF : m.ordinal() >= com.sparky.lanternring.wound.Matter.LUNG.ordinal() ? 0xFFC8C0AC : 0xFFFFFFFF;
+			// Out of the far side, in a cone round the way the round went.
+			Vec3 at = h.at().add(h.dir().scale((gone != 0 ? 0.3 : 0.22) * Math.min(2, e.getBbWidth() / 0.6))).add(r(-0.11f, 0.11f), r(-0.09f, 0.11f), r(-0.11f, 0.11f));
+			Vec3 v = h.dir().scale(r(0.1f, 0.34f) * Math.min(1.8f, 0.4f + 0.6f * h.power())).add(r(-0.09f, 0.09f), r(0.04f, 0.2f), r(-0.09f, 0.09f));
+			Piece p = chip(at, v, a, flake ? a * 0.6f : a * r(0.8f, 1f), a, tile, ink, 260 + R.nextInt(240));
+			// Soft things do not bounce.
+			p.bounce = flake || m == com.sparky.lanternring.wound.Matter.TEETH ? 0.4f : 0.08f;
 		}
 	}
 
