@@ -25,7 +25,7 @@ public final class Cathedral {
 	public static void build(Pen b, int wonder, int towers, String glass, boolean round) {
 		Random r = b.rng;
 		String light = "light_blue_stained_glass", stain = glass + "_stained_glass";
-		b.box(-1, -5, -1, W, 0, D, S, WEAR, "cobbled_deepslate");
+		b.box(0, -5, 0, W - 1, 0, D - 1, S, WEAR, "cobbled_deepslate");
 		b.box(2, 1, Z0 - 1, 24, 1, Z1 + 1, S, SMOOTH);
 		b.air(3, 2, Z0, 23, 32, Z1);
 		// Dark tiles, with one line of light down the middle that leads to the heart.
@@ -319,7 +319,12 @@ public final class Cathedral {
 			for (int i = 0; i < 6; i++) b.box(C + s * (5 - i), 18 + i * 2, Z0 - 2, C + s * (5 - i), 20 + i * 2, Z0 - 2, CRYSTAL);
 			b.box(C + s * 7, 0, Z0 - 6, C + s * 10, 0, Z0 - 3, "water");
 		}
-		for (int z = Z0 - 2; z <= Z1 + 9; z++) b.box(C - 1, ridge + 1, z, C + 1, ridge + 1, z, z % 6 == 0 ? GLOW : CRYSTAL);
-		for (int y = ridge; y > 1; y--) b.box(C - 1, y, Z1 + 9, C + 1, y, Z1 + 9, y % 6 == 0 ? GLOW : CRYSTAL);
+		// It wanders and parts round the ridge stones, then falls in two strands that cross.
+		for (int z = Z0 - 2; z <= Z1 + 9; z++) {
+			int x = C + (int) Math.round(Math.sin(z * 0.45) * 1.4);
+			b.s(x, ridge + 1 + (z % 9 == 4 ? 1 : 0), z, z % 8 == 0 ? GLOW : CRYSTAL);
+			if (z % 5 < 2) b.s(x + (z % 2 == 0 ? 1 : -1), ridge + 1, z, CRYSTAL);
+		}
+		for (int y = ridge; y > 0; y--) for (int s : new int[] {-1, 1}) b.s(C + (int) Math.round(s * Math.cos(y * 0.35) * 1.6), y, Z1 + 9, y % 9 == 0 ? GLOW : CRYSTAL);
 	}
 }

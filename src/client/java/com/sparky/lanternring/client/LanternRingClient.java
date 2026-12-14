@@ -148,6 +148,8 @@ public class LanternRingClient implements ClientModInitializer {
 			new com.sparky.lanternring.client.corps.BlueVillagerRenderer(context);
 			return new VillagerRenderer(context);
 		});
+		// People of the cities wear the same clothes (BlueVillagerRenderer draws every Blue corps villager).
+		EntityRendererRegistry.register(com.sparky.lanternring.cities.CityLife.TOWNSMAN, VillagerRenderer::new);
 		// Blue corps golems and the Hope Golem are hard light constructs (HopeGolemRenderer).
 		EntityRendererRegistry.register(CorpsMobs.CORPS_GOLEM, context -> {
 			new com.sparky.lanternring.client.corps.HopeGolemRenderer(context);

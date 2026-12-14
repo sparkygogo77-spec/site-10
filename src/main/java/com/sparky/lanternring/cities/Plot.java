@@ -172,7 +172,7 @@ public final class Plot {
 		/** A roof's edge is timber (or pale stone), its field has a patched course here and there. */
 		private String edge(String stone, String beam, boolean rim) {
 			if (rim) return beam.contains("_log") ? beam.substring(beam.indexOf(':') + 1, beam.indexOf("_log")) : "polished_tuff";
-			return rng.nextInt(9) == 0 ? stone.startsWith("deepslate") ? "cobbled_deepslate" : "blackstone" : stone;
+			return stone.startsWith("deepslate") && rng.nextInt(9) == 0 ? "cobbled_deepslate" : stone;
 		}
 
 		private void put(boolean alongZ, int a, int y, int b, String id) {

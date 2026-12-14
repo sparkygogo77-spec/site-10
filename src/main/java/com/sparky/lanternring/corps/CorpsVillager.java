@@ -309,6 +309,11 @@ public class CorpsVillager extends Villager {
 		updateAct(level);
 	}
 
+	/** Shows what it's doing, for minds of their own (cities/Townsman). */
+	protected void doing(VillagerMoves.Act what) {
+		if (entityData.get(ACT) != what.ordinal()) entityData.set(ACT, what.ordinal());
+	}
+
 	private VillagerMoves.Act getAct() {
 		return act();
 	}

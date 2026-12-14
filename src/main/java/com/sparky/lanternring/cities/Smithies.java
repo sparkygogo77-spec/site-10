@@ -16,6 +16,7 @@ public final class Smithies {
 	}
 
 	public static void build(Pen b, Look k, int kind) {
+		b.spot("job:smith", 1, 1, 1, 0);
 		if (kind == 0) leanTo(b, k);
 		else if (kind == 1) yard(b, k);
 		else sunk(b);
@@ -85,7 +86,8 @@ public final class Smithies {
 		Builds.window(b, k, 12, 5, 2, 1, 2, true);
 		b.box(11, 1, 9, 13, 2, 9, "barrel[facing=north]", "iron_block", "copper_block");
 		for (int i = 1; i <= 3; i++) b.s(13, i, 4, "ladder[facing=west]");
-		b.s(13, 4, 4, k.wood() + "_trapdoor[facing=west,half=top,open=false]");
+		b.s(13, 4, 4, k.wood() + "_trapdoor[facing=west,half=top,open=true]");
+		b.spot("ladder", 12, 5, 4, 270);
 		b.bed(11, 5, 7, k.cloth());
 		b.s(13, 5, 8, Builds.LAMP);
 		int top = b.roof(0, 0, 14, 10, 8, false, true, k.roof(), k.roofFull(), k.fill(), k.log() + "[axis=y]");

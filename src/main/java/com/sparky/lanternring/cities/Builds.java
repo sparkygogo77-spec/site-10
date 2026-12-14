@@ -13,6 +13,11 @@ public final class Builds {
 
 	/** What a city is built of: it follows the land it stands on. */
 	public record Look(String wood, String log, String plinth, String plinthWear, String fill, String fill2, String roof, String roofFull, String cloth) {
+		/** Most roofs are the city's own tile; some are shingled, older stone, or copper gone green. */
+		Look roofed(int n) {
+			String[] r = n < 6 ? new String[] {roof, roofFull} : n < 9 ? new String[] {wood, wood + "_planks"} : n < 11 ? new String[] {"mud_brick", "mud_bricks"} : new String[] {"waxed_weathered_cut_copper", "waxed_weathered_cut_copper"};
+			return new Look(wood, log, plinth, plinthWear, fill, fill2, r[0], r[1], cloth);
+		}
 	}
 
 	public static final Look DARK = new Look("dark_oak", "dark_oak_log", "deepslate_bricks", "cracked_deepslate_bricks", "tuff_bricks", "packed_mud", "deepslate_tile", "deepslate_tiles", "blue");
@@ -99,7 +104,8 @@ public final class Builds {
 			b.s(w - 2, y, z0 + 1, "bookshelf");
 			b.box(lx, y - (f == 0 ? g : 4), lz + 1, lx, y - 2, lz + 1, k.log + "[axis=y]");
 			for (int i = y - (f == 0 ? g : 4); i < y - 1; i++) b.s(lx, i, lz, "ladder[facing=north]");
-			b.s(lx, y - 1, lz, k.wood + "_trapdoor[facing=north,half=top,open=false]");
+			b.s(lx, y - 1, lz, k.wood + "_trapdoor[facing=north,half=top,open=true]");
+			b.spot("ladder", lx, y, lz - 1, 0);
 			y += 4;
 		}
 		if (floors == 0) {
@@ -163,7 +169,7 @@ public final class Builds {
 			if (i < r) b.s(cx + x, y - 1, cz + z, k.roofFull);
 		}
 		b.s(cx, y - 1, cz, k.roofFull);
-		b.s(cx, y, cz, k.roof + "_wall");
+		b.s(cx, y, cz, "deepslate_tile_wall");
 		b.s(cx, y + 1, cz, "lightning_rod[facing=up]");
 	}
 
@@ -197,6 +203,7 @@ public final class Builds {
 		};
 		b.s(w - 2, 1, d - 2, bench);
 		b.spot("work", w - 2, 1, d - 3, 0);
+		b.spot("job:" + job, w - 2, 1, d - 3, 0);
 		// Its yard is the block past the wall, on the side nobody walks.
 		switch (job) {
 			case "farmer" -> {
