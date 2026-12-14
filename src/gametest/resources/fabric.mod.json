@@ -20,6 +20,7 @@
 			"com.sparky.lanternring.test.ZombiesGameTest",
 			"com.sparky.lanternring.test.KinoGameTest",
 			"com.sparky.lanternring.test.BlueVillageServerTest",
+			"com.sparky.lanternring.test.CitiesServerTest",
 			"com.sparky.lanternring.test.BulletWoundServerTest",
 			"com.sparky.lanternring.test.WoundsAllServerTest",
 			"com.sparky.lanternring.test.GunBenchServerTest",
