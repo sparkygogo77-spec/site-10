@@ -691,7 +691,8 @@ public class CorpsVillager extends Villager {
 		AABB box = getBoundingBox().inflate(64);
 		Corps corps = corps();
 		boolean taken = !level.getEntitiesOfClass(CorpsVillager.class, box, v -> v != this && v.founder == 1 && v.corps() == corps).isEmpty();
-		founder = taken ? 0 : 1;
+		// Nobody founds a floating village over somebody's city.
+		founder = taken || com.sparky.lanternring.cities.CityLife.over(level, blockPosition()) ? 0 : 1;
 	}
 
 	/** Shoots monsters and Red raiders that come near. */

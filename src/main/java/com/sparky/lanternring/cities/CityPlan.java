@@ -201,6 +201,16 @@ public final class CityPlan {
 		int goods = rng.nextInt(Builds.GOODS.length);
 		Builds.hall(pen(-4, 0, -14, 1), look);
 		Builds.well(pen(1 + rng.nextInt(2), 0, -3, 0), look);
+		// The hall is where the carts unload: sacks, casks and crates in heaps down its middle, with a way round them.
+		String[] heap = {"barrel[facing=up]", "barrel[facing=east]", "hay_block[axis=x]", "decorated_pot[facing=north]", "composter[level=8]", look.wood() + "_planks", "dried_kelp_block", "pumpkin", "melon"};
+		for (int z = -12; z <= 2; z += 4) {
+			String what = heap[rng.nextInt(heap.length)];
+			for (int x = -9; x <= -7; x++) for (int dz = 0; dz < 2; dz++) {
+				if (rng.nextInt(5) == 0) continue;
+				plot.set(x, 1, z + dz, rng.nextInt(3) == 0 ? heap[rng.nextInt(heap.length)] : what);
+				if (rng.nextInt(5) < 2) plot.set(x, 2, z + dz, rng.nextBoolean() ? what : look.cloth() + "_carpet");
+			}
+		}
 		int[][] at = {{13, -14, 1}, {13, -7, 1}, {13, 0, 1}, {4, 8, 0}, {-4, 7, 0}, {-12, 8, 0}};
 		for (int i = 0; i < at.length; i++) {
 			String[] g = Builds.GOODS[(goods + i) % Builds.GOODS.length];
@@ -372,7 +382,7 @@ public final class CityPlan {
 				if (Math.abs(x) >= R - 5 || Math.abs(z) >= R - 5 || use(x, z) != 0) continue;
 				plot.set(x, 1, z, "polished_deepslate_wall");
 				for (int y = 2; y <= 4; y++) plot.set(x, y, z, look.wood() + "_fence");
-				plot.set(x, 5, z, "waxed_exposed_copper_bulb[lit=false]");
+				plot.set(x, 5, z, "blue_stained_glass");
 				plot.set(x, 6, z, "deepslate_tile_slab[type=bottom]");
 				plot.spots.add(new Plot.Spot("lamp", x, 5, z, 0, -1));
 				use[x + R][z + R] = 2;

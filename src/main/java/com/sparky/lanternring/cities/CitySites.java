@@ -35,8 +35,8 @@ public final class CitySites {
 	}
 
 	/** Blocks across one region, the chance it has a city, and how uneven the ground under one may be. */
-	static final int REGION = 1280, MARGIN = CityPlan.R + CityPlan.EASE + 8, ROUGH = 16;
-	static final float CHANCE = 0.8f;
+	static final int REGION = 1280, MARGIN = CityPlan.R + CityPlan.EASE + 8, ROUGH = 26;
+	static final float CHANCE = 0.9f;
 
 	/** Set by tests before a world is made: the one city, at {x, y, z, plan, cathedral 1/0, look}; land or not. */
 	public static volatile int[] testCity;
@@ -66,7 +66,7 @@ public final class CitySites {
 		RandomSource r = RandomSource.create(seed ^ (rx * 341873128712L + rz * 132897987541L) ^ 0x6369_7469_6573L);
 		if (r.nextFloat() >= CHANCE) return null;
 		int bestRough = ROUGH + 1, bx = 0, bz = 0, by = 0;
-		for (int t = 0; t < 8; t++) {
+		for (int t = 0; t < 24 && bestRough > 9; t++) {
 			int x = rx * REGION + MARGIN + r.nextInt(REGION - 2 * MARGIN), z = rz * REGION + MARGIN + r.nextInt(REGION - 2 * MARGIN), n = 0;
 			int[] h = new int[25];
 			boolean dry = clear(seed, x, z);

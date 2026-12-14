@@ -72,6 +72,10 @@ public class CityShotsTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
 		CityLife.testSkill = 3;
+		ctx.runOnClient(mc -> {
+			mc.options.renderDistance().set(16);
+			mc.options.simulationDistance().set(12);
+		});
 		try (TestSingleplayerContext world = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(s -> {
 			s.setSeed("20261214");
 			s.setAllowCommands(true);
@@ -94,13 +98,10 @@ public class CityShotsTest implements FabricClientGameTest {
 			if (city == null) throw new AssertionError("no city with a cathedral near the spawn");
 			say("looking at " + city);
 			look(world, 10, 75, 105, 0, 8, 0);
-			ctx.runOnClient(mc -> {
-				mc.options.renderDistance().set(16);
-				mc.gui.hud.toggle();
-			});
+			ctx.runOnClient(mc -> mc.gui.hud.toggle());
 			until(ctx, world, 2400, "city peopled", l -> town(l) != null && town(l).folk().size() > 20);
 			ctx.waitTicks(200);
-			world.getClientLevel().waitForChunksRender();
+			world.getConnection().waitForChunksRender(false, 2400);
 			ctx.takeScreenshot("city_air");
 			look(world, -95, 34, 80, 0, 10, 0);
 			ctx.waitTicks(40);
@@ -108,13 +109,13 @@ public class CityShotsTest implements FabricClientGameTest {
 			server.runCommand("time set 3000");
 			until(ctx, world, 3000, "stalls open", l -> town(l).stock.keySet().stream().filter(g -> town(l).selling(g)).count() >= 4);
 			say(count(world));
-			look(world, 3, 4.5, 17, 0, 6, -10);
+			look(world, 9.5, 4.2, 5.5, -4, 1.4, -9);
 			ctx.waitTicks(30);
 			ctx.takeScreenshot("market");
-			look(world, 4, 2.6, 2, 12, 2, -4);
+			look(world, 8.5, 2.7, 3, 12.5, 1.6, -5);
 			ctx.waitTicks(30);
 			ctx.takeScreenshot("stalls");
-			look(world, -2, 3, -6, 0, 18, -26);
+			look(world, 9, 13, 14, 0, 19, -20);
 			ctx.waitTicks(30);
 			ctx.takeScreenshot("cathedral_front");
 			look(world, 0, 4, -21, 0, 9, -48);
@@ -130,7 +131,7 @@ public class CityShotsTest implements FabricClientGameTest {
 				while (Math.floorMod(day * 31 + city.seed(), 3) != 0) day++;
 				s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), "time set " + (day * 24000 + 4510));
 			});
-			look(world, 30, 30, 34, 0, 22, 0);
+			look(world, 4, 13, 36, -3, 20, -8);
 			until(ctx, world, 1400, "a whale out of the well", l -> Wonders.whales > 0);
 			for (int i = 0; i < 5; i++) {
 				ctx.waitTicks(i == 0 ? 45 : 85);
@@ -145,14 +146,14 @@ public class CityShotsTest implements FabricClientGameTest {
 				for (int i = 0; i < 3; i++) s.overworld().explode(null, p.getX() + i, p.getY() + i, p.getZ(), 6, Level.ExplosionInteraction.TNT);
 				return p;
 			});
-			look(world, hit.getX() - city.x() + 14, 12, hit.getZ() - city.z() - 14, hit.getX() - city.x(), 5, hit.getZ() - city.z());
+			look(world, hit.getX() - city.x() + 2, 13, hit.getZ() - city.z() - 17, hit.getX() - city.x(), 5, hit.getZ() - city.z());
 			ctx.waitTicks(60);
 			ctx.takeScreenshot("broken");
 			int before = server.computeOnServer(s -> holes(s.overworld(), hit));
 			until(ctx, world, 3600, "the wizard at the damage", l -> Wonders.mends > 0);
 			ctx.waitTicks(50);
 			ctx.takeScreenshot("mending");
-			ctx.waitTicks(220);
+			ctx.waitTicks(420);
 			ctx.takeScreenshot("mended");
 			int after = server.computeOnServer(s -> holes(s.overworld(), hit));
 			say("holes " + before + " -> " + after);

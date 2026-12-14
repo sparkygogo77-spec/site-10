@@ -77,6 +77,12 @@ public class Townsman extends CorpsVillager {
 		if (size != null) size.setBaseValue((role.equals("stall") ? 0.76 : 0.94) + random.nextDouble() * 0.1);
 	}
 
+	/** City folk have their own errands; no carriage or crew takes them along. */
+	@Override
+	public boolean freeToTravel() {
+		return false;
+	}
+
 	public String role() {
 		return role;
 	}

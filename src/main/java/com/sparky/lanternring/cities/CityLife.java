@@ -37,7 +37,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 import net.minecraft.world.phys.AABB;
@@ -73,7 +72,7 @@ public final class CityLife {
 		ServerLevel level = server.overworld();
 		if (server.getTickCount() % 40 == 7) for (ServerPlayer p : level.players()) {
 			var chunks = level.getChunkSource();
-			City c = CitySites.at(level.getSeed(), p.getBlockX(), p.getBlockZ(), chunks.getGenerator(), chunks.randomState(), level);
+			City c = CitySites.in(level.getSeed(), Math.floorDiv(p.getBlockX(), CitySites.REGION), Math.floorDiv(p.getBlockZ(), CitySites.REGION), chunks.getGenerator(), chunks.randomState(), level);
 			if (c == null || Math.abs(p.getBlockX() - c.x()) > NEAR || Math.abs(p.getBlockZ() - c.z()) > NEAR) continue;
 			Town t = TOWNS.computeIfAbsent(level.dimension(), k -> new HashMap<>()).computeIfAbsent(c.key(), k -> new Town(level, c));
 			t.seen = server.getTickCount();
@@ -87,6 +86,12 @@ public final class CityLife {
 	public static @Nullable Town town(ServerLevel level, long key) {
 		Map<Long, Town> m = TOWNS.get(level.dimension());
 		return m == null ? null : m.get(key);
+	}
+
+	/** Whether a running city is under this place. */
+	public static boolean over(ServerLevel level, BlockPos p) {
+		Map<Long, Town> m = TOWNS.get(level.dimension());
+		return m != null && m.values().stream().anyMatch(t -> Math.abs(t.city.x() - p.getX()) < 130 && Math.abs(t.city.z() - p.getZ()) < 130);
 	}
 
 	/** Which cities already have their people. */
@@ -103,6 +108,8 @@ public final class CityLife {
 	// ---- one city -----------------------------------------------------------------------------------------------------
 
 	public static final class Town {
+		/** A street lamp by day and by night: blue glass, and the same blue with light in it. */
+		private static final BlockState DARK = CityStamp.state("minecraft:blue_stained_glass"), LIGHT = CityStamp.state("lanternring:hope_lamp");
 		public final ServerLevel level;
 		public final City city;
 		public final CityStamp.Built built;
@@ -114,7 +121,7 @@ public final class CityLife {
 		private final long[] standing;
 		private final List<BlockPos> missing = new ArrayList<>();
 		private List<Townsman> folk = List.of();
-		private int cursor, seen;
+		private int cursor, seen, resting;
 		private long whaleDay = -1, litDay = -1;
 		private @Nullable List<BlockPos> hurt;
 
@@ -215,7 +222,7 @@ public final class CityLife {
 				String coat = Map.of("bread", "farmer", "meat", "butcher", "fish", "fisherman", "cloth", "shepherd", "books", "librarian", "tools", "toolsmith").getOrDefault(good, "leatherworker");
 				spawn("stall", good, coat, spare.get(n++), -1, i, skill(r, 0));
 			}
-			for (String role : List.of("porter", "porter", "porter", "lamps", "folk", "folk", "folk", "folk", "folk", "folk", "folk", "folk")) {
+			for (String role : List.of("porter", "porter", "porter", "lamps", "folk", "folk", "folk", "folk", "folk", "folk", "folk", "folk", "folk", "folk", "folk", "folk", "folk", "folk")) {
 				if (n < spare.size()) spawn(role, "", List.of("", "farmer", "mason", "shepherd").get(r.nextInt(4)), spare.get(n++), -1, -1, 0);
 			}
 			int[] g = CityPlan.gate(city.seed(), city.plan(), 0);
@@ -311,14 +318,13 @@ public final class CityLife {
 		// ---- lamps and wonders ----------------------------------------------------------------------------------------
 
 		private boolean lit(Spot s) {
-			BlockState b = level.getBlockState(pos(s));
-			return !b.hasProperty(BlockStateProperties.LIT) || b.getValue(BlockStateProperties.LIT);
+			return !level.getBlockState(pos(s)).is(DARK.getBlock());
 		}
 
 		void lamp(Spot s, boolean on) {
 			BlockPos p = pos(s);
-			BlockState b = level.getBlockState(p);
-			if (b.hasProperty(BlockStateProperties.LIT) && b.getValue(BlockStateProperties.LIT) != on) level.setBlock(p, b.setValue(BlockStateProperties.LIT, on), 2);
+			BlockState b = level.getBlockState(p), want = on ? LIGHT : DARK;
+			if (b != want && (b == LIGHT || b == DARK)) level.setBlock(p, want, 2);
 		}
 
 		/** Lights the lamp he is standing by. */
@@ -369,7 +375,7 @@ public final class CityLife {
 		}
 
 		boolean whaleToday() {
-			return whaleDay != day() && Math.floorMod(day() * 31 + city.seed(), 3) == 0 && level.getNearestPlayer(city.x(), city.y(), city.z(), 110, false) != null;
+			return whaleDay != day() && Math.floorMod(day() * 31 + city.seed(), 3) == 0 && level.players().stream().anyMatch(p -> Math.hypot(p.getX() - city.x(), p.getZ() - city.z()) < 110);
 		}
 
 		void whale(Townsman by, boolean great) {
@@ -381,7 +387,8 @@ public final class CityLife {
 
 		/** Walks the plan a little each tick and notes what stood there and does not. A dozen gone at once is damage, not a thief. */
 		private void inspect() {
-			if (!wizardLights() || hurt != null || standing.length == 0) return;
+			if (resting > 0) resting--;
+			if (resting > 0 || !wizardLights() || hurt != null || standing.length == 0) return;
 			for (int i = 0; i < 2600; i++) {
 				long k = standing[cursor];
 				BlockPos p = new BlockPos(city.x() + Plot.kx(k), city.y() + Plot.ky(k), city.z() + Plot.kz(k));
@@ -412,8 +419,21 @@ public final class CityLife {
 		}
 
 		void mend(Townsman by) {
-			if (hurt != null) Wonders.mend(this, by, hurt);
+			if (hurt == null) return;
+			// He sees all of it, not only what was noticed first.
+			List<BlockPos> all = new ArrayList<>();
+			Set<BlockPos> goods = new HashSet<>();
+			for (Spot s : spots) if (s.kind().startsWith("stock")) goods.add(pos(s));
+			built.plan.plot.blocks.forEach((k, what) -> {
+				BlockPos p = new BlockPos(city.x() + Plot.kx(k), city.y() + Plot.ky(k), city.z() + Plot.kz(k));
+				if (CityStamp.state(what).canBeReplaced() || goods.contains(p) || !level.hasChunk(p.getX() >> 4, p.getZ() >> 4)) return;
+				if (level.getBlockState(p).canBeReplaced()) all.add(p);
+			});
+			Wonders.mend(this, by, all);
 			hurt = null;
+			missing.clear();
+			cursor = 0;
+			resting = 400;
 		}
 	}
 }
