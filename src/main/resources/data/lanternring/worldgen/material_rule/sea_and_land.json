@@ -362,6 +362,58 @@
 									}
 								},
 								{
+									"type": "minecraft:condition",
+									"if_true": {
+										"type": "minecraft:noise_threshold",
+										"noise": "minecraft:surface",
+										"min_threshold": 0.22,
+										"max_threshold": 0.3
+									},
+									"then_run": {
+										"type": "minecraft:sequence",
+										"sequence": [
+											{
+												"type": "minecraft:condition",
+												"if_true": "minecraft:not_underwater",
+												"then_run": {
+													"type": "minecraft:block",
+													"result_state": "minecraft:coarse_dirt"
+												}
+											},
+											{
+												"type": "minecraft:block",
+												"result_state": "minecraft:gravel"
+											}
+										]
+									}
+								},
+								{
+									"type": "minecraft:condition",
+									"if_true": {
+										"type": "minecraft:noise_threshold",
+										"noise": "minecraft:surface",
+										"min_threshold": 1.2,
+										"max_threshold": 9
+									},
+									"then_run": {
+										"type": "minecraft:sequence",
+										"sequence": [
+											{
+												"type": "minecraft:condition",
+												"if_true": "minecraft:not_underwater",
+												"then_run": {
+													"type": "minecraft:block",
+													"result_state": "minecraft:snow_block"
+												}
+											},
+											{
+												"type": "minecraft:block",
+												"result_state": "minecraft:gravel"
+											}
+										]
+									}
+								},
+								{
 									"type": "minecraft:sequence",
 									"sequence": [
 										{
@@ -518,6 +570,78 @@
 						"then_run": {
 							"type": "minecraft:sequence",
 							"sequence": [
+								{
+									"type": "minecraft:condition",
+									"if_true": {
+										"type": "minecraft:y_above",
+										"anchor": {
+											"absolute": 66
+										},
+										"surface_depth_multiplier": 0,
+										"add_stone_depth": false
+									},
+									"then_run": {
+										"type": "minecraft:sequence",
+										"sequence": [
+											{
+												"type": "minecraft:condition",
+												"if_true": {
+													"type": "minecraft:noise_threshold",
+													"noise": "minecraft:surface",
+													"min_threshold": -9,
+													"max_threshold": -0.55
+												},
+												"then_run": {
+													"type": "minecraft:block",
+													"result_state": "minecraft:basalt"
+												}
+											},
+											{
+												"type": "minecraft:condition",
+												"if_true": {
+													"type": "minecraft:noise_threshold",
+													"noise": "minecraft:surface",
+													"min_threshold": 0.3,
+													"max_threshold": 0.5
+												},
+												"then_run": {
+													"type": "minecraft:sequence",
+													"sequence": [
+														{
+															"type": "minecraft:condition",
+															"if_true": "minecraft:not_underwater",
+															"then_run": {
+																"type": "minecraft:block",
+																"result_state": "minecraft:moss_block"
+															}
+														},
+														{
+															"type": "minecraft:block",
+															"result_state": "minecraft:dirt"
+														}
+													]
+												}
+											},
+											{
+												"type": "minecraft:sequence",
+												"sequence": [
+													{
+														"type": "minecraft:condition",
+														"if_true": "minecraft:not_underwater",
+														"then_run": {
+															"type": "minecraft:block",
+															"result_state": "minecraft:grass_block"
+														}
+													},
+													{
+														"type": "minecraft:block",
+														"result_state": "minecraft:dirt"
+													}
+												]
+											}
+										]
+									}
+								},
 								{
 									"type": "minecraft:condition",
 									"if_true": {
@@ -764,7 +888,7 @@
 			"type": "minecraft:condition",
 			"if_true": {
 				"type": "minecraft:biome",
-				"biome_is": "lanternring:shard_fields"
+				"biome_is": "lanternring:baobab_savanna"
 			},
 			"then_run": {
 				"type": "minecraft:sequence",
@@ -780,12 +904,25 @@
 									"if_true": {
 										"type": "minecraft:noise_threshold",
 										"noise": "minecraft:surface",
-										"min_threshold": -0.2,
-										"max_threshold": -0.05
+										"min_threshold": -0.62,
+										"max_threshold": -0.38
 									},
 									"then_run": {
-										"type": "minecraft:block",
-										"result_state": "minecraft:calcite"
+										"type": "minecraft:sequence",
+										"sequence": [
+											{
+												"type": "minecraft:condition",
+												"if_true": "minecraft:not_underwater",
+												"then_run": {
+													"type": "minecraft:block",
+													"result_state": "minecraft:red_sand"
+												}
+											},
+											{
+												"type": "minecraft:block",
+												"result_state": "minecraft:sand"
+											}
+										]
 									}
 								},
 								{
@@ -793,12 +930,12 @@
 									"if_true": {
 										"type": "minecraft:noise_threshold",
 										"noise": "minecraft:surface",
-										"min_threshold": 0.5,
-										"max_threshold": 0.62
+										"min_threshold": 0.28,
+										"max_threshold": 0.45
 									},
 									"then_run": {
 										"type": "minecraft:block",
-										"result_state": "minecraft:calcite"
+										"result_state": "minecraft:coarse_dirt"
 									}
 								},
 								{
@@ -806,12 +943,12 @@
 									"if_true": {
 										"type": "minecraft:noise_threshold",
 										"noise": "minecraft:surface",
-										"min_threshold": 0.62,
+										"min_threshold": 0.7,
 										"max_threshold": 9
 									},
 									"then_run": {
 										"type": "minecraft:block",
-										"result_state": "minecraft:tuff"
+										"result_state": "minecraft:terracotta"
 									}
 								},
 								{
@@ -827,7 +964,7 @@
 										},
 										{
 											"type": "minecraft:block",
-											"result_state": "minecraft:gravel"
+											"result_state": "minecraft:red_sand"
 										}
 									]
 								}
@@ -845,12 +982,12 @@
 									"if_true": {
 										"type": "minecraft:noise_threshold",
 										"noise": "minecraft:surface",
-										"min_threshold": 0.4,
-										"max_threshold": 9
+										"min_threshold": -0.62,
+										"max_threshold": -0.38
 									},
 									"then_run": {
 										"type": "minecraft:block",
-										"result_state": "minecraft:calcite"
+										"result_state": "minecraft:red_sandstone"
 									}
 								},
 								{

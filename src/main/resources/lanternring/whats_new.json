@@ -2,6 +2,19 @@
 	"_readme": "The What's New book (WhatsNew.java). One entry per player-facing change, newest first within each date. Add new entries at the top with every jar. pass: the Blender pass label as written on the review site, or empty. steps: how to get there, one short line each. triggers: ids passed to WhatsNew.done (server) or sent by the client (lab.<row key>.<value> when a Ring Lab row is set); a trailing * matches any id starting with the rest. No triggers = ticked with Mark done only.",
 	"entries": [
 		{
+			"id": "biometen",
+			"date": "2026-12-15",
+			"pass": "BIOMETEN · The nine places made full",
+			"title": "The new places are full of life: herds, reefs, causeways, baobabs",
+			"steps": [
+				"Make a new world, then /locate biome lanternring:mammoth_steppe: tussocks, frost and flowers underfoot, ice-age boulders and lone larches, mammoth herds, horses and wolves, snow on the wind",
+				"Dive at /locate biome lanternring:twilight_sea: grey coral reefs lit by sea pickles, arches everywhere, fish, squid and glow squid",
+				"Abyssal plain: glowing glass sponges, brine lakes, whale skeletons every few hundred blocks",
+				"Redwoods: stumps, ferns to the knee, azaleas, foxes and wolves. Basalt coast: green headlands, columns stepping into the sea, driftwood",
+				"New: /locate biome lanternring:baobab_savanna: baobabs, termite towers, granite kopjes, camels and armadillos (it replaces the Shard Fields)"
+			]
+		},
+		{
 			"id": "moon_life",
 			"date": "2026-12-12",
 			"pass": "MOONLIFE · Life on the moon",

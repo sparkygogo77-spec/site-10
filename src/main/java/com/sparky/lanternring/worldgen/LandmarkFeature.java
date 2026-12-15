@@ -32,7 +32,9 @@ public record LandmarkFeature(Kind kind) implements Feature {
 
 	public enum Kind implements StringRepresentable {
 		GIANT_KELP, SEA_SPIRE, SEA_ARCH, LANTERN_STALK, WHALE_FALL, BLACK_SMOKER,
-		REDWOOD, YOUNG_REDWOOD, FALLEN_REDWOOD, BASALT_STACK, GLOW_CAP, CRYSTAL_CLUSTER, BOULDER, MAMMOTH_BONES;
+		REDWOOD, YOUNG_REDWOOD, FALLEN_REDWOOD, BASALT_STACK, GLOW_CAP, CRYSTAL_CLUSTER, BOULDER, MAMMOTH_BONES,
+		// BIOMETEN (15 Dec): what each place was missing at the feet, at eye height and on the horizon.
+		ERRATIC, REDWOOD_STUMP, SPONGE_REEF, GLASS_SPONGE, CAUSEWAY, DRIFTWOOD, BAOBAB, TERMITE_MOUND, KOPJE, BRINE_POOL;
 
 		@Override
 		public String getSerializedName() {
@@ -76,6 +78,16 @@ public record LandmarkFeature(Kind kind) implements Feature {
 			case GLOW_CAP -> glowCap(level, r, pos);
 			case CRYSTAL_CLUSTER -> crystalCluster(level, r, pos);
 			case BOULDER -> boulder(level, r, pos);
+			case ERRATIC -> erratic(level, r, pos);
+			case REDWOOD_STUMP -> redwoodStump(level, r, pos);
+			case SPONGE_REEF -> spongeReef(level, r, pos);
+			case GLASS_SPONGE -> glassSponge(level, r, pos);
+			case CAUSEWAY -> causeway(level, r, pos);
+			case DRIFTWOOD -> driftwood(level, r, pos);
+			case BAOBAB -> baobab(level, r, pos);
+			case TERMITE_MOUND -> termiteMound(level, r, pos);
+			case KOPJE -> kopje(level, r, pos);
+			case BRINE_POOL -> brinePool(level, r, pos);
 		}
 		return true;
 	}
@@ -382,6 +394,240 @@ public record LandmarkFeature(Kind kind) implements Feature {
 		double size = 1.1 + r.nextDouble() * 1.5;
 		for (int i = 0; i < lumps; i++) {
 			ball(level, r, pos.getX() + r.nextGaussian() * size * 0.6, pos.getY() - 0.4 + r.nextDouble() * size * 0.6, pos.getZ() + r.nextGaussian() * size * 0.6, size * (0.7 + r.nextDouble() * 0.5), rock, 0);
+		}
+	}
+
+	// ---- BIOMETEN: the new set pieces
+
+	/** A house-sized rock the ice left behind: lichen, snow on its back, smaller stones calved off around it. */
+	private static void erratic(WorldGenLevel level, RandomSource r, BlockPos pos) {
+		Skin rock = mix(Blocks.GRANITE, Blocks.ANDESITE, Blocks.ANDESITE, Blocks.STONE, Blocks.TUFF, Blocks.MOSSY_COBBLESTONE);
+		double size = 3 + r.nextDouble() * 2.6;
+		int lumps = 3 + r.nextInt(3);
+		for (int i = 0; i < lumps; i++) {
+			double s = size * (i == 0 ? 1 : 0.55 + r.nextDouble() * 0.35);
+			ball(level, r, pos.getX() + r.nextGaussian() * size * 0.4, pos.getY() - size * 0.3 + r.nextDouble() * size * 0.5, pos.getZ() + r.nextGaussian() * size * 0.4, s, rock, 0);
+		}
+		int reach = (int) Math.ceil(size * 1.6);
+		for (int x = -reach; x <= reach; x++) {
+			for (int z = -reach; z <= reach; z++) {
+				BlockPos top = new BlockPos(pos.getX() + x, floor(level, pos.getX() + x, pos.getZ() + z), pos.getZ() + z);
+				if (top.getY() < pos.getY() + 2 || !level.getBlockState(top.below()).isFaceSturdy(level, top.below(), Direction.UP)) continue;
+				double roll = r.nextDouble();
+				if (roll < 0.55) put(level, top, Blocks.SNOW.defaultBlockState().setValue(BlockStateProperties.LAYERS, 1 + r.nextInt(3)));
+				else if (roll < 0.75) put(level, top, Blocks.MOSS_CARPET.defaultBlockState());
+			}
+		}
+		for (int i = 0; i < 3 + r.nextInt(4); i++) {
+			double a = r.nextDouble() * Math.PI * 2, d = size + 1.5 + r.nextDouble() * 3;
+			int x = (int) Math.round(pos.getX() + Math.cos(a) * d), z = (int) Math.round(pos.getZ() + Math.sin(a) * d);
+			ball(level, r, x, floor(level, x, z) - 0.3, z, 0.7 + r.nextDouble() * 0.7, rock, 0);
+		}
+	}
+
+	/** What is left of a giant: a hollow ring of bark, ferns growing inside, roots running off over the ground. */
+	private static void redwoodStump(WorldGenLevel level, RandomSource r, BlockPos pos) {
+		double rad = 2 + r.nextDouble() * 1.4;
+		int tall = 2 + r.nextInt(4);
+		BlockState bark = Blocks.MANGROVE_WOOD.defaultBlockState();
+		int reach = (int) Math.ceil(rad) + 1;
+		for (int x = -reach; x <= reach; x++) {
+			for (int z = -reach; z <= reach; z++) {
+				double d = Math.hypot(x, z);
+				if (d > rad) continue;
+				BlockPos foot = new BlockPos(pos.getX() + x, pos.getY(), pos.getZ() + z);
+				if (d < rad - 1.1) {
+					if (r.nextInt(3) == 0) put(level, foot, (r.nextInt(4) == 0 ? Blocks.BROWN_MUSHROOM : Blocks.FERN).defaultBlockState());
+					continue;
+				}
+				int h = tall + (int) Math.round(Math.sin(Math.atan2(z, x) * 3 + rad) * 1.5);   // a torn, jagged rim
+				for (int y = -2; y < Math.max(1, h); y++) put(level, foot.above(y), bark);
+				if (r.nextInt(3) == 0) put(level, foot.above(Math.max(1, h)), Blocks.MOSS_CARPET.defaultBlockState());
+			}
+		}
+		for (int i = 0; i < 4 + r.nextInt(3); i++) {
+			double a = r.nextDouble() * Math.PI * 2, len = 3 + r.nextDouble() * 3;
+			for (double t = rad - 0.5; t < rad + len; t += 0.7) {
+				int x = (int) Math.round(pos.getX() + Math.cos(a) * t), z = (int) Math.round(pos.getZ() + Math.sin(a) * t);
+				put(level, new BlockPos(x, floor(level, x, z), z), bark);
+			}
+		}
+	}
+
+	/** A low reef of sponge and coral rubble, lit by sea pickles: the twilight sea's own lamps. */
+	private static void spongeReef(WorldGenLevel level, RandomSource r, BlockPos pos) {
+		if (pos.getY() > SEA - 8) return;
+		// Mostly grey dead coral and tuff, a touch of live blue and sponge yellow: loud colours read as a toy reef at this depth.
+		Skin reef = mix(Blocks.DEAD_BRAIN_CORAL_BLOCK, Blocks.DEAD_TUBE_CORAL_BLOCK, Blocks.DEAD_BUBBLE_CORAL_BLOCK, Blocks.TUFF, Blocks.DEAD_HORN_CORAL_BLOCK,
+				Blocks.DEAD_BRAIN_CORAL_BLOCK, Blocks.TUBE_CORAL_BLOCK, Blocks.WET_SPONGE, Blocks.TUFF, Blocks.DEAD_TUBE_CORAL_BLOCK);
+		int lumps = 3 + r.nextInt(4);
+		for (int i = 0; i < lumps; i++) {
+			int x = pos.getX() + (int) Math.round(r.nextGaussian() * 3), z = pos.getZ() + (int) Math.round(r.nextGaussian() * 3);
+			double s = 1.4 + r.nextDouble() * 1.8;
+			ball(level, r, x, floor(level, x, z) - 0.5 + r.nextDouble() * s * 0.6, z, s, reef, 0);
+		}
+		lights(level, r, pos, 7, 22, true);
+	}
+
+	/** Pale glass sponges on the abyss floor: stalks that glow white in the dark. */
+	private static void glassSponge(WorldGenLevel level, RandomSource r, BlockPos pos) {
+		int stalks = 3 + r.nextInt(5);
+		for (int i = 0; i < stalks; i++) {
+			int x = pos.getX() + r.nextInt(9) - 4, z = pos.getZ() + r.nextInt(9) - 4, y = floor(level, x, z);
+			if (y > 20 || !level.getBlockState(new BlockPos(x, y, z)).is(Blocks.WATER)) continue;
+			put(level, new BlockPos(x, y, z), Blocks.CALCITE.defaultBlockState());
+			int tall = 2 + r.nextInt(5);
+			for (int h = 1; h <= tall; h++) put(level, new BlockPos(x, y + h, z), Blocks.END_ROD.defaultBlockState().setValue(BlockStateProperties.FACING, Direction.UP));
+		}
+	}
+
+	/** A brine lake on the sea floor: a mirror sunk in a rim of white crust, mussels (glowing pickles) all round it. */
+	private static void brinePool(WorldGenLevel level, RandomSource r, BlockPos pos) {
+		if (pos.getY() > 10) return;
+		double rad = 3.5 + r.nextDouble() * 3.5;
+		int reach = (int) Math.ceil(rad) + 2, y = pos.getY();
+		for (int x = -reach; x <= reach; x++) {
+			for (int z = -reach; z <= reach; z++) {
+				double d = Math.hypot(x, z) / (rad * (1 + 0.18 * Math.sin(Math.atan2(z, x) * 3 + rad)));
+				BlockPos p = new BlockPos(pos.getX() + x, y - 1, pos.getZ() + z);
+				if (d < 1) {
+					force(level, p, Blocks.STAINED_GLASS.blue().defaultBlockState());
+					force(level, p.below(), Blocks.MUD.defaultBlockState());
+					for (int up = 0; up < 3; up++) if (!level.getBlockState(p.above(up + 1)).is(Blocks.WATER)) force(level, p.above(up + 1), Blocks.WATER.defaultBlockState());
+				} else if (d < 1.35) {
+					force(level, p, Blocks.CALCITE.defaultBlockState());
+					put(level, p.above(), r.nextInt(3) == 0 ? pickles(r) : Blocks.WATER.defaultBlockState());
+				}
+			}
+		}
+		scatter(level, r, pos, 12, 16, WorldBlocks.TUBE_WORMS);
+	}
+
+	/** Six-sided columns stepping down from the land into the sea, mossed where the spray does not reach. */
+	private static void causeway(WorldGenLevel level, RandomSource r, BlockPos pos) {
+		double rad = 6 + r.nextDouble() * 6;
+		double seaX = 0, seaZ = 0;
+		int lowest = Integer.MAX_VALUE;
+		for (int i = 0; i < 8; i++) {   // which way the sea is
+			double a = i * Math.PI / 4;
+			int f = floor(level, pos.getX() + (int) (Math.cos(a) * 12), pos.getZ() + (int) (Math.sin(a) * 12));
+			if (f < lowest) {
+				lowest = f;
+				seaX = Math.cos(a);
+				seaZ = Math.sin(a);
+			}
+		}
+		if (lowest > SEA + 6) return;   // only near the water
+		int reach = (int) Math.ceil(rad);
+		long salt = r.nextLong();
+		for (int x = -reach; x <= reach; x++) {
+			for (int z = -reach; z <= reach; z++) {
+				double edge = rad * (1 + 0.2 * Math.sin(Math.atan2(z, x) * 4 + rad));
+				if (Math.hypot(x, z) > edge) continue;
+				int bx = pos.getX() + x, bz = pos.getZ() + z, f = floor(level, bx, bz);
+				int cell = Math.floorDiv(bx + Math.floorMod(Math.floorDiv(bz, 2), 2), 2) * 31 + Math.floorDiv(bz, 2);
+				double own = new java.util.Random(salt ^ cell * 0x9E3779B9L).nextDouble();
+				double t = (x * seaX + z * seaZ) / rad;   // -1 inland, 1 out at sea
+				int top = (int) Math.round(SEA + 3 - t * 5 + own * 2.4);
+				if (top < f - 1) continue;
+				BlockState col = (own > 0.82 ? Blocks.SMOOTH_BASALT : own < 0.12 ? Blocks.POLISHED_BASALT : Blocks.BASALT).defaultBlockState();
+				for (int y = f - 2; y <= top; y++) put(level, new BlockPos(bx, y, bz), col);
+				BlockPos cap = new BlockPos(bx, top + 1, bz);
+				if (top >= SEA && t < 0.2 && own > 0.55) put(level, cap, Blocks.MOSS_CARPET.defaultBlockState());
+				else if (top < SEA - 1 && own > 0.7) put(level, cap, pickles(r));
+			}
+		}
+	}
+
+	/** Sea-bleached logs thrown up on the black sand. */
+	private static void driftwood(WorldGenLevel level, RandomSource r, BlockPos pos) {
+		boolean alongX = r.nextBoolean();
+		Block wood = r.nextBoolean() ? Blocks.STRIPPED_BIRCH_LOG : Blocks.STRIPPED_OAK_LOG;
+		BlockState log = wood.defaultBlockState().setValue(RotatedPillarBlock.AXIS, alongX ? Direction.Axis.X : Direction.Axis.Z);
+		int len = 3 + r.nextInt(5);
+		for (int s = 0; s < len; s++) {
+			int x = pos.getX() + (alongX ? s : 0), z = pos.getZ() + (alongX ? 0 : s);
+			put(level, new BlockPos(x, floor(level, x, z), z), log);
+		}
+		if (r.nextBoolean()) put(level, pos.offset(alongX ? 1 : -1, 1, alongX ? -1 : 1), Blocks.DEAD_BUSH.defaultBlockState());
+	}
+
+	/** A baobab: a bottle of a trunk, then a crown of short thick limbs with flat tufts of leaves on their ends. */
+	private static void baobab(WorldGenLevel level, RandomSource r, BlockPos pos) {
+		BlockState below = level.getBlockState(pos.below());
+		if (!below.is(BlockTags.DIRT) && !below.is(Blocks.GRASS_BLOCK) && !below.is(Blocks.COARSE_DIRT) && !below.is(Blocks.RED_SAND)) return;
+		int tall = 10 + r.nextInt(8);
+		double base = 2.1 + r.nextDouble() * 1.3, cx = pos.getX() + 0.5, cz = pos.getZ() + 0.5, turn = r.nextDouble() * 6;
+		BlockState bark = Blocks.PACKED_MUD.defaultBlockState(), ridge = Blocks.STRIPPED_JUNGLE_WOOD.defaultBlockState();
+		int reach = (int) Math.ceil(base * 1.35) + 1;
+		for (int x = -reach; x <= reach; x++) {
+			for (int z = -reach; z <= reach; z++) {
+				double d = Math.hypot(x, z), rib = Math.cos(Math.atan2(z, x) * 7 + turn);
+				for (int h = tall; h >= -4; h--) {
+					double up = Math.max(0, h) / (double) tall;
+					double rad = base * (1 + 0.3 * Math.sin(Math.PI * Math.min(1, up * 1.15))) * (up > 0.85 ? 1 - (up - 0.85) * 3 : 1) + 0.15 * rib;
+					if (d > rad) continue;
+					BlockPos p = BlockPos.containing(cx + x, pos.getY() + h, cz + z);
+					if (h < 0 && level.getBlockState(p).isFaceSturdy(level, p, Direction.UP)) break;
+					put(level, p, rib > 0.75 && d > rad - 1 ? ridge : bark);
+				}
+			}
+		}
+		BlockState limb = Blocks.JUNGLE_WOOD.defaultBlockState();
+		Skin leaf = (rr, up) -> Blocks.ACACIA_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+		int limbs = 5 + r.nextInt(4);
+		for (int i = 0; i < limbs; i++) {
+			double yaw = turn + i * Math.PI * 2 / limbs + r.nextDouble() * 0.4, rise = 0.6 + r.nextDouble() * 0.6, len = 4 + r.nextDouble() * 3;
+			double x = cx, y = pos.getY() + tall - 1, z = cz;
+			for (double t = 0; t <= len; t += 0.6) {
+				x = cx + Math.cos(yaw) * t;
+				z = cz + Math.sin(yaw) * t;
+				y = pos.getY() + tall - 1 + t * rise;
+				put(level, BlockPos.containing(x, y, z), limb);
+			}
+			flatBall(level, r, x, y + 0.6, z, 1.5 + r.nextDouble() * 0.9, leaf);
+		}
+	}
+
+	/** A termite tower: a lumpy red spire with smaller ones leaning on it. */
+	private static void termiteMound(WorldGenLevel level, RandomSource r, BlockPos pos) {
+		Skin clay = mix(Blocks.DYED_TERRACOTTA.red(), Blocks.DYED_TERRACOTTA.red(), Blocks.TERRACOTTA, Blocks.COARSE_DIRT, Blocks.DYED_TERRACOTTA.brown());
+		int spires = 1 + r.nextInt(3);
+		for (int i = 0; i < spires; i++) {
+			double x = pos.getX() + (i == 0 ? 0 : r.nextGaussian() * 1.4), z = pos.getZ() + (i == 0 ? 0 : r.nextGaussian() * 1.4);
+			int tall = (i == 0 ? 5 : 2) + r.nextInt(i == 0 ? 5 : 3);
+			for (int h = -1; h <= tall; h++) {
+				double up = Math.max(0, h) / (double) tall;
+				disc(level, r, x + Math.sin(h * 0.7) * 0.3, pos.getY() + h, z, 1.7 * (1 - up) + 0.45, h, clay, up);
+			}
+		}
+	}
+
+	/** A heap of round granite boulders, the kind lions sleep on. */
+	private static void kopje(WorldGenLevel level, RandomSource r, BlockPos pos) {
+		Skin rock = mix(Blocks.GRANITE, Blocks.GRANITE, Blocks.GRANITE, Blocks.POLISHED_GRANITE, Blocks.STONE);
+		int stones = 3 + r.nextInt(4);
+		for (int i = 0; i < stones; i++) {
+			double s = 1.6 + r.nextDouble() * 1.6, a = r.nextDouble() * Math.PI * 2, out = i < 3 ? 2.5 : 0.8;
+			double x = pos.getX() + Math.cos(a) * out, z = pos.getZ() + Math.sin(a) * out;
+			ball(level, r, x, pos.getY() - 0.5 + (i < 3 ? 0 : s + 1), z, s, rock, 0);
+		}
+		scatter(level, r, pos, 9, 12, Blocks.SHORT_DRY_GRASS);
+	}
+
+	private static BlockState pickles(RandomSource r) {
+		return Blocks.SEA_PICKLE.defaultBlockState().setValue(BlockStateProperties.PICKLES, 1 + r.nextInt(4));
+	}
+
+	/** Sea pickles and coral fans on any top they can hold to. */
+	private static void lights(WorldGenLevel level, RandomSource r, BlockPos pos, int reach, int count, boolean fans) {
+		for (int i = 0; i < count; i++) {
+			int x = pos.getX() + (int) Math.round(r.nextGaussian() * reach / 2.5), z = pos.getZ() + (int) Math.round(r.nextGaussian() * reach / 2.5);
+			if (Math.abs(x - pos.getX()) > 15 || Math.abs(z - pos.getZ()) > 15) continue;
+			BlockPos p = new BlockPos(x, floor(level, x, z), z);
+			if (!level.getBlockState(p).is(Blocks.WATER) || !level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP)) continue;
+			int pick = r.nextInt(fans ? 4 : 1);
+			force(level, p, pick == 0 ? pickles(r) : (pick == 1 ? Blocks.TUBE_CORAL_FAN : pick == 2 ? Blocks.DEAD_BRAIN_CORAL_FAN : Blocks.DEAD_HORN_CORAL_FAN).defaultBlockState());
 		}
 	}
 

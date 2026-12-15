@@ -5,24 +5,21 @@
 		"entries": [
 			{
 				"data": {
-					"id": "minecraft:short_grass"
+					"id": "minecraft:tall_dry_grass"
 				},
-				"weight": 10
+				"weight": 6
 			},
 			{
 				"data": {
-					"id": "lanternring:crystal_bud",
-					"properties": {
-						"waterlogged": "false"
-					}
+					"id": "minecraft:tall_grass"
 				},
 				"weight": 2
 			},
 			{
 				"data": {
-					"id": "minecraft:tall_dry_grass"
+					"id": "minecraft:short_dry_grass"
 				},
-				"weight": 1
+				"weight": 3
 			}
 		]
 	}

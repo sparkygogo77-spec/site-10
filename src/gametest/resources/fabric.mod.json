@@ -23,6 +23,7 @@
 			"com.sparky.lanternring.test.BulletWoundServerTest",
 			"com.sparky.lanternring.test.WoundsAllServerTest",
 			"com.sparky.lanternring.test.GunBenchServerTest",
+			"com.sparky.lanternring.test.BiometenServerTest",
 			"com.sparky.lanternring.test.MoonWoundsTest",
 			"com.sparky.lanternring.test.GreenPowerServerTest"
 		],

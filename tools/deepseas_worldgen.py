@@ -139,16 +139,21 @@ surface = seq(
     biome('vent_trench', seq(patch(-9, -0.3, block('blackstone')), patch(-0.05, 0.12, block('tuff')), patch(0.4, 9, block('gravel')),
                              block('smooth_basalt')), block('basalt')),
     biome('mammoth_steppe', seq(patch(-0.75, -0.5, seq(when(DRY, block('coarse_dirt')), block('gravel'))), patch(0.6, 0.8, block('gravel')),
+                                patch(0.22, 0.3, seq(when(DRY, block('coarse_dirt')), block('gravel'))), patch(1.2, 9, seq(when(DRY, block('snow_block')), block('gravel'))),
                                 grass('gravel')), block('dirt')),
     biome('redwood_giants', seq(patch(-9, -0.15, seq(when(DRY, block('podzol')), block('dirt'))), patch(0.35, 0.6, seq(when(DRY, block('moss_block')), block('dirt'))),
                                 patch(0.0, 0.15, block('coarse_dirt')), grass()), block('dirt')),
-    biome('basalt_coast', seq(patch(-9, -0.5, block('basalt')), patch(0.55, 9, block('gravel')), patch(0.16, 0.34, seq(when(DRY, block('moss_block')), block('lanternring:black_sand'))), patch(-0.2, -0.12, block('tuff')),
+    # D: green headlands over black beaches. Above y 66 the tops are grass and moss with basalt showing through.
+    biome('basalt_coast', seq(when({'type': 'minecraft:y_above', 'anchor': {'absolute': 66}, 'surface_depth_multiplier': 0, 'add_stone_depth': False},
+                                   seq(patch(-9, -0.55, block('basalt')), patch(0.3, 0.5, seq(when(DRY, block('moss_block')), block('dirt'))), grass())),
+                              patch(-9, -0.5, block('basalt')), patch(0.55, 9, block('gravel')), patch(0.16, 0.34, seq(when(DRY, block('moss_block')), block('lanternring:black_sand'))), patch(-0.2, -0.12, block('tuff')),
                               block('lanternring:black_sand')),
           seq(patch(-9, -0.2, block('basalt')), block('blackstone'))),
     biome('glow_marsh', seq(pool, patch(-9, -0.35, block('mud')), patch(0.4, 0.7, seq(when(DRY, block('moss_block')), block('mud'))), grass('mud')),
           seq(patch(-9, 0, block('mud')), block('dirt'))),
-    biome('shard_fields', seq(patch(-0.2, -0.05, block('calcite')), patch(0.5, 0.62, block('calcite')), patch(0.62, 9, block('tuff')), grass('gravel')),
-          seq(patch(0.4, 9, block('calcite')), block('dirt'))),
+    biome('baobab_savanna', seq(patch(-0.62, -0.38, seq(when(DRY, block('red_sand')), block('sand'))), patch(0.28, 0.45, block('coarse_dirt')),
+                                patch(0.7, 9, block('terracotta')), grass('red_sand')),
+          seq(patch(-0.62, -0.38, block('red_sandstone')), block('dirt'))),
 )
 out('worldgen/material_rule/sea_and_land', surface)
 rule = van('material_rule/overworld')
@@ -186,6 +191,10 @@ def spot(count=None, rare=None, height='OCEAN_FLOOR', dry=False):
     return p
 
 
+def survives(sapling):
+    return [{'type': 'minecraft:block_predicate_filter', 'predicate': {'type': 'minecraft:would_survive', 'state': 'minecraft:' + sapling}}]
+
+
 def patches(clumps, tries, spread, water=False, rare=None):
     """Clumps of small things, each clump of {tries} around its middle."""
     tri = lambda n: {'type': 'minecraft:trapezoid', 'min': -n, 'max': n, 'plateau': 0}
@@ -201,19 +210,30 @@ def patches(clumps, tries, spread, water=False, rare=None):
 FEATURES = {
     'sea_spire': (2, landmark('sea_spire'), spot(1)),
     'sea_arch': (2, landmark('sea_arch'), spot(rare=7)),
-    'black_smoker': (2, landmark('black_smoker'), spot(rare=2)),
+    'twilight_arch': (2, landmark('sea_arch'), spot(rare=3)),
+    'sponge_reef': (2, landmark('sponge_reef'), spot(2)),
+    'brine_pool': (2, landmark('brine_pool'), spot(rare=5)),
+    'erratic': (2, landmark('erratic'), spot(rare=3, dry=True)),
+    'causeway': (2, landmark('causeway'), spot(1)),
+    'termite_mound': (2, landmark('termite_mound'), spot(rare=2, dry=True)),
+    'kopje': (2, landmark('kopje'), spot(rare=5, dry=True)),
+    'redwood_stump': (2, landmark('redwood_stump'), spot(rare=3, dry=True)),
+    'black_smoker': (2, landmark('black_smoker'), spot(1)),
     'basalt_stack': (2, landmark('basalt_stack'), spot(rare=3)),
     'boulder': (2, landmark('boulder'), spot(rare=3, dry=True)),
-    'crystal_cluster': (2, landmark('crystal_cluster'), spot(rare=2, dry=True)),
-    'whale_fall': (2, landmark('whale_fall'), spot(rare=28)),
+    'whale_fall': (2, landmark('whale_fall'), spot(rare=10)),
     'abyss_rock': (2, landmark('boulder'), spot(rare=3)),
-    'mammoth_bones': (2, landmark('mammoth_bones'), spot(rare=60, dry=True)),
+    'mammoth_bones': (2, landmark('mammoth_bones'), spot(rare=24, dry=True)),
     'fallen_redwood': (9, landmark('fallen_redwood'), spot(rare=7, dry=True)),
     'redwood': (9, landmark('redwood'), spot(2, dry=True)),
     'young_redwood': (9, landmark('young_redwood'), spot(1, dry=True)),
     'glow_cap': (9, landmark('glow_cap'), spot(4, dry=True)),
     'giant_kelp': (9, landmark('giant_kelp'), spot(7)),
-    'lantern_stalk': (9, landmark('lantern_stalk'), spot(rare=2)),
+    'lantern_stalk': (9, landmark('lantern_stalk'), spot(1)),
+    'glass_sponge': (9, landmark('glass_sponge'), spot(2)),
+    'driftwood': (9, landmark('driftwood'), spot(rare=3, dry=True)),
+    'baobab': (9, landmark('baobab'), spot(rare=2, dry=True)),
+    'steppe_larch': (9, 'minecraft:spruce', spot(rare=10, dry=True) + survives('spruce_sapling')),
     'sea_meadow': (9, {'type': 'minecraft:simple_block', 'to_place': {'id': 'minecraft:seagrass'}}, patches(2, 40, 7, water=True)),
     'deep_polyps': (9, simple(('lanternring:glow_polyp', 1), water=True), patches(1, 9, 4, water=True, rare=2)),
     'trench_worms': (9, simple(('lanternring:tube_worms', 3), ('lanternring:glow_polyp', 1), water=True), patches(1, 18, 4, water=True)),
@@ -222,11 +242,24 @@ FEATURES = {
     'redwood_floor': (9, simple(('fern', 10), ('leaf_litter', 5), ('brown_mushroom', 1), ('sweet_berry_bush', 1)), patches(7, 20, 7)),
     'coast_scrub': (9, simple(('short_dry_grass', 3), ('dead_bush', 1)), patches(1, 8, 5, rare=2)),
     'marsh_glow': (9, simple(('lanternring:glow_polyp', 1), ('firefly_bush', 3), ('short_grass', 8), ('fern', 3)), patches(5, 18, 6)),
-    'shard_grass': (9, simple(('short_grass', 10), ('lanternring:crystal_bud', 2), ('tall_dry_grass', 1)), patches(5, 18, 7)),
+    'steppe_tussock': (9, simple(('tall_dry_grass', 6), ('tall_grass', 2), ('short_dry_grass', 3)), patches(6, 16, 6)),
+    'steppe_flowers': (9, simple(('cornflower', 2), ('oxeye_daisy', 2), ('allium', 1)), patches(1, 14, 5, rare=3)),
+    'steppe_frost': (9, simple(('snow', 1)), patches(1, 60, 6, rare=9)),
+    'redwood_ferns': (9, simple(('large_fern', 4), ('fern', 4), ('moss_carpet', 3)), patches(6, 24, 7)),
+    'redwood_azalea': (9, simple(('azalea', 2), ('flowering_azalea', 1)), patches(1, 6, 5, rare=2)),
+    'twilight_grass': (9, simple(('tall_seagrass', 1), ('seagrass', 3)), patches(3, 20, 6, water=True)),
+    'savanna_grass': (9, simple(('short_dry_grass', 6), ('tall_dry_grass', 5), ('short_grass', 3), ('bush', 1)), patches(8, 20, 7)),
 }
 for name, (_, feature, placement) in FEATURES.items():
+    if isinstance(feature, str):   # a vanilla feature, placed our way
+        out(f'worldgen/placed_feature/{name}', {'feature': feature, 'placement': placement})
+        continue
     out(f'worldgen/feature/{name}', feature)
     out(f'worldgen/placed_feature/{name}', {'feature': f'lanternring:{name}', 'placement': placement})
+for gone in ('shard_grass', 'crystal_cluster'):   # Shard Fields went (J: 3/10); the crystal blocks stay
+    for kind in ('feature', 'placed_feature'):
+        (ROOT / 'lanternring' / f'worldgen/{kind}/{gone}.json').unlink(missing_ok=True)
+(ROOT / 'lanternring' / 'worldgen/biome/shard_fields.json').unlink(missing_ok=True)
 
 
 # ---- Biomes --------------------------------------------------------------------------------------------------------
@@ -252,59 +285,80 @@ snow = lambda kind, p: {'argument': [{'particle': {'type': 'minecraft:' + kind},
 SEA_PLANTS = ('trees_water', 'flower_default', 'patch_grass_badlands', 'brown_mushroom_normal', 'red_mushroom_normal', 'patch_pumpkin',
               'patch_sugar_cane', 'patch_firefly_bush_near_water', 'seagrass_deep', 'kelp_cold', 'disk_sand', 'disk_clay', 'disk_gravel')
 
-make('kelp_cathedral', 'deep_ocean', features=['giant_kelp', 'sea_meadow', 'sea_spire'],
+make('kelp_cathedral', 'deep_ocean', features=['abyss_rock', 'giant_kelp', 'sea_meadow', 'sea_spire'],
      effects={'water_color': '#2f7f8c'},
      attributes={'visual/water_fog_color': '#0d4a4a', 'visual/water_fog_end_distance': times(0.8)},
-     spawns={'water_ambient': [('cod', 12, 4, 8), ('salmon', 8, 3, 5)], 'water_creature': [('dolphin', 2, 1, 2), ('squid', 2, 1, 3), ('nautilus', 5, 1, 1)]})
-make('twilight_sea', 'deep_ocean', SEA_PLANTS, ['sea_spire', 'sea_arch', 'deep_polyps'],
+     spawns={'water_ambient': [('cod', 16, 6, 10), ('salmon', 8, 3, 5)], 'water_creature': [('dolphin', 3, 2, 4), ('squid', 3, 1, 3), ('nautilus', 5, 1, 1)]})
+# E leads (6/10): a reef you can swim through, lit by pickles, arches on every skyline, marine snow falling, fish everywhere.
+make('twilight_sea', 'deep_ocean', SEA_PLANTS, ['sea_spire', 'twilight_arch', 'sponge_reef', 'deep_polyps', 'twilight_grass'],
      effects={'water_color': '#2a56b0'},
-     attributes={'visual/water_fog_color': '#0a3070', 'visual/water_fog_end_distance': times(1.0), 'visual/ambient_light_color': '#12233a',
-                 'visual/ambient_particles': snow('white_ash', 0.004)},
-     spawns={'underground_water_creature': [('glow_squid', 20, 3, 6)], 'water_creature': [('squid', 10, 2, 4), ('nautilus', 5, 1, 1)]})
-make('abyssal_plain', 'deep_ocean', SEA_PLANTS, ['whale_fall', 'lantern_stalk', 'deep_polyps', 'abyss_rock'],
+     attributes={'visual/water_fog_color': '#0b3a86', 'visual/water_fog_end_distance': times(1.15), 'visual/ambient_light_color': '#1a3050',
+                 'visual/ambient_particles': snow('white_ash', 0.009)},
+     spawns={'underground_water_creature': [('glow_squid', 24, 3, 6)], 'water_ambient': [('cod', 10, 5, 9)],
+             'water_creature': [('squid', 12, 2, 4), ('nautilus', 6, 1, 2), ('dolphin', 2, 2, 3)]})
+# F: still soft and dark, but now there are glass sponges, brine lakes, lantern stalks everywhere and whales every few hundred blocks.
+make('abyssal_plain', 'deep_ocean', SEA_PLANTS, ['brine_pool', 'whale_fall', 'abyss_rock', 'lantern_stalk', 'glass_sponge', 'deep_polyps'],
      effects={'water_color': '#1c3a86'},
-     attributes={'visual/water_fog_color': '#041226', 'visual/water_fog_end_distance': times(2.4), 'visual/ambient_light_color': '#0d1a2c',
-                 'visual/ambient_particles': snow('white_ash', 0.012)},
-     spawns={'underground_water_creature': [('glow_squid', 30, 2, 5)], 'water_creature': [('nautilus', 5, 1, 1)]})
+     attributes={'visual/water_fog_color': '#06183a', 'visual/water_fog_end_distance': times(2.0), 'visual/ambient_light_color': '#13233c',
+                 'visual/ambient_particles': snow('white_ash', 0.02)},
+     spawns={'underground_water_creature': [('glow_squid', 36, 3, 6)], 'water_creature': [('nautilus', 8, 1, 2)]})
 make('vent_trench', 'deep_ocean', SEA_PLANTS, ['black_smoker', 'trench_worms'],
      effects={'water_color': '#18285c'},
      attributes={'visual/water_fog_color': '#140e16', 'visual/water_fog_end_distance': times(2.2), 'visual/ambient_light_color': '#1d1418',
                  'visual/ambient_particles': snow('ash', 0.02)},
-     spawns={'underground_water_creature': [('glow_squid', 12, 1, 3)], 'water_creature': [('nautilus', 5, 1, 1)]})
+     spawns={'underground_water_creature': [('glow_squid', 18, 2, 4)], 'water_creature': [('nautilus', 5, 1, 1)]})
 
-make('mammoth_steppe', 'plains', ('patch_tall_grass_2', 'trees_plains', 'patch_grass_plain', 'patch_bush', 'patch_pumpkin'),
-     ['boulder', 'mammoth_bones', 'steppe_grass', 'steppe_heather'],
-     effects={'grass_color': '#b3a65c', 'foliage_color': '#8f9a4e', 'dry_foliage_color': '#b08a4a', 'water_color': '#4a7fae'},
-     attributes={'visual/sky_color': '#9dbfe8', 'visual/fog_color': '#d6dfe6'},
-     spawns={'creature': [('lanternring:mammoth', 8, 2, 4), ('horse', 5, 2, 5), ('sheep', 8, 2, 4), ('rabbit', 5, 2, 3), ('wolf', 3, 2, 4)]},
+# A leads (6/10): knee-high tussocks, frost and flowers at your feet; erratics, lone larches and herds at eye height;
+# snow drifting on the wind and a pale cold sky on the horizon.
+make('mammoth_steppe', 'plains', ('patch_tall_grass_2', 'trees_plains', 'patch_grass_plain', 'patch_bush', 'patch_pumpkin', 'flower_plains'),
+     ['erratic', 'boulder', 'mammoth_bones', 'steppe_larch', 'steppe_grass', 'steppe_tussock', 'steppe_heather', 'steppe_flowers', 'steppe_frost'],
+     effects={'grass_color': '#b8a85a', 'foliage_color': '#8f9a4e', 'dry_foliage_color': '#b08a4a', 'water_color': '#4a7fae'},
+     attributes={'visual/sky_color': '#a8c8ee', 'visual/fog_color': '#dfe6ec', 'visual/ambient_particles': snow('snowflake', 0.0012),
+                 'gameplay/creature_world_gen_spawn_probability': 0.16},
+     spawns={'creature': [('lanternring:mammoth', 10, 2, 4), ('horse', 6, 3, 6), ('sheep', 6, 3, 5), ('rabbit', 6, 2, 4), ('wolf', 3, 3, 5),
+                          ('fox', 3, 1, 2), ('goat', 3, 2, 3)]},
      temperature=0.25, downfall=0.3)
+# B: same giants, but spaced round clearings, stumps and fallen trunks, ferns to the knee, azaleas, spores drifting in the light.
 make('redwood_giants', 'old_growth_pine_taiga', ('trees_old_growth_pine_taiga', 'patch_dead_bush'),
-     ['fallen_redwood', 'redwood', 'young_redwood', 'redwood_floor', 'boulder'],
-     effects={'grass_color': '#5f8f45', 'foliage_color': '#4f7f3c', 'water_color': '#3f7f9a'},
-     attributes={'visual/sky_color': '#a9c6dc', 'visual/fog_color': '#c3d2d0'}, temperature=0.5, downfall=0.9)
+     ['redwood_stump', 'boulder', 'fallen_redwood', 'redwood', 'young_redwood', 'redwood_floor', 'redwood_ferns', 'redwood_azalea'],
+     effects={'grass_color': '#5f9a45', 'foliage_color': '#4f8a3c', 'water_color': '#3f7f9a'},
+     attributes={'visual/sky_color': '#b4cfe0', 'visual/fog_color': '#cfdcd2', 'visual/ambient_particles': snow('spore_blossom_air', 0.003),
+                 'gameplay/creature_world_gen_spawn_probability': 0.12},
+     spawns={'creature': [('fox', 8, 2, 4), ('wolf', 6, 3, 5), ('rabbit', 6, 2, 3), ('chicken', 3, 2, 3), ('frog', 2, 1, 2)]},
+     temperature=0.5, downfall=0.9)
+# D: the columns now step down from the grass into the surf as a causeway; arches offshore, driftwood and pickles in the shallows.
 make('basalt_coast', 'beach', ('flower_default', 'patch_grass_badlands', 'patch_pumpkin', 'disk_sand', 'disk_clay'),
-     ['basalt_stack', 'coast_scrub'],
-     effects={'grass_color': '#7f9a4a', 'water_color': '#1f8f9c'},
-     attributes={'visual/sky_color': '#8fb4d8', 'visual/fog_color': '#c9d3da'}, temperature=0.8)
+     ['causeway', 'basalt_stack', 'sea_arch', 'driftwood', 'coast_scrub', 'sea_meadow'],
+     effects={'grass_color': '#6f9a4a', 'water_color': '#1f9fac'},
+     attributes={'visual/sky_color': '#8fb4d8', 'visual/fog_color': '#c9d3da', 'visual/ambient_particles': snow('falling_water', 0.0015),
+                 'gameplay/creature_world_gen_spawn_probability': 0.1},
+     spawns={'creature': [('goat', 6, 2, 3), ('rabbit', 4, 2, 3), ('frog', 3, 1, 2)], 'water_creature': [('dolphin', 2, 2, 3), ('squid', 3, 1, 3)],
+             'water_ambient': [('cod', 8, 3, 6)]},
+     temperature=0.8)
 make('glow_marsh', 'swamp', ('trees_swamp',), ['glow_cap', 'marsh_glow'],
      effects={'grass_color': '#3f7a5c', 'foliage_color': '#3c7d60', 'water_color': '#2c8f84'},
      attributes={'visual/sky_color': '#7fa6b8', 'visual/fog_color': '#9cc2b6', 'visual/water_fog_color': '#0c3a36',
-                 'visual/ambient_particles': snow('warped_spore', 0.004)})
-make('shard_fields', 'savanna', ('trees_savanna', 'patch_tall_grass', 'patch_grass_savanna'), ['crystal_cluster', 'shard_grass'],
-     effects={'grass_color': '#6fae6a', 'foliage_color': '#5f9f5c', 'water_color': '#3fae8e'},
-     attributes={'visual/sky_color': '#8fc7c0', 'visual/fog_color': '#cfe6da'})
+                 'visual/ambient_particles': snow('warped_spore', 0.004)},
+     spawns={'creature': [('frog', 10, 2, 5)]})
+# I's replacement (Shard Fields went, 3/10): red earth and gold grass, bottle-trunked baobabs over acacias, termite towers, granite kopjes.
+make('baobab_savanna', 'savanna', ('patch_tall_grass',), ['termite_mound', 'kopje', 'baobab', 'savanna_grass'],
+     effects={'grass_color': '#bfb04a', 'foliage_color': '#8fa03c', 'dry_foliage_color': '#c09040', 'water_color': '#3f9e8e'},
+     attributes={'visual/sky_color': '#9cc4ee', 'visual/fog_color': '#ead8b8', 'visual/ambient_particles': snow('white_ash', 0.0008),
+                 'gameplay/creature_world_gen_spawn_probability': 0.16},
+     spawns={'creature': [('horse', 6, 3, 6), ('camel', 3, 1, 2), ('armadillo', 6, 1, 3), ('llama', 4, 3, 5), ('rabbit', 3, 2, 3)]},
+     temperature=2.0, downfall=0.0)
 
 # ---- Tags: which vanilla things belong in ours -----------------------------------------------------------------------
 L = lambda *n: ['lanternring:' + x for x in n]
 SEA = L('kelp_cathedral', 'twilight_sea', 'abyssal_plain', 'vent_trench')
-LAND = L('mammoth_steppe', 'redwood_giants', 'basalt_coast', 'glow_marsh', 'shard_fields')
+LAND = L('mammoth_steppe', 'redwood_giants', 'basalt_coast', 'glow_marsh', 'baobab_savanna')
 TAGS = {
     'is_overworld': SEA + LAND, 'is_ocean': SEA, 'is_taiga': L('redwood_giants'), 'is_forest': L('redwood_giants'), 'is_beach': L('basalt_coast'),
-    'is_savanna': L('shard_fields'), 'spawns_cold_variant_farm_animals': L('mammoth_steppe'), 'allows_surface_slime_spawns': L('glow_marsh'),
-    'has_structure/mineshaft': L('mammoth_steppe', 'glow_marsh', 'shard_fields'), 'has_structure/village_taiga': L('mammoth_steppe'),
-    'has_structure/village_plains': L('shard_fields'), 'has_structure/pillager_outpost': L('mammoth_steppe'),
+    'is_savanna': L('baobab_savanna'), 'spawns_cold_variant_farm_animals': L('mammoth_steppe'), 'allows_surface_slime_spawns': L('glow_marsh'),
+    'has_structure/mineshaft': L('mammoth_steppe', 'glow_marsh', 'baobab_savanna'), 'has_structure/village_taiga': L('mammoth_steppe'),
+    'has_structure/village_plains': L('baobab_savanna'), 'has_structure/pillager_outpost': L('mammoth_steppe'),
     'has_structure/swamp_hut': L('glow_marsh'), 'has_structure/trail_ruins': L('redwood_giants'), 'has_structure/trial_chambers': LAND,
-    'has_structure/ruined_portal_standard': L('mammoth_steppe', 'shard_fields'), 'has_structure/ruined_portal_swamp': L('glow_marsh'),
+    'has_structure/ruined_portal_standard': L('mammoth_steppe', 'baobab_savanna'), 'has_structure/ruined_portal_swamp': L('glow_marsh'),
     'has_structure/ocean_ruin_cold': L('kelp_cathedral', 'twilight_sea'),
 }
 for tag, values in TAGS.items():

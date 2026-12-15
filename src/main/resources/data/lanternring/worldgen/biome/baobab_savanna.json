@@ -13,47 +13,49 @@
 					],
 					"creature": [
 						{
-							"type": "minecraft:sheep",
-							"count": 4,
-							"weight": 12
-						},
-						{
-							"type": "minecraft:pig",
-							"count": 4,
-							"weight": 10
-						},
-						{
-							"type": "minecraft:chicken",
-							"count": 4,
-							"weight": 10
-						},
-						{
-							"type": "minecraft:cow",
-							"count": 4,
-							"weight": 8
-						},
-						{
 							"type": "minecraft:horse",
+							"weight": 6,
 							"count": {
 								"type": "minecraft:uniform",
-								"max_inclusive": 6,
-								"min_inclusive": 2
-							},
-							"weight": 1
+								"min_inclusive": 3,
+								"max_inclusive": 6
+							}
 						},
 						{
-							"type": "minecraft:donkey",
-							"count": 1,
-							"weight": 1
+							"type": "minecraft:camel",
+							"weight": 3,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 1,
+								"max_inclusive": 2
+							}
 						},
 						{
 							"type": "minecraft:armadillo",
+							"weight": 6,
 							"count": {
 								"type": "minecraft:uniform",
-								"max_inclusive": 3,
-								"min_inclusive": 2
-							},
-							"weight": 10
+								"min_inclusive": 1,
+								"max_inclusive": 3
+							}
+						},
+						{
+							"type": "minecraft:llama",
+							"weight": 4,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 3,
+								"max_inclusive": 5
+							}
+						},
+						{
+							"type": "minecraft:rabbit",
+							"weight": 3,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 2,
+								"max_inclusive": 3
+							}
 						}
 					],
 					"monster": [
@@ -123,8 +125,20 @@
 			"modifier": "overlay"
 		},
 		"minecraft:gameplay/snow_golem_melts": true,
-		"minecraft:visual/sky_color": "#8fc7c0",
-		"minecraft:visual/fog_color": "#cfe6da"
+		"minecraft:visual/sky_color": "#9cc4ee",
+		"minecraft:visual/fog_color": "#ead8b8",
+		"minecraft:visual/ambient_particles": {
+			"argument": [
+				{
+					"particle": {
+						"type": "minecraft:white_ash"
+					},
+					"probability": 0.0008
+				}
+			],
+			"modifier": "append"
+		},
+		"minecraft:gameplay/creature_world_gen_spawn_probability": 0.16
 	},
 	"carvers": [
 		"minecraft:cave",
@@ -133,9 +147,10 @@
 	],
 	"downfall": 0.0,
 	"effects": {
-		"water_color": "#3fae8e",
-		"grass_color": "#6fae6a",
-		"foliage_color": "#5f9f5c"
+		"water_color": "#3f9e8e",
+		"grass_color": "#bfb04a",
+		"foliage_color": "#8fa03c",
+		"dry_foliage_color": "#c09040"
 	},
 	"features": [
 		[],
@@ -145,7 +160,8 @@
 		],
 		[
 			"minecraft:amethyst_geode",
-			"lanternring:crystal_cluster"
+			"lanternring:termite_mound",
+			"lanternring:kopje"
 		],
 		[
 			"minecraft:monster_room",
@@ -191,13 +207,16 @@
 		],
 		[
 			"minecraft:glow_lichen",
+			"minecraft:trees_savanna",
 			"minecraft:flower_warm",
+			"minecraft:patch_grass_savanna",
 			"minecraft:brown_mushroom_normal",
 			"minecraft:red_mushroom_normal",
 			"minecraft:patch_pumpkin",
 			"minecraft:patch_sugar_cane",
 			"minecraft:patch_firefly_bush_near_water",
-			"lanternring:shard_grass"
+			"lanternring:baobab",
+			"lanternring:savanna_grass"
 		],
 		[
 			"minecraft:freeze_top_layer"

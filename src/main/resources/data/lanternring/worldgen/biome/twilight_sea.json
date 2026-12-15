@@ -82,7 +82,7 @@
 					"underground_water_creature": [
 						{
 							"type": "minecraft:glow_squid",
-							"weight": 20,
+							"weight": 24,
 							"count": {
 								"type": "minecraft:uniform",
 								"min_inclusive": 3,
@@ -93,18 +93,18 @@
 					"water_ambient": [
 						{
 							"type": "minecraft:cod",
+							"weight": 10,
 							"count": {
 								"type": "minecraft:uniform",
-								"max_inclusive": 6,
-								"min_inclusive": 3
-							},
-							"weight": 10
+								"min_inclusive": 5,
+								"max_inclusive": 9
+							}
 						}
 					],
 					"water_creature": [
 						{
 							"type": "minecraft:squid",
-							"weight": 10,
+							"weight": 12,
 							"count": {
 								"type": "minecraft:uniform",
 								"min_inclusive": 2,
@@ -113,11 +113,20 @@
 						},
 						{
 							"type": "minecraft:nautilus",
-							"weight": 5,
+							"weight": 6,
 							"count": {
 								"type": "minecraft:uniform",
 								"min_inclusive": 1,
-								"max_inclusive": 1
+								"max_inclusive": 2
+							}
+						},
+						{
+							"type": "minecraft:dolphin",
+							"weight": 2,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 2,
+								"max_inclusive": 3
 							}
 						}
 					]
@@ -126,19 +135,19 @@
 			"modifier": "overlay"
 		},
 		"minecraft:visual/sky_color": "#7ba4ff",
-		"minecraft:visual/water_fog_color": "#0a3070",
+		"minecraft:visual/water_fog_color": "#0b3a86",
 		"minecraft:visual/water_fog_end_distance": {
-			"argument": 1.0,
+			"argument": 1.15,
 			"modifier": "multiply"
 		},
-		"minecraft:visual/ambient_light_color": "#12233a",
+		"minecraft:visual/ambient_light_color": "#1a3050",
 		"minecraft:visual/ambient_particles": {
 			"argument": [
 				{
 					"particle": {
 						"type": "minecraft:white_ash"
 					},
-					"probability": 0.004
+					"probability": 0.009
 				}
 			],
 			"modifier": "append"
@@ -162,7 +171,8 @@
 		[
 			"minecraft:amethyst_geode",
 			"lanternring:sea_spire",
-			"lanternring:sea_arch"
+			"lanternring:twilight_arch",
+			"lanternring:sponge_reef"
 		],
 		[
 			"minecraft:monster_room",
@@ -205,7 +215,8 @@
 		],
 		[
 			"minecraft:glow_lichen",
-			"lanternring:deep_polyps"
+			"lanternring:deep_polyps",
+			"lanternring:twilight_grass"
 		],
 		[
 			"minecraft:freeze_top_layer"

@@ -93,11 +93,11 @@
 					"water_ambient": [
 						{
 							"type": "minecraft:cod",
-							"weight": 12,
+							"weight": 16,
 							"count": {
 								"type": "minecraft:uniform",
-								"min_inclusive": 4,
-								"max_inclusive": 8
+								"min_inclusive": 6,
+								"max_inclusive": 10
 							}
 						},
 						{
@@ -113,16 +113,16 @@
 					"water_creature": [
 						{
 							"type": "minecraft:dolphin",
-							"weight": 2,
+							"weight": 3,
 							"count": {
 								"type": "minecraft:uniform",
-								"min_inclusive": 1,
-								"max_inclusive": 2
+								"min_inclusive": 2,
+								"max_inclusive": 4
 							}
 						},
 						{
 							"type": "minecraft:squid",
-							"weight": 2,
+							"weight": 3,
 							"count": {
 								"type": "minecraft:uniform",
 								"min_inclusive": 1,
@@ -167,7 +167,8 @@
 		],
 		[
 			"minecraft:amethyst_geode",
-			"lanternring:sea_spire"
+			"lanternring:sea_spire",
+			"lanternring:abyss_rock"
 		],
 		[
 			"minecraft:monster_room",
