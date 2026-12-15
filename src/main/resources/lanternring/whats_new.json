@@ -2,6 +2,20 @@
 	"_readme": "The What's New book (WhatsNew.java). One entry per player-facing change, newest first within each date. Add new entries at the top with every jar. pass: the Blender pass label as written on the review site, or empty. steps: how to get there, one short line each. triggers: ids passed to WhatsNew.done (server) or sent by the client (lab.<row key>.<value> when a Ring Lab row is set); a trailing * matches any id starting with the rest. No triggers = ticked with Mark done only.",
 	"entries": [
 		{
+			"id": "cities",
+			"date": "2026-12-14",
+			"pass": "CITIES · Cities and carriages",
+			"title": "Cities: walls, markets, smithies, and people with somewhere to be",
+			"steps": [
+				"Walk a new world until you meet a road, and follow it: roads join the cities gate to gate",
+				"Go to the market by day: buyers pay, porters carry, a stall nearly empty charges more",
+				"Stay until dusk: the stalls are cleared, the lamps are lit and everyone goes home to bed",
+				"Trade with more than one smith before you spend",
+				"Five new carriages are on the roads; some cities, not many, have a cathedral"
+			],
+			"triggers": []
+		},
+		{
 			"id": "biometen",
 			"date": "2026-12-15",
 			"pass": "BIOMETEN · The nine places made full",

@@ -37,9 +37,13 @@ public class HopeCarriageRenderer extends EntityRenderer<HopeCarriage, HopeCarri
 		/** The reins' ends in the carriage's own space (right, up, back), or null with no one driving. */
 		@Nullable Vec3 bit;
 		float bitTurn;
+		int kind;
 	}
 
-	private final CubeRig rig = CubeRig.get("hope_carriage");
+	/** Five vehicles on one set of bones (tools/cities/carriages.py); which one a carriage is never changes, it goes by its id. */
+	private static final String[] KINDS = {"city_mail", "city_wagon", "city_dray", "city_omnibus", "city_cabin"};
+	private final CubeRig[] rigs = java.util.Arrays.stream(KINDS).map(CubeRig::get).toArray(CubeRig[]::new);
+	private final CubeRig rig = rigs[0];
 	private final int body = rig.bone("body"), steer = rig.bone("steer"), shafts = rig.bone("shafts"), frontL = rig.bone("front_l"), frontR = rig.bone("front_r"),
 			rearL = rig.bone("rear_l"), rearR = rig.bone("rear_r"), doorR = rig.bone("door_r"), doorL = rig.bone("door_l"), bell = rig.bone("bell"),
 			flag = rig.bone("flag"), flag2 = rig.bone("flag2"), flag3 = rig.bone("flag3");
@@ -52,7 +56,7 @@ public class HopeCarriageRenderer extends EntityRenderer<HopeCarriage, HopeCarri
 
 	@Override
 	public java.util.List<Placed> placed(EntityRenderState s) {
-		return rig.placed(((State) s).pose);
+		return rigs[((State) s).kind].placed(((State) s).pose);
 	}
 
 	@Override
@@ -71,7 +75,8 @@ public class HopeCarriageRenderer extends EntityRenderer<HopeCarriage, HopeCarri
 		s.yaw = Mth.rotLerp(partial, c.yRotO, c.getYRot());
 		s.tilt = Mth.lerp(partial, c.xRotO, c.getXRot());
 		s.hurt = c.getHurtTime() > 4;
-		float[][] p = s.pose = rig.rest();
+		s.kind = (int) Math.floorMod(c.getUUID().getLeastSignificantBits(), (long) KINDS.length);
+		float[][] p = s.pose = rigs[s.kind].rest();
 		s.wounds = com.sparky.lanternring.client.wound.BodyHoles.of(c, partial);
 		float front = Mth.lerp(partial, c.oWheelFront, c.wheelFront), rear = Mth.lerp(partial, c.oWheelRear, c.wheelRear);
 		p[frontL][0] = p[frontR][0] = front;
@@ -138,8 +143,8 @@ public class HopeCarriageRenderer extends EntityRenderer<HopeCarriage, HopeCarri
 			}
 		}
 		stack.rotateDegrees(Axis.XP, -s.tilt);
-		rig.render(stack, collector, s.pose, s.lightCoords, CubeRig.overlay(s.hurt));
-		if (s.wounds != null) com.sparky.lanternring.client.wound.BodyHoles.submit(stack, collector, rig.placed(s.pose), s.wounds, s.lightCoords);
+		rigs[s.kind].render(stack, collector, s.pose, s.lightCoords, CubeRig.overlay(s.hurt));
+		if (s.wounds != null) com.sparky.lanternring.client.wound.BodyHoles.submit(stack, collector, rigs[s.kind].placed(s.pose), s.wounds, s.lightCoords);
 		stack.popPose();
 		super.submit(s, stack, collector, camera);
 	}
