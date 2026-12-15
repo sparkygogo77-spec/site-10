@@ -53,12 +53,20 @@ public class DeepSeasTest implements FabricClientGameTest {
 				mc.options.renderDistance().set(12);
 				mc.options.broadcastOptions();
 				mc.gui.hud.toggle();
+				mc.options.enableVsync().set(false);   // real frame rates: no cap, no idle limiter
+				mc.options.framerateLimit().set(260);
+				mc.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED);
 			});
-			StringBuilder fps = new StringBuilder("picture\tfps\n");
+			StringBuilder fps = new StringBuilder("picture\tfps\tworst\n");
 			for (Spot spot : spots) {
 				Spot s = spot;
 				world.getServer().runCommand("tp @p " + s.x + " " + s.y + " " + s.z + " " + s.yaw + " " + s.pitch);
 				ctx.waitTicks(30);
+				if (s.name.endsWith("_wide") && s.y < 60) {   // under water: face the way with nothing close in front
+					world.getConnection().waitForChunksRender(false, 2400);
+					s = world.getServer().computeOnServer(server -> openHeading(server.overworld(), spot));
+					world.getServer().runCommand("tp @p " + s.x + " " + s.y + " " + s.z + " " + s.yaw + " " + s.pitch);
+				}
 				if (s.name.endsWith("_eye")) {   // stand where the view is open
 					world.getConnection().waitForChunksRender(false, 2400);
 					s = world.getServer().computeOnServer(server -> clearView(server.overworld(), spot));
@@ -69,13 +77,15 @@ public class DeepSeasTest implements FabricClientGameTest {
 				}
 				world.getConnection().waitForChunksRender(false, 2400);
 				ctx.waitTicks(s.y < 60 ? 160 : 120);   // eyes get used to the water; animals settle
-				int[] f = new int[3];
-				for (int k = 0; k < 3; k++) {
+				int[] f = new int[5];
+				for (int k = 0; k < f.length; k++) {
 					ctx.waitTicks(22);
 					int kk = k;
 					ctx.runOnClient(mc -> f[kk] = mc.getFps());
 				}
-				fps.append(s.name).append('\t').append((f[0] + f[1] + f[2]) / 3).append('\n');
+				int[] sorted = f.clone();
+				java.util.Arrays.sort(sorted);
+				fps.append(s.name).append('\t').append(sorted[2]).append('\t').append(sorted[0]).append('\n');   // middle, worst
 				ctx.takeScreenshot("deepseas_" + s.name);
 			}
 			try {
@@ -84,6 +94,30 @@ public class DeepSeasTest implements FabricClientGameTest {
 				throw new java.io.UncheckedIOException(e);
 			}
 		}
+	}
+
+	/** Keeps the place and height; turns to the heading whose middle view runs farthest before it hits anything. */
+	private static Spot openHeading(ServerLevel level, Spot s) {
+		Spot best = s;
+		double most = -1;
+		for (int yaw = 0; yaw < 360; yaw += 30) {
+			double near = 99, sum = 0;
+			for (int a = -20; a <= 20; a += 20) {
+				for (int p = -10; p <= 10; p += 10) {
+					net.minecraft.world.phys.Vec3 look = net.minecraft.world.phys.Vec3.directionFromRotation(s.pitch + p, yaw + a);
+					double far = 0;
+					while (far < 32 && level.getBlockState(net.minecraft.core.BlockPos.containing(s.x + 0.5 + look.x * far, s.y + 1.6 + look.y * far, s.z + 0.5 + look.z * far)).getCollisionShape(level, net.minecraft.core.BlockPos.ZERO).isEmpty()) far++;
+					near = Math.min(near, far);
+					sum += far;
+				}
+			}
+			double score = Math.min(near, 12) * 100 + sum;
+			if (score > most) {
+				most = score;
+				best = new Spot(s.name, s.x, s.y, s.z, yaw, s.pitch);
+			}
+		}
+		return best;
 	}
 
 	/** Tries places and headings around a spot and keeps the one that sees farthest with nothing in its face. */
@@ -131,7 +165,7 @@ public class DeepSeasTest implements FabricClientGameTest {
 		};
 		net.minecraft.world.phys.Vec3 look = net.minecraft.world.phys.Vec3.directionFromRotation(0, s.yaw);
 		for (int i = 0; i < who.length; i++) {
-			double d = 7 + i * 13.0 / who.length, side = (i % 2 == 0 ? 1 : -1) * (1.5 + i);
+			double d = 13 + i * 16.0 / who.length + (who[i].contains("mammoth") ? 10 : 0), side = (i % 2 == 0 ? 1 : -1) * (2 + i * 1.5);
 			int x = (int) Math.round(s.x + look.x * d - look.z * side), z = (int) Math.round(s.z + look.z * d + look.x * side);
 			int y = level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z) + (s.y < 60 ? 3 : 0);
 			level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack().withSuppressedOutput(),
@@ -177,7 +211,7 @@ public class DeepSeasTest implements FabricClientGameTest {
 			// BIOMETEN: one picture at eye height (1.6 blocks over the ground or sea floor), one wide view from above, both at noon.
 			spots.add(new Spot(b + "_eye", x, floor[i], z, 0, floor[i] < 55 ? 4 : 0));
 			if (floor[i] < 55) spots.add(new Spot(b + "_wide", x, Math.min(floor[i] + 20, 58), z - 22, 0, 32));
-			else spots.add(new Spot(b + "_wide", x, floor[i] + 42, z - 60, 0, 30));
+			else spots.add(new Spot(b + "_wide", x, floor[i] + (b.equals("redwood_giants") ? 78 : 42), z - (b.equals("redwood_giants") ? 90 : 60), 0, 30));
 		}
 		int edge = -1, isle = -1;
 		for (int i = 0; i < N * N; i++) {

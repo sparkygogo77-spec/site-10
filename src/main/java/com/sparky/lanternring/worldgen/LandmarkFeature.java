@@ -457,7 +457,9 @@ public record LandmarkFeature(Kind kind) implements Feature {
 	/** A low reef of sponge and coral rubble, lit by sea pickles: the twilight sea's own lamps. */
 	private static void spongeReef(WorldGenLevel level, RandomSource r, BlockPos pos) {
 		if (pos.getY() > SEA - 8) return;
-		Skin reef = mix(Blocks.WET_SPONGE, Blocks.DEAD_BRAIN_CORAL_BLOCK, Blocks.DEAD_TUBE_CORAL_BLOCK, Blocks.TUFF, Blocks.TUBE_CORAL_BLOCK, Blocks.DEAD_BUBBLE_CORAL_BLOCK);
+		// Mostly grey dead coral and tuff, a touch of live blue and sponge yellow: loud colours read as a toy reef at this depth.
+		Skin reef = mix(Blocks.DEAD_BRAIN_CORAL_BLOCK, Blocks.DEAD_TUBE_CORAL_BLOCK, Blocks.DEAD_BUBBLE_CORAL_BLOCK, Blocks.TUFF, Blocks.DEAD_HORN_CORAL_BLOCK,
+				Blocks.DEAD_BRAIN_CORAL_BLOCK, Blocks.TUBE_CORAL_BLOCK, Blocks.WET_SPONGE, Blocks.TUFF, Blocks.DEAD_TUBE_CORAL_BLOCK);
 		int lumps = 3 + r.nextInt(4);
 		for (int i = 0; i < lumps; i++) {
 			int x = pos.getX() + (int) Math.round(r.nextGaussian() * 3), z = pos.getZ() + (int) Math.round(r.nextGaussian() * 3);
