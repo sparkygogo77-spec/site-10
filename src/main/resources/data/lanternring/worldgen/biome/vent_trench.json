@@ -82,11 +82,11 @@
 					"underground_water_creature": [
 						{
 							"type": "minecraft:glow_squid",
-							"weight": 12,
+							"weight": 18,
 							"count": {
 								"type": "minecraft:uniform",
-								"min_inclusive": 1,
-								"max_inclusive": 3
+								"min_inclusive": 2,
+								"max_inclusive": 4
 							}
 						}
 					],

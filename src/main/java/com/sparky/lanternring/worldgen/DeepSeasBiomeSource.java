@@ -36,9 +36,9 @@ public final class DeepSeasBiomeSource extends BiomeSource {
 	public static final ResourceKey<Biome> REDWOOD = key("redwood_giants");
 	public static final ResourceKey<Biome> BASALT = key("basalt_coast");
 	public static final ResourceKey<Biome> GLOW_MARSH = key("glow_marsh");
-	public static final ResourceKey<Biome> SHARDS = key("shard_fields");
+	public static final ResourceKey<Biome> BAOBAB = key("baobab_savanna");
 	private static final java.util.List<ResourceKey<Biome>> OURS =
-			java.util.List.of(KELP, TWILIGHT, ABYSS, TRENCH, STEPPE, REDWOOD, BASALT, GLOW_MARSH, SHARDS);
+			java.util.List.of(KELP, TWILIGHT, ABYSS, TRENCH, STEPPE, REDWOOD, BASALT, GLOW_MARSH, BAOBAB);
 
 	/** Below these heights the open water turns into the next zone. */
 	public static final int TWILIGHT_TOP = 36, ABYSS_TOP = 4, TRENCH_TOP = -20;
@@ -123,13 +123,26 @@ public final class DeepSeasBiomeSource extends BiomeSource {
 		if (b == Biomes.SWAMP ? h > -0.1f : b == Biomes.MANGROVE_SWAMP && w > 0) return GLOW_MARSH;
 		if (t > -0.5f && t < -0.17f && h < -0.02f && OPEN_COOL.contains(b)) return STEPPE;
 		if (t > -0.22f && t < 0.06f && h > 0.08f && WOODS.contains(b)) return REDWOOD;
-		if (t > 0.2f && t < 0.5f && h < -0.12f && c > 0.05f && w > 0.04f && WARM_LAND.contains(b)) return SHARDS;
+		if (t > 0.2f && t < 0.5f && h < -0.12f && c > 0.05f && w > 0.04f && WARM_LAND.contains(b)) return BAOBAB;
 		return null;
 	}
 
-	/** Two grains of per-column noise, about +-0.03: edges interlock in patches instead of following a clean line. */
-	private static float jitter(int x, int z) {
-		return 0.018f * hash(x, z) + 0.022f * hash(Math.floorDiv(x, 3) + 9001, Math.floorDiv(z, 3));
+	/**
+	 * BIOMETEN: smooth waves about 50 blocks long plus a finer ripple, about +-0.045 in all. Edges bend and interlock the way
+	 * the game's own do, instead of the column-by-column speckle they had.
+	 */
+	public static float jitter(int x, int z) {
+		return 0.034f * smooth(x / 12f, z / 12f, 9001) + 0.011f * smooth(x / 3f, z / 3f, 77);
+	}
+
+	/** Value noise: hashed corners, eased between. */
+	private static float smooth(float x, float z, int salt) {
+		int x0 = (int) Math.floor(x), z0 = (int) Math.floor(z);
+		float fx = x - x0, fz = z - z0;
+		fx = fx * fx * (3 - 2 * fx);
+		fz = fz * fz * (3 - 2 * fz);
+		float a = hash(x0 + salt, z0), b = hash(x0 + 1 + salt, z0), c = hash(x0 + salt, z0 + 1), d = hash(x0 + 1 + salt, z0 + 1);
+		return (a + (b - a) * fx) + ((c + (d - c) * fx) - (a + (b - a) * fx)) * fz;
 	}
 
 	private static float hash(int x, int z) {

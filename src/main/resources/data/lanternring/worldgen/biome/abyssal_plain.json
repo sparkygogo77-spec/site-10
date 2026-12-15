@@ -82,11 +82,11 @@
 					"underground_water_creature": [
 						{
 							"type": "minecraft:glow_squid",
-							"weight": 30,
+							"weight": 36,
 							"count": {
 								"type": "minecraft:uniform",
-								"min_inclusive": 2,
-								"max_inclusive": 5
+								"min_inclusive": 3,
+								"max_inclusive": 6
 							}
 						}
 					],
@@ -104,11 +104,11 @@
 					"water_creature": [
 						{
 							"type": "minecraft:nautilus",
-							"weight": 5,
+							"weight": 8,
 							"count": {
 								"type": "minecraft:uniform",
 								"min_inclusive": 1,
-								"max_inclusive": 1
+								"max_inclusive": 2
 							}
 						}
 					]
@@ -117,19 +117,19 @@
 			"modifier": "overlay"
 		},
 		"minecraft:visual/sky_color": "#7ba4ff",
-		"minecraft:visual/water_fog_color": "#041226",
+		"minecraft:visual/water_fog_color": "#06183a",
 		"minecraft:visual/water_fog_end_distance": {
-			"argument": 2.4,
+			"argument": 2.0,
 			"modifier": "multiply"
 		},
-		"minecraft:visual/ambient_light_color": "#0d1a2c",
+		"minecraft:visual/ambient_light_color": "#13233c",
 		"minecraft:visual/ambient_particles": {
 			"argument": [
 				{
 					"particle": {
 						"type": "minecraft:white_ash"
 					},
-					"probability": 0.012
+					"probability": 0.02
 				}
 			],
 			"modifier": "append"
@@ -152,6 +152,7 @@
 		],
 		[
 			"minecraft:amethyst_geode",
+			"lanternring:brine_pool",
 			"lanternring:whale_fall",
 			"lanternring:abyss_rock"
 		],
@@ -197,6 +198,7 @@
 		[
 			"minecraft:glow_lichen",
 			"lanternring:lantern_stalk",
+			"lanternring:glass_sponge",
 			"lanternring:deep_polyps"
 		],
 		[

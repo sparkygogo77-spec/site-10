@@ -14,7 +14,7 @@
 					"creature": [
 						{
 							"type": "lanternring:mammoth",
-							"weight": 8,
+							"weight": 10,
 							"count": {
 								"type": "minecraft:uniform",
 								"min_inclusive": 2,
@@ -23,29 +23,29 @@
 						},
 						{
 							"type": "minecraft:horse",
-							"weight": 5,
+							"weight": 6,
 							"count": {
 								"type": "minecraft:uniform",
-								"min_inclusive": 2,
-								"max_inclusive": 5
+								"min_inclusive": 3,
+								"max_inclusive": 6
 							}
 						},
 						{
 							"type": "minecraft:sheep",
-							"weight": 8,
+							"weight": 6,
 							"count": {
 								"type": "minecraft:uniform",
-								"min_inclusive": 2,
-								"max_inclusive": 4
+								"min_inclusive": 3,
+								"max_inclusive": 5
 							}
 						},
 						{
 							"type": "minecraft:rabbit",
-							"weight": 5,
+							"weight": 6,
 							"count": {
 								"type": "minecraft:uniform",
 								"min_inclusive": 2,
-								"max_inclusive": 3
+								"max_inclusive": 4
 							}
 						},
 						{
@@ -53,8 +53,26 @@
 							"weight": 3,
 							"count": {
 								"type": "minecraft:uniform",
+								"min_inclusive": 3,
+								"max_inclusive": 5
+							}
+						},
+						{
+							"type": "minecraft:fox",
+							"weight": 3,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 1,
+								"max_inclusive": 2
+							}
+						},
+						{
+							"type": "minecraft:goat",
+							"weight": 3,
+							"count": {
+								"type": "minecraft:uniform",
 								"min_inclusive": 2,
-								"max_inclusive": 4
+								"max_inclusive": 3
 							}
 						}
 					],
@@ -124,8 +142,20 @@
 			},
 			"modifier": "overlay"
 		},
-		"minecraft:visual/sky_color": "#9dbfe8",
-		"minecraft:visual/fog_color": "#d6dfe6"
+		"minecraft:visual/sky_color": "#a8c8ee",
+		"minecraft:visual/fog_color": "#dfe6ec",
+		"minecraft:visual/ambient_particles": {
+			"argument": [
+				{
+					"particle": {
+						"type": "minecraft:snowflake"
+					},
+					"probability": 0.0012
+				}
+			],
+			"modifier": "append"
+		},
+		"minecraft:gameplay/creature_world_gen_spawn_probability": 0.16
 	},
 	"carvers": [
 		"minecraft:cave",
@@ -135,7 +165,7 @@
 	"downfall": 0.3,
 	"effects": {
 		"water_color": "#4a7fae",
-		"grass_color": "#b3a65c",
+		"grass_color": "#b8a85a",
 		"foliage_color": "#8f9a4e",
 		"dry_foliage_color": "#b08a4a"
 	},
@@ -147,6 +177,7 @@
 		],
 		[
 			"minecraft:amethyst_geode",
+			"lanternring:erratic",
 			"lanternring:boulder",
 			"lanternring:mammoth_bones"
 		],
@@ -194,13 +225,16 @@
 		],
 		[
 			"minecraft:glow_lichen",
-			"minecraft:flower_plains",
 			"minecraft:brown_mushroom_normal",
 			"minecraft:red_mushroom_normal",
 			"minecraft:patch_sugar_cane",
 			"minecraft:patch_firefly_bush_near_water",
+			"lanternring:steppe_larch",
 			"lanternring:steppe_grass",
-			"lanternring:steppe_heather"
+			"lanternring:steppe_heather",
+			"lanternring:steppe_tussock",
+			"lanternring:steppe_flowers",
+			"lanternring:steppe_frost"
 		],
 		[
 			"minecraft:freeze_top_layer"

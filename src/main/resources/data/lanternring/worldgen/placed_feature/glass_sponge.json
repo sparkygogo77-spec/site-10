@@ -1,16 +1,12 @@
 {
-	"feature": "lanternring:crystal_cluster",
+	"feature": "lanternring:glass_sponge",
 	"placement": [
 		{
-			"type": "minecraft:rarity_filter",
-			"chance": 2
+			"type": "minecraft:count",
+			"count": 2
 		},
 		{
 			"type": "minecraft:in_square"
-		},
-		{
-			"type": "minecraft:surface_water_depth_filter",
-			"max_water_depth": 0
 		},
 		{
 			"type": "minecraft:heightmap",

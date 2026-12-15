@@ -22,7 +22,8 @@ import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /**
- * Makes a normal new world, maps its sea floor and biomes around the origin (deepseas_map.tsv beside the pictures),
+ * BIOMETEN (15 Dec): every place at eye height and from above, both at noon, its animals in view, frames a second beside
+ * (biometen_fps.tsv). Makes a normal new world, maps its sea floor and biomes around the origin (deepseas_map.tsv beside the pictures),
  * checks that every new biome is there and the seas are deep, then photographs each place. tools/deepseas_map.py draws the map.
  */
 public class DeepSeasTest implements FabricClientGameTest {
@@ -46,36 +47,41 @@ public class DeepSeasTest implements FabricClientGameTest {
 			world.getServer().runCommand("gamerule advance_time false");
 			world.getServer().runCommand("gamerule advance_weather false");
 			world.getServer().runCommand("weather clear");
-			world.getServer().runCommand("time set 5000");
+			world.getServer().runCommand("time set 6000");   // BIOMETEN: every picture at noon
 			ctx.runOnClient(mc -> {
 				mc.options.setCameraType(CameraType.FIRST_PERSON);
 				mc.options.renderDistance().set(12);
 				mc.options.broadcastOptions();
 				mc.gui.hud.toggle();
 			});
+			StringBuilder fps = new StringBuilder("picture\tfps\n");
 			for (Spot spot : spots) {
 				Spot s = spot;
-				if (s.name.startsWith("night")) world.getServer().runCommand("time set 18000");
 				world.getServer().runCommand("tp @p " + s.x + " " + s.y + " " + s.z + " " + s.yaw + " " + s.pitch);
 				ctx.waitTicks(30);
-				if (!s.name.startsWith("descent") && !s.name.startsWith("wide") && !s.name.endsWith("_1") || s.y < 55 && !s.name.startsWith("descent")) {   // stand where the view is open
+				if (s.name.endsWith("_eye")) {   // stand where the view is open
 					world.getConnection().waitForChunksRender(false, 2400);
 					s = world.getServer().computeOnServer(server -> clearView(server.overworld(), spot));
 					world.getServer().runCommand("tp @p " + s.x + " " + s.y + " " + s.z + " " + s.yaw + " " + s.pitch);
 					ctx.waitTicks(5);
+					Spot at = s;
+					world.getServer().runOnServer(server -> animals(server.overworld(), at));
 				}
 				world.getConnection().waitForChunksRender(false, 2400);
-				ctx.waitTicks(s.y < 60 ? 160 : 120);   // eyes get used to the water
-				ctx.takeScreenshot("deepseas_" + s.name);
-				if (s.name.equals("abyssal_plain_2")) {   // whale falls are rare: lay one in front of the camera
-					int tx = s.x + (int) Math.round(-Math.sin(Math.toRadians(s.yaw)) * 14), tz = s.z + (int) Math.round(Math.cos(Math.toRadians(s.yaw)) * 14);
-					int ty = world.getServer().computeOnServer(server -> server.overworld().getHeight(Heightmap.Types.OCEAN_FLOOR, tx, tz));
-					world.getServer().runCommand("execute positioned " + tx + " " + ty + " " + tz + " run place feature lanternring:whale_fall");
-					world.getServer().runCommand("tp @p " + s.x + " " + (ty + 7) + " " + s.z + " " + s.yaw + " 22");
-					ctx.waitTicks(40);
-					world.getConnection().waitForChunksRender(false, 2400);
-					ctx.takeScreenshot("deepseas_whale_fall");
+				ctx.waitTicks(s.y < 60 ? 160 : 120);   // eyes get used to the water; animals settle
+				int[] f = new int[3];
+				for (int k = 0; k < 3; k++) {
+					ctx.waitTicks(22);
+					int kk = k;
+					ctx.runOnClient(mc -> f[kk] = mc.getFps());
 				}
+				fps.append(s.name).append('\t').append((f[0] + f[1] + f[2]) / 3).append('\n');
+				ctx.takeScreenshot("deepseas_" + s.name);
+			}
+			try {
+				Files.writeString(FabricLoader.getInstance().getGameDir().resolve("screenshots/biometen_fps.tsv"), fps);
+			} catch (java.io.IOException e) {
+				throw new java.io.UncheckedIOException(e);
 			}
 		}
 	}
@@ -87,7 +93,7 @@ public class DeepSeasTest implements FabricClientGameTest {
 		for (int i = 0; i < 49; i++) {
 			int x = s.x + (i % 7 - 3) * 8, z = s.z + (i / 7 - 3) * 8;
 			int ground = level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z);
-			int y = Math.min(ground + (s.y < 60 ? s.name.endsWith("1") ? 8 : 4 : 3), 250);
+			int y = Math.min(ground, 250);
 			if (Math.abs(ground - s.y) > 22) continue;
 			for (int yaw = 0; yaw < 360; yaw += 30) {
 				double sum = 0, near = 99;
@@ -107,6 +113,30 @@ public class DeepSeasTest implements FabricClientGameTest {
 			}
 		}
 		return best;
+	}
+
+	/** The place's own animals, summoned 7 to 20 blocks in front of the camera (each also spawns there on its own). */
+	private static void animals(ServerLevel level, Spot s) {
+		String b = s.name.substring(0, s.name.length() - 4);
+		String[] who = switch (b) {
+			case "mammoth_steppe" -> new String[] {"lanternring:mammoth", "lanternring:mammoth", "horse", "horse", "wolf"};
+			case "redwood_giants" -> new String[] {"fox", "fox", "wolf", "rabbit"};
+			case "basalt_coast" -> new String[] {"goat", "goat", "frog", "rabbit"};
+			case "glow_marsh" -> new String[] {"frog", "frog", "frog"};
+			case "baobab_savanna" -> new String[] {"camel", "armadillo", "armadillo", "horse", "llama"};
+			case "kelp_cathedral" -> new String[] {"dolphin", "dolphin", "cod", "cod", "cod", "cod"};
+			case "twilight_sea" -> new String[] {"glow_squid", "glow_squid", "squid", "nautilus", "cod", "cod", "cod"};
+			case "abyssal_plain" -> new String[] {"glow_squid", "glow_squid", "glow_squid", "nautilus"};
+			default -> new String[] {"glow_squid", "glow_squid", "nautilus"};
+		};
+		net.minecraft.world.phys.Vec3 look = net.minecraft.world.phys.Vec3.directionFromRotation(0, s.yaw);
+		for (int i = 0; i < who.length; i++) {
+			double d = 7 + i * 13.0 / who.length, side = (i % 2 == 0 ? 1 : -1) * (1.5 + i);
+			int x = (int) Math.round(s.x + look.x * d - look.z * side), z = (int) Math.round(s.z + look.z * d + look.x * side);
+			int y = level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z) + (s.y < 60 ? 3 : 0);
+			level.getServer().getCommands().performPrefixedCommand(level.getServer().createCommandSourceStack().withSuppressedOutput(),
+					"summon " + (who[i].contains(":") ? who[i] : "minecraft:" + who[i]) + " " + x + " " + y + " " + z + " {PersistenceRequired:1b}");
+		}
 	}
 
 	private List<Spot> survey(MinecraftServer server) {
@@ -136,7 +166,7 @@ public class DeepSeasTest implements FabricClientGameTest {
 		List<Spot> spots = new ArrayList<>();
 		List<String> missing = new ArrayList<>();
 		for (ResourceKey<Biome> key : List.of(DeepSeasBiomeSource.KELP, DeepSeasBiomeSource.TWILIGHT, DeepSeasBiomeSource.ABYSS, DeepSeasBiomeSource.TRENCH,
-				DeepSeasBiomeSource.STEPPE, DeepSeasBiomeSource.REDWOOD, DeepSeasBiomeSource.BASALT, DeepSeasBiomeSource.GLOW_MARSH, DeepSeasBiomeSource.SHARDS)) {
+				DeepSeasBiomeSource.STEPPE, DeepSeasBiomeSource.REDWOOD, DeepSeasBiomeSource.BASALT, DeepSeasBiomeSource.GLOW_MARSH, DeepSeasBiomeSource.BAOBAB)) {
 			String b = key.identifier().getPath();
 			int i = middleOf(b);
 			if (i < 0) {
@@ -144,14 +174,10 @@ public class DeepSeasTest implements FabricClientGameTest {
 				continue;
 			}
 			int x = i % N * STEP - HALF, z = i / N * STEP - HALF;
-			if (floor[i] < 55) {
-				for (int k = 0; k < 2; k++) spots.add(new Spot(b + "_" + (k + 1), x, floor[i] + (k == 0 ? 9 : 4), z, 90 * k + 30, k == 0 ? 22 : 2));
-			} else {
-				spots.add(new Spot(b + "_1", x, floor[i] + 34, z - 45, 0, 28));
-				spots.add(new Spot(b + "_2", x, floor[i] + 5, z, 140, 4));
-			}
-			if (b.equals("vent_trench")) for (int y : new int[] {56, 28, 0, -24}) spots.add(new Spot("descent_" + (60 - y), x, Math.max(y, floor[i] + 3), z, 200, 30));
-			if (b.equals("glow_marsh")) spots.add(new Spot("night_" + b, x, floor[i] + 6, z, 140, 4));
+			// BIOMETEN: one picture at eye height (1.6 blocks over the ground or sea floor), one wide view from above, both at noon.
+			spots.add(new Spot(b + "_eye", x, floor[i], z, 0, floor[i] < 55 ? 4 : 0));
+			if (floor[i] < 55) spots.add(new Spot(b + "_wide", x, Math.min(floor[i] + 20, 58), z - 22, 0, 32));
+			else spots.add(new Spot(b + "_wide", x, floor[i] + 42, z - 60, 0, 30));
 		}
 		int edge = -1, isle = -1;
 		for (int i = 0; i < N * N; i++) {

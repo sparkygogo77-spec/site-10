@@ -13,13 +13,31 @@
 					],
 					"creature": [
 						{
-							"type": "minecraft:turtle",
+							"type": "minecraft:goat",
+							"weight": 6,
 							"count": {
 								"type": "minecraft:uniform",
-								"max_inclusive": 5,
-								"min_inclusive": 2
-							},
-							"weight": 5
+								"min_inclusive": 2,
+								"max_inclusive": 3
+							}
+						},
+						{
+							"type": "minecraft:rabbit",
+							"weight": 4,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 2,
+								"max_inclusive": 3
+							}
+						},
+						{
+							"type": "minecraft:frog",
+							"weight": 3,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 1,
+								"max_inclusive": 2
+							}
 						}
 					],
 					"monster": [
@@ -78,13 +96,56 @@
 							},
 							"weight": 10
 						}
+					],
+					"water_creature": [
+						{
+							"type": "minecraft:dolphin",
+							"weight": 2,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 2,
+								"max_inclusive": 3
+							}
+						},
+						{
+							"type": "minecraft:squid",
+							"weight": 3,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 1,
+								"max_inclusive": 3
+							}
+						}
+					],
+					"water_ambient": [
+						{
+							"type": "minecraft:cod",
+							"weight": 8,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 3,
+								"max_inclusive": 6
+							}
+						}
 					]
 				}
 			},
 			"modifier": "overlay"
 		},
 		"minecraft:visual/sky_color": "#8fb4d8",
-		"minecraft:visual/fog_color": "#c9d3da"
+		"minecraft:visual/fog_color": "#c9d3da",
+		"minecraft:visual/ambient_particles": {
+			"argument": [
+				{
+					"particle": {
+						"type": "minecraft:falling_water"
+					},
+					"probability": 0.0015
+				}
+			],
+			"modifier": "append"
+		},
+		"minecraft:gameplay/creature_world_gen_spawn_probability": 0.1
 	},
 	"carvers": [
 		"minecraft:cave",
@@ -93,8 +154,8 @@
 	],
 	"downfall": 0.4,
 	"effects": {
-		"water_color": "#1f8f9c",
-		"grass_color": "#7f9a4a"
+		"water_color": "#1f9fac",
+		"grass_color": "#6f9a4a"
 	},
 	"features": [
 		[],
@@ -104,6 +165,8 @@
 		],
 		[
 			"minecraft:amethyst_geode",
+			"lanternring:sea_arch",
+			"lanternring:causeway",
 			"lanternring:basalt_stack"
 		],
 		[
@@ -152,6 +215,8 @@
 			"minecraft:red_mushroom_normal",
 			"minecraft:patch_sugar_cane",
 			"minecraft:patch_firefly_bush_near_water",
+			"lanternring:driftwood",
+			"lanternring:sea_meadow",
 			"lanternring:coast_scrub"
 		],
 		[

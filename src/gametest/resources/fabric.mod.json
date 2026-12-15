@@ -23,7 +23,8 @@
 			"com.sparky.lanternring.test.BulletWoundServerTest",
 			"com.sparky.lanternring.test.WoundsAllServerTest",
 			"com.sparky.lanternring.test.GunBenchServerTest",
-			"com.sparky.lanternring.test.GreenPowerServerTest"
+			"com.sparky.lanternring.test.GreenPowerServerTest",
+			"com.sparky.lanternring.test.BiometenServerTest"
 		],
 		"fabric-client-gametest": [
 			"com.sparky.lanternring.test.WeighTest",
