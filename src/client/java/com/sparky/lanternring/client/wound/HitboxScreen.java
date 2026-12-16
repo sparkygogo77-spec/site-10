@@ -57,7 +57,7 @@ public class HitboxScreen extends Screen {
 	private static final float MOST = 20;
 
 	// Where the screen was left, for the next time it opens.
-	private static boolean guns, whole;
+	private static boolean guns, whole, physics;
 	private static HitProfile.Kind kind = HitProfile.Kind.ZOMBIE;
 	private static EntityType<?> one;
 	private static BodyPart part = BodyPart.HEAD_LEFT;
@@ -194,12 +194,15 @@ public class HitboxScreen extends Screen {
 		widgets.clear();
 		sure = false;
 		List<GunSpec> all = gunList();
-		at = guns ? HitboxLayout.guns(width, height, all.size()) : HitboxLayout.bodies(width, height, whole);
-		button("tab.bodies", () -> say("bodies"), () -> !guns, () -> true, () -> page(false));
-		button("tab.guns", () -> say("guns"), () -> guns, () -> true, () -> page(true));
-		if (guns) gunPage(all);
+		if (physics) guns = false;
+		at = physics ? HitboxLayout.physics(width, height) : guns ? HitboxLayout.guns(width, height, all.size()) : HitboxLayout.bodies(width, height, whole);
+		button("tab.bodies", () -> say("bodies"), () -> !guns && !physics, () -> true, () -> page(0));
+		button("tab.guns", () -> say("guns"), () -> guns, () -> true, () -> page(1));
+		button("tab.physics", () -> say("physics"), () -> physics, () -> true, () -> page(2));
+		if (physics) physicsPage();
+		else if (guns) gunPage(all);
 		else bodyPage();
-		button("reset_all", () -> say(sure ? "reset_all.sure" : guns ? "reset_all.guns" : "reset_all.bodies"), () -> sure, () -> HitClient.mayEdit, this::resetAll);
+		button("reset_all", () -> say(sure ? "reset_all.sure" : physics ? "reset_all.physics" : guns ? "reset_all.guns" : "reset_all.bodies"), () -> sure, () -> HitClient.mayEdit, this::resetAll);
 		button("count", () -> say(WoundHud.on() ? "count.on" : "count.off"), WoundHud::on, () -> true, () -> WoundHud.set(!WoundHud.on()));
 		button("done", () -> Component.translatable("gui.done"), () -> false, () -> true, this::onClose);
 	}
@@ -302,9 +305,22 @@ public class HitboxScreen extends Screen {
 		return Language.getInstance().has(item) ? Component.translatable(item) : say("gun." + s.id);
 	}
 
-	private void page(boolean toGuns) {
-		guns = toGuns;
+	private void page(int to) {
+		guns = to == 1;
+		physics = to == 2;
 		rebuildWidgets();
+	}
+
+	/** 🤸 BODIES2: how every body takes a round, for everyone on the server: one slider each, 100 the way it starts. */
+	private void physicsPage() {
+		for (int i = 0; i < HitSettings.Physics.KEYS.length; i++) {
+			int k = i;
+			double lo = HitSettings.Physics.LEAST[k], hi = HitSettings.Physics.MOST[k];
+			slider("phys." + k, () -> (HitClient.settings.physics.get(k) - lo) / (hi - lo), v -> Math.round((lo + v * (hi - lo)) * 20) / 20.0,
+					v -> say("phys." + HitSettings.Physics.KEYS[k], (int) Math.round(v * 100)), () -> HitClient.mayEdit, v -> HitClient.physics(k, v));
+		}
+		button("phys.knockdowns", () -> say(HitClient.settings.physics.knockdowns ? "phys.knockdowns.on" : "phys.knockdowns.off"), () -> HitClient.settings.physics.knockdowns,
+				() -> HitClient.mayEdit, () -> HitClient.knockdowns(!HitClient.settings.physics.knockdowns)).tick = true;
 	}
 
 	/** Everything on this page back to the start numbers; asks once more first, because it takes all of J's own with it. */
@@ -314,6 +330,10 @@ public class HitboxScreen extends Screen {
 			return;
 		}
 		sure = false;
+		if (physics) {
+			HitClient.resetPhysics();
+			return;
+		}
 		if (guns) {
 			for (GunSpec s : gunList()) if (changed(s)) HitClient.resetGun(s.id);
 			return;
@@ -539,6 +559,7 @@ public class HitboxScreen extends Screen {
 
 	@Override
 	public boolean mouseScrolled(double x, double y, double sx, double sy) {
+		if (physics) return super.mouseScrolled(x, y, sx, sy);
 		if (guns) {
 			int was = gunScroll, most = gunList().size() - HitboxLayout.gunRows(width, height, gunList().size());
 			gunScroll = Math.clamp(gunScroll - (int) Math.signum(sy), 0, most);
@@ -577,7 +598,18 @@ public class HitboxScreen extends Screen {
 		HitboxLayout.Box words = at.get("words");
 		Component line;
 		int colour = GREY;
-		if (guns) {
+		if (physics) {
+			// What the slider under the mouse does, in plain words.
+			line = say("words.physics");
+			for (int i = 0; i < HitSettings.Physics.KEYS.length; i++) if (widgets.get("phys." + i).isHovered()) {
+				line = say("words.phys." + HitSettings.Physics.KEYS[i]);
+				colour = WHITE;
+			}
+			if (widgets.get("phys.knockdowns").isHovered()) {
+				line = say("words.phys.knockdowns");
+				colour = WHITE;
+			}
+		} else if (guns) {
 			line = say("words.guns");
 			List<GunSpec> all = gunList();
 			for (int i = 0; at.containsKey("name." + i); i++) {
@@ -610,7 +642,7 @@ public class HitboxScreen extends Screen {
 			colour = 0xFFFFC04A;
 		}
 		if (sure) {
-			line = say(guns ? "words.sure.guns" : "words.sure.bodies");
+			line = say(physics ? "words.sure.physics" : guns ? "words.sure.guns" : "words.sure.bodies");
 			colour = 0xFFFFC04A;
 		}
 		fit(g, font, line, words.x(), words.y(), words.w(), words.h(), colour, false);

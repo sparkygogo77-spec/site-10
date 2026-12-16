@@ -28,6 +28,7 @@
 			"com.sparky.lanternring.test.MoonWoundsTest",
 			"com.sparky.lanternring.test.GreenPowerServerTest",
 			"com.sparky.lanternring.test.BodiesServerTest",
+			"com.sparky.lanternring.test.Bodies2ServerTest",
 			"com.sparky.lanternring.test.BlockHolesServerTest"
 		],
 		"fabric-client-gametest": [
@@ -40,6 +41,7 @@
 			"com.sparky.lanternring.test.CityShotsTest",
 			"com.sparky.lanternring.test.CitiesTwoTest",
 			"com.sparky.lanternring.test.BulletWoundShotsTest",
+			"com.sparky.lanternring.test.Bodies2ShotsTest",
 			"com.sparky.lanternring.test.MatterShotsTest",
 			"com.sparky.lanternring.test.WoundsAllShotsTest",
 			"com.sparky.lanternring.test.GunBenchShotsTest",

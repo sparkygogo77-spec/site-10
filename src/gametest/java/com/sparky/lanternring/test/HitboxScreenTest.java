@@ -92,6 +92,7 @@ public class HitboxScreenTest implements FabricClientGameTest {
 			bad.addAll(HitboxLayout.wrong(HitboxLayout.bodies(w, h), w, h));
 			bad.addAll(HitboxLayout.wrong(HitboxLayout.bodies(w, h, true), w, h));
 			for (int guns : new int[] {1, 8, 30}) bad.addAll(HitboxLayout.wrong(HitboxLayout.guns(w, h, guns), w, h));
+			bad.addAll(HitboxLayout.wrong(HitboxLayout.physics(w, h), w, h));
 			n++;
 		}
 		must(bad.isEmpty(), "no overlap at " + n + " window sizes " + bad.stream().limit(5).toList());

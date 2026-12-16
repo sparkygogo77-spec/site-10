@@ -33,6 +33,7 @@ public final class Bodies {
 	public static void register() {
 		Corpses.register();
 		BodyHits.register();
+		Balance.register();
 		Skinning.register();
 		SwordCatch.register();
 		Hordes.register();

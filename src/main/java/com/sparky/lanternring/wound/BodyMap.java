@@ -69,6 +69,9 @@ public final class BodyMap {
 		// 🩸 BODIES: a body that stays lies as it fell, on both sides alike.
 		com.sparky.lanternring.body.CorpseState dead = e instanceof LivingEntity l && l.isDeadOrDying() ? com.sparky.lanternring.body.CorpseState.of(e) : null;
 		if (dead != null && !(e instanceof Rotwalker)) return com.sparky.lanternring.body.CorpseState.lying(m, dead, e.getType().getDimensions().width() * (e instanceof LivingEntity l2 ? l2.getScale() : 1), 1);
+		// 🤸 BODIES2: a living body leans, stumbles and goes over as its balance has it, on both sides alike.
+		com.sparky.lanternring.body.SwayState sway = e instanceof LivingEntity l3 && !l3.isDeadOrDying() ? com.sparky.lanternring.body.SwayState.of(e) : null;
+		if (sway != null && sway.angle() > 1e-3f) m = com.sparky.lanternring.body.SwayState.tip(m, sway.x(), sway.z(), e.getBbWidth());
 		if (!ownCrawl && Wounds.of(e).drags() && shape(e) == Shape.PERSON) lieDown(m);
 		return m;
 	}

@@ -19,6 +19,7 @@ public abstract class WoundedRendererMixin {
 	private void lanternring$wounds(LivingEntity e, LivingEntityRenderState state, float partial, CallbackInfo ci) {
 		// 🩸 BODIES: a body that stays has no red flash and no tip-over of the game's; it falls its own way.
 		com.sparky.lanternring.client.wound.CorpseClient.extract(e, state, partial);
+		com.sparky.lanternring.client.wound.SwayClient.extract(e, state, partial);
 		WoundedModel.extract(e, state, partial);
 		com.sparky.lanternring.client.wound.GunPoses.extract(e, state);
 	}
@@ -32,6 +33,7 @@ public abstract class WoundedRendererMixin {
 	private void lanternring$lieDown(LivingEntityRenderState state, PoseStack stack, float bodyRot, float scale, CallbackInfo ci) {
 		WoundedModel.lieDown(state, stack);
 		com.sparky.lanternring.client.wound.CorpseClient.lie(state, stack);
+		com.sparky.lanternring.client.wound.SwayClient.lean(state, stack);
 	}
 
 	/** What it holds and wears is hung on its arms as they are bent. */

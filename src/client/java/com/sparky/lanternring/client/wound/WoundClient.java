@@ -34,6 +34,7 @@ public final class WoundClient {
 				return;
 			}
 			Flinch.add(e, BodyPart.ALL[Math.floorMod(p.part(), BodyPart.ALL.length)], p.dir(), p.power());
+			SwayClient.hit(e, BodyPart.ALL[Math.floorMod(p.part(), BodyPart.ALL.length)], p.dir(), p.power());
 			Gibs.hit(p, e);
 			if (e == ctx.client().player) OwnWounds.hit(p, ctx.client().player);
 		});
@@ -64,6 +65,7 @@ public final class WoundClient {
 			level = mc.level;
 			sweep();
 			Flinch.clear();
+			SwayClient.clear();
 			GunKick.clear();
 			OwnWounds.clear();
 			WoundedModel.clear();
@@ -77,6 +79,7 @@ public final class WoundClient {
 		Holes.tick(mc.level);
 		Drops.tick(mc);
 		CorpseClient.tick(mc);
+		SwayClient.tick(mc.level);
 		ShotFx.tick(mc);
 	}
 }

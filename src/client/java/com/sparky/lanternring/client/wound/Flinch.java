@@ -33,7 +33,10 @@ public final class Flinch {
 		float x = (float) (dir.x * Math.cos(-a) + dir.z * Math.sin(-a)), z = (float) (-dir.x * Math.sin(-a) + dir.z * Math.cos(-a));
 		int limb = part.head() || part == BodyPart.NECK ? BodyMap.HEAD : part.arm() ? part.left() ? BodyMap.ARM_L : BodyMap.ARM_R : part.leg() ? part.left() ? BodyMap.LEG_L : BodyMap.LEG_R : BodyMap.BODY;
 		List<Jerk> l = LIVE.computeIfAbsent(e.getId(), k -> new ArrayList<>());
-		l.add(new Jerk(limb, x, (float) dir.y, z, e.tickCount, power));
+		// 🤸 BODIES2: each round jerks it harder than the one before (the server's heat, the same for every player).
+		com.sparky.lanternring.body.SwayState sway = com.sparky.lanternring.body.SwayState.of(e);
+		if (sway != null) power *= 1 + 0.45f * sway.heat();
+		l.add(new Jerk(limb, x, (float) dir.y, z, e.tickCount, Math.min(4, power)));
 		while (l.size() > 5) l.remove(0);
 	}
 

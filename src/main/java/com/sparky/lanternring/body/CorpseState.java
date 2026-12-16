@@ -15,17 +15,18 @@ import org.joml.Matrix4f;
 /**
  * 🩸 BODIES: a body that stays. Which way it went down (about its own side-to-side line, {@code axis} 0, or its front-to-back
  * line, 1, by {@code angle} radians: about 0 negative is face down, about 1 negative is onto its right side), how hard it
- * tumbled on the way ({@code spin}, radians a tick), the yaw it died facing, when, and how much of its hide is off.
+ * tumbled on the way ({@code spin}, radians a tick), how fast it was slammed over ({@code kick}), the yaw it died facing, when, and how much of its hide is off.
  * Saved with the body and sent to everyone who sees it; both sides lie it down the same way ({@link #lying}).
  */
-public record CorpseState(int axis, float angle, float spin, float yaw, long diedAt, int skinned) {
+public record CorpseState(int axis, float angle, float spin, float yaw, long diedAt, int skinned, float kick) {
 	public static final Codec<CorpseState> CODEC = RecordCodecBuilder.create(i -> i.group(
 			Codec.INT.fieldOf("axis").forGetter(CorpseState::axis),
 			Codec.FLOAT.fieldOf("angle").forGetter(CorpseState::angle),
 			Codec.FLOAT.fieldOf("spin").forGetter(CorpseState::spin),
 			Codec.FLOAT.fieldOf("yaw").forGetter(CorpseState::yaw),
 			Codec.LONG.fieldOf("died").forGetter(CorpseState::diedAt),
-			Codec.INT.fieldOf("skinned").forGetter(CorpseState::skinned)).apply(i, CorpseState::new));
+			Codec.INT.fieldOf("skinned").forGetter(CorpseState::skinned),
+			Codec.FLOAT.optionalFieldOf("kick", 0f).forGetter(CorpseState::kick)).apply(i, CorpseState::new));
 
 	public static final StreamCodec<io.netty.buffer.ByteBuf, CorpseState> STREAM = StreamCodec.composite(
 			ByteBufCodecs.VAR_INT, CorpseState::axis,
@@ -34,6 +35,7 @@ public record CorpseState(int axis, float angle, float spin, float yaw, long die
 			ByteBufCodecs.FLOAT, CorpseState::yaw,
 			ByteBufCodecs.VAR_LONG, CorpseState::diedAt,
 			ByteBufCodecs.VAR_INT, CorpseState::skinned,
+			ByteBufCodecs.FLOAT, CorpseState::kick,
 			CorpseState::new);
 
 	public static final AttachmentType<CorpseState> TYPE = AttachmentRegistry.create(LanternRing.id("corpse"), b -> b
@@ -49,11 +51,21 @@ public record CorpseState(int axis, float angle, float spin, float yaw, long die
 	}
 
 	public CorpseState withSkinned(int n) {
-		return new CorpseState(axis, angle, spin, yaw, diedAt, n);
+		return new CorpseState(axis, angle, spin, yaw, diedAt, n, kick);
 	}
 
 	public CorpseState thrown(int axis, float angle, float spin) {
-		return new CorpseState(axis, angle, spin, yaw, diedAt, skinned);
+		return new CorpseState(axis, angle, spin, yaw, diedAt, skinned, kick);
+	}
+
+	/** 🤸 BODIES2: how fast it starts going over (share of the way a tick): a body hit hard is slammed down. */
+	public CorpseState kicked(float kick) {
+		return new CorpseState(axis, angle, spin, yaw, diedAt, skinned, kick);
+	}
+
+	/** 🤸 BODIES2: turned as it slides. */
+	public CorpseState turned(float yaw) {
+		return new CorpseState(axis, angle, spin, yaw, diedAt, skinned, kick);
 	}
 
 	/**

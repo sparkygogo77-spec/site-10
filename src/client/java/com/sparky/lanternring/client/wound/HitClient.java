@@ -72,6 +72,25 @@ public final class HitClient {
 		send(new WoundNet.Edit("{\"blood\":" + on + "}", ""));
 	}
 
+	/** 🤸 BODIES2: one Physics number, here at once and on the server for everyone. */
+	static void physics(int k, double v) {
+		if (!mayEdit) return;
+		settings.physics.set(k, v);
+		send(new WoundNet.Edit("{\"physics\":{\"" + HitSettings.Physics.KEYS[k] + "\":" + settings.physics.get(k) + "}}", ""));
+	}
+
+	static void knockdowns(boolean on) {
+		if (!mayEdit) return;
+		settings.physics.knockdowns = on;
+		send(new WoundNet.Edit("{\"physics\":{\"knockdowns\":" + on + "}}", ""));
+	}
+
+	static void resetPhysics() {
+		if (!mayEdit) return;
+		settings.physics = new HitSettings.Physics();
+		send(new WoundNet.Edit("", "physics"));
+	}
+
 	static void resetBody(String body) {
 		if (!mayEdit) return;
 		settings.put(body, (HitProfile) null);
