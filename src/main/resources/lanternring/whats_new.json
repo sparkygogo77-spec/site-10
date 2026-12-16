@@ -2,6 +2,22 @@
 	"_readme": "The What's New book (WhatsNew.java). One entry per player-facing change, newest first within each date. Add new entries at the top with every jar. pass: the Blender pass label as written on the review site, or empty. steps: how to get there, one short line each. triggers: ids passed to WhatsNew.done (server) or sent by the client (lab.<row key>.<value> when a Ring Lab row is set); a trailing * matches any id starting with the rest. No triggers = ticked with Mark done only.",
 	"entries": [
 		{
+			"id": "treerip",
+			"date": "2026-12-16",
+			"pass": "TREERIP · Rip trees out, throw them as spears, aim zones",
+			"title": "Tear trees out by the roots, hold them in a fan, throw them through mobs; redwoods you drag and swing; blasts knock trees over",
+			"steps": [
+				"Empty hand, use on a tree (or just off it): it tears out of the ground with its roots and soil, the roots snap and the foot becomes a sharp point. Small trees hover about nine blocks ahead, point at your aim, up to four in a fan.",
+				"Attack throws the middle one, fast and heavy: it crashes through leaves, knocks standing trees over, pierces mobs and carries them, sticks in soil (pinning them) or splinters on stone. A tree flying close past someone gives them a gust.",
+				"A redwood (a trunk two across) is too heavy to throw: you drag it, attack swings it in a wide arc, use lets it go. Sneak + use with nothing in your tree zone lets everything go.",
+				"A tree that falls (chopped, cut, blasted, let go) sends animals running from where it lands.",
+				"U opens Aim zones: drag the red ring (mob zone) and the green ring (tree grab) on your own view. Tree numbers... there sets every number (owner or operator)."
+			],
+			"triggers": [
+				"treerip.*"
+			]
+		},
+		{
 			"id": "toolkit_saw",
 			"date": "2026-12-16",
 			"pass": "TOOLKIT · Chainsaw, axes and falling trees",

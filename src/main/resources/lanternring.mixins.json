@@ -4,6 +4,7 @@
 	"compatibilityLevel": "JAVA_25",
 	"mixins": [
 		"AxeThrowMixin",
+		"TreeBlastMixin",
 		"VillagerSkillHiddenMixin",
 		"MoveGraceMixin",
 		"LevelSetBlockMixin",

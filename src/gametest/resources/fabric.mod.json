@@ -35,6 +35,7 @@
 			"com.sparky.lanternring.test.BoneyardMobsTest",
 			"com.sparky.lanternring.test.BoneyardServerTest",
 			"com.sparky.lanternring.test.ToolkitServerTest",
+			"com.sparky.lanternring.test.TreeRipServerTest",
 			"com.sparky.lanternring.test.DrinksVendingServerTest"
 		],
 		"fabric-client-gametest": [
@@ -201,6 +202,7 @@
 			"com.sparky.lanternring.test.Bodies2ShotsTest",
 			"com.sparky.lanternring.test.BoneyardShotsTest",
 			"com.sparky.lanternring.test.ToolkitShotsTest",
+			"com.sparky.lanternring.test.TreeRipShotsTest",
 			"com.sparky.lanternring.test.DrinksShotsTest"
 		]
 	},

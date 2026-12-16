@@ -50,5 +50,7 @@ public abstract class PlayerModelMixin {
 		com.sparky.lanternring.client.wound.GunPoses.pose((PlayerModel) (Object) this, state);
 		// 🪚 A chainsaw in both hands, an axe stuck where it bit.
 		com.sparky.lanternring.client.toolkit.ToolPoses.pose((PlayerModel) (Object) this, state);
+		// 🌳 Ripping, holding, throwing and swinging trees.
+		com.sparky.lanternring.client.trees.rip.RipPoses.pose((PlayerModel) (Object) this, state);
 	}
 }
