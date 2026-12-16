@@ -124,6 +124,15 @@ public class SlideSlamServerTest {
 		double down = SlidePhysics.entry(SlidePhysics.SPRINT);
 		for (int i = 0; i < 10; i++) down = SlidePhysics.step(down, -0.1);
 		h.assertTrue(down > s, "downhill keeps more");
+		// SLIDESLAM2's leftover: five stair steps down from a sprint slide went past the speed slam (9.6 b/s). The slope's
+		// gain now stops a little under it; a slide that came in faster than that keeps its speed and still slams.
+		double slamAt = 9.6 / 20, cap = SlidePhysics.gainCap(slamAt);
+		double stairs = SlidePhysics.entry(SlidePhysics.SPRINT);
+		for (int i = 0; i < 40; i++) stairs = SlidePhysics.step(stairs, i % 4 == 0 ? -1 : 0, cap);
+		h.assertTrue(stairs < slamAt && stairs > SlidePhysics.entry(SlidePhysics.SPRINT) * 0.9, "stairs speed a slide up but not to a slam: " + stairs * 20 + " b/s");
+		double fast = 0.6;
+		h.assertTrue(SlidePhysics.step(fast, -1, cap) >= fast * SlidePhysics.FRICTION - 1e-9, "a fast slide downhill keeps its own speed");
+		h.assertTrue(SlidePhysics.step(fast, -1, cap) > slamAt, "and still slams");
 		// Vanilla crouch-walking for comparison: 0.3 of a walk.
 		h.assertTrue(s > 0.13 * 0.3 * 5, "far faster than crouch-walking");
 		h.succeed();

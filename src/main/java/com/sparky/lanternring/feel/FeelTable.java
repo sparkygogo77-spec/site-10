@@ -48,7 +48,10 @@ public final class FeelTable {
 			"beam_charged", "beam_blast", "shockwave", "shockwave_small", "anvil_build", "anvil_land", "deluge_form",
 			"deluge_burst", "deluge_recall", "portal_open", "portal_pass", "golem_call", "blackhole_open", "blackhole_pull",
 			"blackhole_end", "build_set", "ally_form", "ally_hit", "hammer_leap", "hammer_smash", "saw_form",
-			"saw_cut", "tools_take", "tools_back", "ultimate_rise");
+			"saw_cut", "tools_take", "tools_back", "ultimate_rise",
+			// ⚡ SUPERSPEED (client SuperSpeedClient, SpeedLooks).
+			"speed_on", "speed_off", "speed_feel", "speed_top", "speed_hit", "speed_bump", "speed_wall", "speed_wall_top", "speed_skid",
+			"speed_skid_end", "speed_water", "speed_slow_in", "speed_slow_out");
 
 	private final JsonObject root;
 	private final Map<String, Response> events = new HashMap<>();

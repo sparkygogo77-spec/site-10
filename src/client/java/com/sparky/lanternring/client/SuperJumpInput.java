@@ -146,7 +146,8 @@ public final class SuperJumpInput {
 
 	/** While a sprint charges the jump: the charge on the action bar and light streaming off your heels. */
 	private static void charging(LocalPlayer p, ItemStack ring, float charge) {
-		p.sendOverlayMessage(Component.translatable("message.lanternring.super_jump_charge", Math.round(charge * 100)));
+		// ⚡ SUPERSPEED's own line wins while it is up (the jump still charges).
+		if (!SuperSpeedClient.barShown()) p.sendOverlayMessage(Component.translatable("message.lanternring.super_jump_charge", Math.round(charge * 100)));
 		RandomSource r = p.getRandom();
 		if (r.nextFloat() > 0.3f + 0.7f * charge) return;
 		Corps before = CorpsTint.enter(Corps.of(ring));

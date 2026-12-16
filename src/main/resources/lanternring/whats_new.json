@@ -2,6 +2,30 @@
 	"_readme": "The What's New book (WhatsNew.java). One entry per player-facing change, newest first within each date. Add new entries at the top with every jar. pass: the Blender pass label as written on the review site, or empty. steps: how to get there, one short line each. triggers: ids passed to WhatsNew.done (server) or sent by the client (lab.<row key>.<value> when a Ring Lab row is set); a trailing * matches any id starting with the rest. No triggers = ticked with Mark done only.",
 	"entries": [
 		{
+			"id": "super_speed",
+			"date": "2026-12-16",
+			"pass": "SUPERSPEED · Super speed",
+			"title": "Super speed on C: build it up, run up walls and across water, send mobs flying, and the world slows round you",
+			"steps": [
+				"Carry a charged ring. Tap C: super speed on (tap again: off). Run with W",
+				"Hold C while you run: it builds to the top speed. Let go: it settles to a cruise",
+				"Shift + tap C: the next feel (Smooth sprint, Lightning streak, Time-slow). Also the Ring Lab's Movement tab: rate them",
+				"Run at a wall fast: up you go. Run at water fast: across it. Run through a mob: it flies",
+				"Time-slow: at the top the world round you slows (mobs, arrows, falling things) and its sounds go low",
+				"Let go of W: you stop along the way you were going. Shift at speed: a skid stop",
+				"Every number is a slider: Ring Lab > Updates > Super speed, or /lanternring speed"
+			],
+			"triggers": [
+				"super_speed",
+				"super_speed.feel",
+				"super_speed.lightning",
+				"super_speed.time_slow",
+				"super_speed.wall",
+				"super_speed.water",
+				"super_speed.hit"
+			]
+		},
+		{
 			"id": "gunlab",
 			"date": "2026-12-15",
 			"pass": "GUNLAB · The lab of what you hold",

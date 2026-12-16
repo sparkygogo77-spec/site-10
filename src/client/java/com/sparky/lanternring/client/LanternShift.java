@@ -60,6 +60,11 @@ public final class LanternShift {
 		return crouch;
 	}
 
+	/** Shift was used with another key this press (Shift + C picks the super speed feel): its release is no crouch tap. */
+	public static void used() {
+		clicked = true;
+	}
+
 	private static void moveKeys(Minecraft mc) {
 		Path done = mc.gameDirectory.toPath().resolve("config").resolve(MOVED);
 		if (Files.exists(done)) return;

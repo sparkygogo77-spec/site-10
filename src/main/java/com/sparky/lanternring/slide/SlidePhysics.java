@@ -46,7 +46,23 @@ public final class SlidePhysics {
 
 	/** One tick of sliding: {@code dy} is how far you went up (negative: down) last tick. */
 	public static double step(double speed, double dy) {
-		return Math.max(0, Math.min(MOST, speed * FRICTION - dy * SLOPE));
+		return step(speed, dy, MOST);
+	}
+
+	/**
+	 * One tick of sliding, with the slope's gain held at {@code gainCap} (blocks a tick): downhill still speeds a slide up,
+	 * but only to the cap (the speed slam's speed, a little under), so going down stairs alone never slams a mob. A
+	 * slide that came in faster than the cap keeps its own speed (friction only) and slams as before.
+	 */
+	public static double step(double speed, double dy, double gainCap) {
+		double flat = speed * FRICTION, next = flat - dy * SLOPE;
+		if (next > flat) next = Math.max(flat, Math.min(next, gainCap));
+		return Math.max(0, Math.min(MOST, next));
+	}
+
+	/** The most a slope may lift a slide to with the speed slam at {@code slamAt} (blocks a tick; 0 or less: slam off). */
+	public static double gainCap(double slamAt) {
+		return slamAt > 0 && slamAt < MOST ? slamAt * 0.95 : MOST;
 	}
 
 	public static boolean ends(double speed) {

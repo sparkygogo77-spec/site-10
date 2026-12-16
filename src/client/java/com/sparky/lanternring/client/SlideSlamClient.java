@@ -246,7 +246,8 @@ public final class SlideSlamClient {
 					// Pass 444: any way of going fast enough starts one (J: "whenever someone was above a certain
 					// speed"), not only a sprint. This tick's move is already cut by the crouch: take the faster.
 					double flat = Math.max(Math.hypot(moved.x, moved.z), Math.hypot(last.x, last.z));
-					if (lab.slideMove != LabSettings.SlideMove.OFF && ground && shift && !wasShift && SlidePhysics.canStart(flat, lab.slideStart.perTick())) {
+					// ⚡ SUPERSPEED: at super speed Shift is the skid stop (SuperSpeedClient), not a slide.
+					if (lab.slideMove != LabSettings.SlideMove.OFF && ground && shift && !wasShift && !SuperSpeedClient.owns() && SlidePhysics.canStart(flat, lab.slideStart.perTick())) {
 						startSlide(player, SlidePhysics.entry(flat), Math.hypot(moved.x, moved.z) >= Math.hypot(last.x, last.z) ? moved : last);
 					}
 				}
@@ -325,7 +326,8 @@ public final class SlideSlamClient {
 			end(player);
 			return;
 		}
-		speed = SlidePhysics.step(speed, moved.y);
+		LabSettings.SpeedSlam slam = LabSettings.get().speedSlam;
+		speed = SlidePhysics.step(speed, moved.y, slam == LabSettings.SpeedSlam.OFF ? SlidePhysics.MOST : SlidePhysics.gainCap(slam.perTick()));
 		slideTick++;
 		if (SlidePhysics.ends(speed)) {
 			end(player);

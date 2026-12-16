@@ -26,7 +26,10 @@
 		"MoonFallMixin",
 		"MoonStableMixin",
 		"CorpseKeepMixin",
-		"CorpseSolidMixin"
+		"CorpseSolidMixin",
+		"LiquidBlockSpeedMixin",
+		"ServerLevelSpeedMixin",
+		"PlayerSpeedMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

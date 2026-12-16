@@ -18,6 +18,8 @@ public abstract class LocalPlayerMixin {
 	@Inject(method = "shouldStopRunSprinting", at = @At("HEAD"), cancellable = true)
 	private void lanternring$keepSprintOnWalls(CallbackInfoReturnable<Boolean> cir) {
 		if (FastFlight.isGliding((LocalPlayer) (Object) this) || FlightMoves.grounded()) cir.setReturnValue(false);
+		// ⚡ SUPERSPEED: a run up a wall, or across one you glance off, is still a sprint.
+		if (com.sparky.lanternring.client.SuperSpeedClient.owns()) cir.setReturnValue(false);
 	}
 
 	/** The power landing's slide and stop dead (PowerSlide) take the movement keys. */
@@ -25,6 +27,8 @@ public abstract class LocalPlayerMixin {
 	private void lanternring$powerSlide(CallbackInfoReturnable<Vec2> cir) {
 		if (PowerSlide.locked() || com.sparky.lanternring.client.CombatInput.locked()
 				|| com.sparky.lanternring.client.SlideSlamClient.locked()) cir.setReturnValue(Vec2.ZERO);
+		// ⚡ SUPERSPEED: the run sets the move itself; the keys' push on top would make it faster than its top.
+		if (com.sparky.lanternring.client.SuperSpeedClient.steers()) cir.setReturnValue(Vec2.ZERO);
 	}
 
 	/** Web-shooters: the clicks and the lines' flight, before the move (WebShooterClient). */
@@ -32,6 +36,8 @@ public abstract class LocalPlayerMixin {
 	private void lanternring$webBefore(CallbackInfo ci) {
 		com.sparky.lanternring.client.WebShooterClient.beforeMove((LocalPlayer) (Object) this);
 		com.sparky.lanternring.client.SlideSlamClient.beforeMove((LocalPlayer) (Object) this);
+		// ⚡ SUPERSPEED: the run's speed along its heading, before the game moves you.
+		com.sparky.lanternring.client.SuperSpeedClient.beforeMove((LocalPlayer) (Object) this);
 	}
 
 	/** Vanilla lands a flying player as soon as they touch the ground; the glide skims over it instead. */
@@ -43,5 +49,7 @@ public abstract class LocalPlayerMixin {
 		com.sparky.lanternring.client.WebShooterClient.afterMove(self);
 		// Pass 442: the slide, the speed slam and the feet-first landings (SlideSlamClient).
 		com.sparky.lanternring.client.SlideSlamClient.afterMove(self);
+		// ⚡ SUPERSPEED: what the run hit (a wall to run up, one that stops you, water underfoot).
+		com.sparky.lanternring.client.SuperSpeedClient.afterMove(self);
 	}
 }

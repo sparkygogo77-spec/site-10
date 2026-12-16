@@ -81,6 +81,8 @@ public class LanternRingClient implements ClientModInitializer {
 				InputConstants.Type.KEYBOARD, InputConstants.KEY_H, CATEGORY));
 		// 🎯 GUNFEEL: Shift is the ring's and the slide's; sneak moves to Ctrl.
 		LanternShift.register(CATEGORY);
+		// ⚡ SUPERSPEED: super speed on C (tap on/off, hold to build, Shift + tap: next feel).
+		SuperSpeedClient.register(CATEGORY);
 
 		// The coordinator book (J, 2026-12-06): Polio's coordinator panel as a book over the game.
 		// J's in-game tools (MCPANEL2): the toggle, screenshot, freeze and Lab keys live in PanelHost.
@@ -111,7 +113,13 @@ public class LanternRingClient implements ClientModInitializer {
 				ClientCommands.literal("lanternring").then(ClientCommands.literal("update").executes(c -> {
 					RingUpdater.download();
 					return 1;
-				})).then(ClientCommands.literal("rejoin").executes(c -> LiveReload.rejoin(net.minecraft.client.Minecraft.getInstance()) ? 1 : 0))));
+				})).then(ClientCommands.literal("rejoin").executes(c -> LiveReload.rejoin(net.minecraft.client.Minecraft.getInstance()) ? 1 : 0))
+						// ⚡ SUPERSPEED: the sliders page.
+						.then(ClientCommands.literal("speed").executes(c -> {
+							net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+							mc.execute(() -> mc.setScreenAndShow(new SuperSpeedScreen(null)));
+							return 1;
+						}))));
 
 		// Each corps has its own copy of the particles, drawn in its colour.
 		ModParticles.all(ModParticles.MOTE).forEach((corps, type) -> particle(type, ConstructParticle.Behavior.MOTE, corps));

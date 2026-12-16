@@ -76,6 +76,14 @@ public abstract class AbstractClientPlayerMixin {
 		if (Math.abs(k - 1f) > 1e-4f) cir.setReturnValue(cir.getReturnValueF() * k);
 	}
 
+	/** ⚡ SUPERSPEED: the view stretches wider with the run (the feel's "fov" slider), times the game's FOV effects and the Lab's Feel tab. */
+	@Inject(method = "getFieldOfViewModifier", at = @At("RETURN"), cancellable = true)
+	private void lanternring$superSpeedFov(boolean firstPerson, float effectScale, CallbackInfoReturnable<Float> cir) {
+		if ((Object) this != Minecraft.getInstance().player) return;
+		float k = com.sparky.lanternring.client.SuperSpeedClient.fov(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false)) - 1f;
+		if (k > 1e-4f) cir.setReturnValue(cir.getReturnValueF() * (1f + k * effectScale * com.sparky.lanternring.client.feel.Feel.fovScale()));
+	}
+
 	/** 🩸 Aiming down a gun's sights narrows the view by its own zoom (GunInput). */
 	@Inject(method = "getFieldOfViewModifier", at = @At("RETURN"), cancellable = true)
 	private void lanternring$gunAim(boolean firstPerson, float effectScale, CallbackInfoReturnable<Float> cir) {

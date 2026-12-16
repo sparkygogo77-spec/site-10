@@ -43,7 +43,10 @@
 		"MoonSoundMixin",
 		"MoonLandMixin",
 		"MoonCloudMixin",
-		"MoonOitMixin"
+		"MoonOitMixin",
+		"ClientLevelSpeedMixin",
+		"EntityRenderDispatcherSpeedMixin",
+		"SoundEngineSpeedMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
