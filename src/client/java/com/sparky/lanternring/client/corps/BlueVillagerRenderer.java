@@ -249,7 +249,14 @@ public class BlueVillagerRenderer extends HumanoidMobRenderer<Villager, BlueVill
 	 * model), glowing while it aims and flaring each time a beam or the lasso leaves it.
 	 */
 	private static class Ring extends RenderLayer<State, BlueVillagerModel> {
-		private static final float RING_SCALE = 1.6f;
+		/** 💚 RINGLAB (J, note 92: "it shouldnt be a huge block it fits on my arm a way it should also on theirs"): the villager ring is sized as the player's. */
+		private static float ringScale() {
+			return switch (LabSettings.get().villagerRing) {
+				case FINGER -> 1f;
+				case SNUG -> 0.85f;
+				case BIG -> 1.6f;
+			};
+		}
 
 		Ring(RenderLayerParent<State, BlueVillagerModel> parent) {
 			super(parent);
@@ -262,10 +269,11 @@ public class BlueVillagerRenderer extends HumanoidMobRenderer<Villager, BlueVill
 			Corps before = CorpsTint.enter(state.corps);
 			poseStack.pushPose();
 			getParentModel().rightArm.translateAndRotate(poseStack);
-			// Bigger than a player's, so it reads from across the village; grown around the ring face.
+			// On the finger like the player's (FINGER, SNUG), or the old 1.6x block (BIG); scaled round the ring face.
 			float[] face = RingModels.ringFace(model, false, false);
+			float scale = ringScale();
 			poseStack.translate(face[0] / 16f, face[1] / 16f, face[2] / 16f);
-			poseStack.scale(RING_SCALE, RING_SCALE, RING_SCALE);
+			poseStack.scale(scale, scale, scale);
 			poseStack.translate(-face[0] / 16f, -face[1] / 16f, -face[2] / 16f);
 			RingModels.render(poseStack, collector, light, model, false, false);
 			// Always a soft blue glow on it, brighter while it aims.

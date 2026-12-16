@@ -299,6 +299,7 @@ public final class BeamChargeGlow {
 	public static void renderSun(PoseStack poseStack, SubmitNodeCollector collector, float s, float time,
 			LabSettings.RingModel model, boolean leftArm, boolean slim, boolean firstPerson) {
 		if (s <= 0.01f) return;
+		renderGrooves(poseStack, collector, s, time, model, leftArm, slim);
 		if (LabSettings.get().lanternSun == LabSettings.LanternSun.INFLOW) {
 			renderInflow(poseStack, collector, s, time, model, leftArm, slim, firstPerson);
 			return;
@@ -317,6 +318,8 @@ public final class BeamChargeGlow {
 		// The heart: solid white-hot light, a few cubes turned against each other so it reads round.
 		ModelPart knot = PARTS.computeIfAbsent("knot", k2 -> part(-1f, -1f, -1f, 2f, 2f, 2f, 0.25f));
 		float core = (firstPerson ? 1.6f + 1.4f * Math.min(s, 1.3f) : 1.8f + 2.8f * s) * throb;
+		// 💚 RINGLAB: with the grooves on, the face shows only them (note 56); the light escapes round it instead.
+		if (grooves()) core = 0f;
 		int corpsRgb = CorpsTint.current().rgb;
 		RenderType heart = RenderTypes.entityTranslucentEmissive(SUN_CORE);
 		for (int i = 0; i < 3; i++) {
@@ -367,6 +370,61 @@ public final class BeamChargeGlow {
 		poseStack.popPose();
 	}
 
+	private static boolean grooves() {
+		return LabSettings.get().chargeRings != LabSettings.ChargeRings.OFF;
+	}
+
+	/** 💚 RINGLAB: the grooves' rings, inner to outer, and how many blocks each holds. */
+	private static final int[] GROOVE_COUNTS = {1, 6, 10, 14, 18};
+
+	/**
+	 * 💚 RINGLAB, J's note 56: the ring charges from its centre outward in rings, like the grooves in his photo, each
+	 * block lighting up until the whole face is green. The blocks lie flat on the face (thin across it), so the face
+	 * stays flat. GROOVES fills ring by ring, SPIRAL in one sweep round and out, PULSE lifts all of them together while a
+	 * wave runs out. {@code s} is LanternFlash.sun: 0.25 as the ring meets the lens, 1 full, more at the burst.
+	 */
+	static void renderGrooves(PoseStack poseStack, SubmitNodeCollector collector, float s, float time,
+			LabSettings.RingModel model, boolean leftArm, boolean slim) {
+		LabSettings.ChargeRings style = LabSettings.get().chargeRings;
+		if (style == LabSettings.ChargeRings.OFF) return;
+		float x = Mth.clamp((s - 0.25f) / 0.75f, 0f, 1f);
+		float[] face = RingModels.ringFace(model, leftArm, slim);
+		ModelPart block = PARTS.computeIfAbsent("groove", k -> part(-0.08f, -0.2f, -0.2f, 0.16f, 0.4f, 0.4f, 0f));
+		RenderType type = RenderTypes.entityTranslucentEmissive(SUN_CORE);
+		int corpsRgb = CorpsTint.current().rgb;
+		float out = (leftArm ? -1f : 1f) * 0.55f;
+		int rings = GROOVE_COUNTS.length;
+		int total = 0;
+		for (int c : GROOVE_COUNTS) total += c;
+		int index = 0;
+		poseStack.pushPose();
+		poseStack.translate((face[0] + out) / 16f, (face[1] - 0.5f) / 16f, face[2] / 16f);
+		for (int k = 0; k < rings; k++) {
+			int count = GROOVE_COUNTS[k];
+			float radius = k * 0.62f;
+			for (int i = 0; i < count; i++, index++) {
+				float ang = i * Mth.TWO_PI / count + k * 0.4f;
+				float lit = switch (style) {
+					case GROOVES -> Mth.clamp((x * rings - k) * count - i, 0f, 1f);
+					case SPIRAL -> Mth.clamp(x * total - index, 0f, 1f);
+					default -> {
+						float wave = (time * 0.08f) % 1f;
+						float near = 1f - Math.min(1f, Math.abs(wave * rings - k) * 1.2f);
+						yield Mth.clamp(x * 0.8f + 0.5f * near * x, 0f, 1f);
+					}
+				};
+				float b = 0.12f + 0.88f * lit;
+				int rgb = lerpRgb(0x0A2A12, lerpRgb(corpsRgb, 0xFFFFFF, 0.25f * lit), lit);
+				int a = Mth.clamp((int) (255 * (0.35f + 0.65f * b)), 0, 255);
+				poseStack.pushPose();
+				poseStack.translate(0f, Mth.sin(ang) * radius / 16f, Mth.cos(ang) * radius / 16f);
+				collector.submitModelPart(block, poseStack, type, ShaderGlow.light(), OverlayTexture.NO_OVERLAY, null, a << 24 | rgb);
+				poseStack.popPose();
+			}
+		}
+		poseStack.popPose();
+	}
+
 	/** Streams of light pulled into the ring from every side (see {@link #renderInflow}). */
 	private static final Vec3[] INFLOW_DIRS = fibonacci(20);
 
@@ -399,8 +457,9 @@ public final class BeamChargeGlow {
 		ModelPart ray = PARTS.computeIfAbsent("ray", k -> part(-0.25f, -0.25f, 0f, 0.5f, 0.5f, 1f, 0f));
 		ModelPart knot = PARTS.computeIfAbsent("knot", k -> part(-1f, -1f, -1f, 2f, 2f, 2f, 0.25f));
 
-		// The dark heart: light goes in and doesn't come out.
-		float heart = (firstPerson ? 0.55f : 0.7f) + 0.15f * strength;
+		// The dark heart: light goes in and doesn't come out. Not with the grooves on (J, note 56: the grooves lighting up
+		// "is all thats done to the face"): it would hide the inner rings.
+		float heart = grooves() ? 0f : (firstPerson ? 0.55f : 0.7f) + 0.15f * strength;
 		poseStack.pushPose();
 		poseStack.rotateDegrees(com.mojang.math.Axis.YP, time * 2f);
 		poseStack.scale(heart, heart, heart);

@@ -390,7 +390,9 @@ public final class PanelView {
 				if (over(row)) hoverHelp = r.help();
 			}
 		}
-		int by = b.y() + b.h() - 12, w3 = (b.w() - 6) / 3;
+		int by = b.y() + b.h() - 12, w3 = (b.w() - 9) / 4;
+		// 💚 RINGLAB: the Ring Powers lab, every power big with three feels each.
+		button(g, font, new Rect(x + (w3 + 3) * 3, by, w3, 12), "Powers", true, () -> PowerLabScreen.open(mc), null);
 		button(g, font, new Rect(x, by, w3, 12), "Reset", true, () -> {
 			LabSettings.get().resetToPicks(LabSettings.OPTIONS);
 			LabSettings.get().save();

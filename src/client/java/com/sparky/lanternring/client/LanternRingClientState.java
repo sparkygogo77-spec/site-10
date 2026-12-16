@@ -12,7 +12,8 @@ final class LanternRingClientState {
 
 	static void tick() {
 		if (pendingPreview != null && --delay <= 0) {
-			LabFx.preview(pendingPreview);
+			if (pendingPreview.startsWith("power:")) PowerFeels.preview(pendingPreview, false);
+			else LabFx.preview(pendingPreview);
 			pendingPreview = null;
 		}
 	}

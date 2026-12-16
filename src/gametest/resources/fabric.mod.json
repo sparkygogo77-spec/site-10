@@ -29,6 +29,7 @@
 			"com.sparky.lanternring.test.GreenPowerServerTest"
 		],
 		"fabric-client-gametest": [
+			"com.sparky.lanternring.test.RingLabTest",
 			"com.sparky.lanternring.test.WeighTest",
 			"com.sparky.lanternring.test.BodyTableMaker",
 			"com.sparky.lanternring.test.KinoShotTest",

@@ -60,6 +60,8 @@ public final class PortalFx {
 		if (p == null) {
 			if (payload.ticksLeft() <= 0) return;
 			PORTALS.put(payload.id(), new Portal(payload.center(), payload.yaw(), now, now + payload.ticksLeft()));
+			// 💚 RINGLAB: the remade portal opening (PowerFeels) over the swirl.
+			PowerFeels.onPortal(payload.center(), payload.yaw());
 		} else {
 			p.closeAt = now + payload.ticksLeft();
 		}

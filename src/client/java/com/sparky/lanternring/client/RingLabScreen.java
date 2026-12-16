@@ -82,6 +82,9 @@ public class RingLabScreen extends Screen {
 		});
 		addRenderableWidget(search);
 		setInitialFocus(search);
+		// 💚 RINGLAB: the Ring Powers lab, every power big with three feels each (also key H).
+		addRenderableWidget(Button.builder(Component.literal("◆ Ring Powers").withStyle(ChatFormatting.GREEN),
+				b -> minecraft.setScreenAndShow(new PowerLabScreen(this))).bounds(4, 14, Math.min(90, width / 2 - 118), 18).build());
 
 		// The tabs.
 		LabSettings.Group[] groups = LabSettings.Group.values();
