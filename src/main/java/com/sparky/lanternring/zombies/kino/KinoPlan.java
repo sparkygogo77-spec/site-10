@@ -23,41 +23,9 @@ import net.minecraft.world.level.block.state.BlockState;
  * <p>x is east, z is south (the stage is north, -z), y 0 is the lobby floor; 0, 0, 0 is the linking pad in the lobby.
  * The plan is pure data: {@link KinoMap} puts it in a world.
  */
-public final class KinoPlan {
+public final class KinoPlan extends ZmPlan {
 	public static final int X0 = -52, X1 = 54, Y0 = -18, Y1 = 22, Z0 = -88, Z1 = 18;
 	private static final int W = X1 - X0 + 1, H = Y1 - Y0 + 1, D = Z1 - Z0 + 1;
-
-	/** A window zombies come in by: the block, the way out, the zone behind it and where they rise outside. */
-	public record Window(String id, BlockPos at, Direction out, String zone, BlockPos spawn) {
-	}
-
-	/** A spot zombies come out of the floor or drop from a roof, with no window. */
-	public record Riser(BlockPos at, String zone, boolean drop) {
-	}
-
-	/** A door: its blocks, its price (0 and {@code power}: the switch opens it) and the two zones it joins. */
-	public record Door(String id, int cost, boolean power, String a, String b, List<BlockPos> cells, BlockPos mid) {
-	}
-
-	/** Something to use: a box spot, a wall gun, a machine, the switch, a trap switch, a turret, a pad. */
-	public record Spot(String id, String type, BlockPos at, Direction face, int cost, String what, String zone) {
-	}
-
-	/** A trap's killing ground. */
-	public record Trap(String id, String kind, BlockPos from, BlockPos to) {
-	}
-
-	public final List<Window> windows = new ArrayList<>();
-	public final List<Riser> risers = new ArrayList<>();
-	public final List<Door> doors = new ArrayList<>();
-	public final List<Spot> spots = new ArrayList<>();
-	public final List<Trap> traps = new ArrayList<>();
-	/** Lamps that light when the power comes on (copper bulbs). */
-	public final List<BlockPos> lamps = new ArrayList<>();
-	/** The stage curtain, row by row from the bottom: it goes up with the power. */
-	public final List<BlockPos> curtain = new ArrayList<>();
-	/** Framed pictures: where and which way they face. */
-	public final List<Spot> pictures = new ArrayList<>();
 
 	private final BlockState[] a = new BlockState[W * H * D];
 	private final byte[] room = new byte[W * H * D];
@@ -75,6 +43,7 @@ public final class KinoPlan {
 	private static final R[] RS = R.values();
 
 	public KinoPlan() {
+		super("kino", X0, X1, Y0, Y1, Z0, Z1);
 		carveRooms();
 		shell();
 		lobby();
@@ -113,6 +82,11 @@ public final class KinoPlan {
 		}
 	}
 
+	@Override
+	public int version() {
+		return KinoMap.VERSION;
+	}
+
 	private static int i(int x, int y, int z) {
 		return ((y - Y0) * D + (z - Z0)) * W + (x - X0);
 	}
@@ -122,11 +96,13 @@ public final class KinoPlan {
 	}
 
 	/** The block at a spot of the plan, or null where the plan leaves the world alone. */
+	@Override
 	public BlockState at(int x, int y, int z) {
 		return in(x, y, z) ? a[i(x, y, z)] : null;
 	}
 
 	/** The zone a spot is in ("" outside every room). */
+	@Override
 	public String zoneAt(int x, int y, int z) {
 		return in(x, y, z) && room[i(x, y, z)] != 0 ? RS[room[i(x, y, z)]].zone() : "";
 	}
@@ -1032,10 +1008,5 @@ public final class KinoPlan {
 		traps.add(new Trap(id, kind, new BlockPos(x0, y0, z0), new BlockPos(x1, y1, z1)));
 		spot("trap_" + id, "trap", x, y, z, face, cost, id, zone);
 		put(x, y, z, "lever[face=wall,facing=" + face.getSerializedName() + "]");
-	}
-
-	/** Cells of a box spot: the two blocks it stands in. */
-	public static List<BlockPos> boxCells(Spot s) {
-		return List.of(s.at(), s.at().relative(s.face().getCounterClockWise()));
 	}
 }

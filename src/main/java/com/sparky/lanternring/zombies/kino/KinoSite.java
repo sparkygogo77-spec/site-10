@@ -39,9 +39,16 @@ final class KinoSite extends SavedData {
 		return s;
 	}));
 
-	private static final SavedDataType<KinoSite> TYPE = new SavedDataType<>(LanternRing.id("kino"), KinoSite::new, CODEC, DataFixTypes.SAVED_DATA_COMMAND_STORAGE);
+	private static final Map<String, SavedDataType<KinoSite>> TYPES = new java.util.concurrent.ConcurrentHashMap<>();
 
+	/** The theatre's. */
 	static KinoSite get(ServerLevel level) {
-		return level.getDataStorage().computeIfAbsent(TYPE);
+		return get(level, KinoMap.plan());
+	}
+
+	/** A place's own: where it stands (the one built by command, or the last one a game was played in) and who came in. */
+	static KinoSite get(ServerLevel level, ZmPlan plan) {
+		SavedDataType<KinoSite> t = TYPES.computeIfAbsent(plan.id, id -> new SavedDataType<>(LanternRing.id(id.equals("kino") ? "kino" : "zm_place_" + id), KinoSite::new, CODEC, DataFixTypes.SAVED_DATA_COMMAND_STORAGE));
+		return level.getDataStorage().computeIfAbsent(t);
 	}
 }

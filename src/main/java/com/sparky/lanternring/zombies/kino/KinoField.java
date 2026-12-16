@@ -17,33 +17,47 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * zombies find their way through every open door, up and down the stairs and off the ledges for the price of one path.
  */
 final class KinoField {
-	private static final int W = KinoPlan.X1 - KinoPlan.X0 + 1, H = KinoPlan.Y1 - KinoPlan.Y0 + 1, D = KinoPlan.Z1 - KinoPlan.Z0 + 1, N = W * H * D;
+	private final int X0, X1, Y0, Y1, Z0, Z1, W, H, D, N;
 	private static final int[][] STEPS = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}};
 	private static final int FAR = Integer.MAX_VALUE / 2, DROP = 8;
 
 	private final ServerLevel level;
 	private final BlockPos o;
-	private final KinoPlan plan;
+	private final ZmPlan plan;
 	/** Height of the floor in a cell a zombie can stand in (NaN where it cannot). */
-	private final float[] floor = new float[N];
+	private final float[] floor;
 	/** Cells with nothing in them to bump into. */
-	private final boolean[] empty = new boolean[N];
-	private final int[] dist = new int[N], next = new int[N];
+	private final boolean[] empty;
+	private final int[] dist, next;
 	int nodes;
 
-	KinoField(ServerLevel level, BlockPos origin, KinoPlan plan) {
+	KinoField(ServerLevel level, BlockPos origin, ZmPlan plan) {
 		this.level = level;
 		this.o = origin;
 		this.plan = plan;
+		X0 = plan.X0;
+		X1 = plan.X1;
+		Y0 = plan.Y0;
+		Y1 = plan.Y1;
+		Z0 = plan.Z0;
+		Z1 = plan.Z1;
+		W = X1 - X0 + 1;
+		H = Y1 - Y0 + 1;
+		D = Z1 - Z0 + 1;
+		N = W * H * D;
+		floor = new float[N];
+		empty = new boolean[N];
+		dist = new int[N];
+		next = new int[N];
 		Arrays.fill(dist, FAR);
 	}
 
-	private static int i(int x, int y, int z) {
-		return ((y - KinoPlan.Y0) * D + (z - KinoPlan.Z0)) * W + (x - KinoPlan.X0);
+	private int i(int x, int y, int z) {
+		return ((y - Y0) * D + (z - Z0)) * W + (x - X0);
 	}
 
-	private static boolean in(int x, int y, int z) {
-		return x > KinoPlan.X0 && x < KinoPlan.X1 && y > KinoPlan.Y0 && y < KinoPlan.Y1 - 2 && z > KinoPlan.Z0 && z < KinoPlan.Z1;
+	private boolean in(int x, int y, int z) {
+		return x > X0 && x < X1 && y > Y0 && y < Y1 - 2 && z > Z0 && z < Z1;
 	}
 
 	/** Reads the floor from the world's blocks. */
@@ -51,7 +65,7 @@ final class KinoField {
 		float[] top = new float[N];
 		boolean[] stair = new boolean[N];
 		BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-		for (int y = KinoPlan.Y0; y <= KinoPlan.Y1; y++) for (int z = KinoPlan.Z0; z <= KinoPlan.Z1; z++) for (int x = KinoPlan.X0; x <= KinoPlan.X1; x++) {
+		for (int y = Y0; y <= Y1; y++) for (int z = Z0; z <= Z1; z++) for (int x = X0; x <= X1; x++) {
 			int k = i(x, y, z);
 			p.set(o.getX() + x, o.getY() + y, o.getZ() + z);
 			BlockState s = level.getBlockState(p);
@@ -70,17 +84,17 @@ final class KinoField {
 			}
 		}
 		nodes = 0;
-		for (int y = KinoPlan.Y0 + 1; y < KinoPlan.Y1 - 2; y++) for (int z = KinoPlan.Z0; z <= KinoPlan.Z1; z++) for (int x = KinoPlan.X0; x <= KinoPlan.X1; x++) {
+		for (int y = Y0 + 1; y < Y1 - 2; y++) for (int z = Z0; z <= Z1; z++) for (int x = X0; x <= X1; x++) {
 			int k = i(x, y, z), below = i(x, y - 1, z);
 			floor[k] = Float.NaN;
 			String zone = plan.zoneAt(x, y, z);
-			if (zone.isEmpty() || zone.equals("out") || zone.equals("side") || zone.equals("booth")) continue;
+			if (!plan.walks(zone)) continue;
 			float f;
 			if (stair[k]) {
 				// A step leads up to something: a chair made of a stair does not, and is walked round.
 				var up = level.getBlockState(p.set(o.getX() + x, o.getY() + y, o.getZ() + z)).getValue(StairBlock.FACING);
 				int bx = x + up.getStepX(), bz = z + up.getStepZ();
-				if (bx < KinoPlan.X0 || bx > KinoPlan.X1 || bz < KinoPlan.Z0 || bz > KinoPlan.Z1) continue;
+				if (bx < X0 || bx > X1 || bz < Z0 || bz > Z1) continue;
 				int behind = i(bx, y, bz), over = i(bx, y + 1, bz);
 				if (top[behind] < 0.9f || !stair[over] && top[over] > 0.6f) continue;
 				f = 0.75f;
@@ -132,7 +146,7 @@ final class KinoField {
 			long e = q.dequeueLong();
 			int a = (int) (e & 0xffffffffL), da = (int) (e >>> 32);
 			if (da > dist[a]) continue;
-			int ax = a % W + KinoPlan.X0, az = a / W % D + KinoPlan.Z0, ay = a / (W * D) + KinoPlan.Y0;
+			int ax = a % W + X0, az = a / W % D + Z0, ay = a / (W * D) + Y0;
 			float fa = floor[a];
 			for (int s = 0; s < STEPS.length; s++) {
 				int bx = ax + STEPS[s][0], bz = az + STEPS[s][1];
@@ -189,7 +203,7 @@ final class KinoField {
 	}
 
 	private Vec3 center(int k) {
-		return new Vec3(o.getX() + k % W + KinoPlan.X0 + 0.5, o.getY() + floor[k], o.getZ() + k / W % D + KinoPlan.Z0 + 0.5);
+		return new Vec3(o.getX() + k % W + X0 + 0.5, o.getY() + floor[k], o.getZ() + k / W % D + Z0 + 0.5);
 	}
 
 	private boolean clear(Vec3 from, int to, float f) {

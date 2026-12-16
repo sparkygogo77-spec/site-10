@@ -1,0 +1,8 @@
+{
+	"type": "lanternring:zm_place",
+	"place": "shearline",
+	"biomes": "#lanternring:has_structure/shearline",
+	"step": "surface_structures",
+	"terrain_adaptation": "none",
+	"spawn_overrides": {}
+}

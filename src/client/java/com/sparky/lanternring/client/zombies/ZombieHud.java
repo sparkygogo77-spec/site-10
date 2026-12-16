@@ -223,6 +223,7 @@ public final class ZombieHud {
 		return switch (now.prompt()) {
 			case "take", "gun", "ammo", "upgrade" -> Guns.byId(now.what()) == null ? Component.empty() : new ItemStack(Guns.item(now.what())).getHoverName();
 			case "perk" -> Component.translatable("perk.lanternring." + now.what());
+			case "part" -> Component.translatable("message.lanternring.zm_part_" + now.what());
 			default -> Component.empty();
 		};
 	}
