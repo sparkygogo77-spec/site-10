@@ -144,6 +144,8 @@ public final class FlightPoses {
 		} else {
 			flying = (isRing(p.getMainHandItem()) || isRing(p.getOffhandItem())) && t.airTicks >= REMOTE_AIR_TICKS && vy > -0.4;
 		}
+		// 🎭 DOOMGAME (J, 16 Dec): in Doom's suit he flies on his foot thrusters and stays upright.
+		if (com.sparky.lanternring.client.doom.DoomClient.seesSuit(p.getId())) flying = false;
 
 		float yaw = p.yBodyRot * Mth.DEG_TO_RAD;
 		float sin = Mth.sin(yaw);

@@ -17,5 +17,7 @@ public abstract class AvatarHandMixin {
 	@Inject(method = "renderHand", at = @At("TAIL"))
 	private void lanternring$holes(PoseStack stack, SubmitNodeCollector collector, int light, Identifier skin, ModelPart arm, boolean sleeve, CallbackInfo ci) {
 		OwnWounds.arm(stack, collector, light, arm, arm == ((AvatarRenderer<?>) (Object) this).getModel().rightArm);
+		// 🎭 DOOMGAME: the suit's sleeve and gauntlet on your own arm.
+		com.sparky.lanternring.client.doom.DoomFirstPerson.arm(stack, collector, light, arm, arm == ((AvatarRenderer<?>) (Object) this).getModel().rightArm);
 	}
 }

@@ -48,5 +48,7 @@ public abstract class PlayerModelMixin {
 		com.sparky.lanternring.client.WebShooterPoses.pose((PlayerModel) (Object) this, state);
 		// 🩸 A gun held up and aimed where he looks.
 		com.sparky.lanternring.client.wound.GunPoses.pose((PlayerModel) (Object) this, state);
+		// 🎭 DOOMGAME: casting Doom's powers (gauntlet, twin, sphere, nova), over everything else.
+		com.sparky.lanternring.client.doom.DoomPoses.pose((PlayerModel) (Object) this, state, state.id);
 	}
 }

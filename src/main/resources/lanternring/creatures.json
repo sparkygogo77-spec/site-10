@@ -6,7 +6,7 @@
 "zombie husk drowned zombie_villager lanternring:rotwalker": {"plan":"person","stuff":"dry"},
 "giant": {"plan":"person","stuff":"dry","flinch":0.1,"hide":1.2},
 "skeleton stray bogged wither_skeleton parched": {"plan":"person","stuff":"bone","moods":"turn"},
-"pillager vindicator evoker illusioner witch lanternring:sky_raider": {"plan":"person","blood":"red","moods":"turn"},
+"pillager vindicator evoker illusioner witch lanternring:sky_raider lanternring:doom_boss": {"plan":"person","blood":"red","moods":"turn"},
 "piglin piglin_brute": {"plan":"person","blood":"red","moods":"turn pack"},
 "zombified_piglin": {"plan":"person","stuff":"dry","moods":"turn pack"},
 "enderman": {"plan":"person","blood":"7A2FB0","moods":"turn blink","flinch":0.6},

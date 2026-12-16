@@ -63,6 +63,8 @@ public class LanternRing implements ModInitializer {
 		com.sparky.lanternring.mob.MobEggs.init();
 		com.sparky.lanternring.zombies.Zombies.init();
 		ModEffects.init();
+		// 🎭 DOOMGAME: the mask and suit, his powers, the ravine cutter and the Doom boss.
+		com.sparky.lanternring.doom.Doom.init();
 		PayloadTypeRegistry.serverboundPlay().register(com.sparky.lanternring.net.GunInputPayload.TYPE, com.sparky.lanternring.net.GunInputPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(com.sparky.lanternring.net.ZmHudPayload.TYPE, com.sparky.lanternring.net.ZmHudPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(com.sparky.lanternring.net.ZmFeelPayload.TYPE, com.sparky.lanternring.net.ZmFeelPayload.CODEC);

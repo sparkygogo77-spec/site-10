@@ -187,38 +187,127 @@ public final class MpScenarios {
 			targetB.discard();
 		});
 
+		// 🎭 DOOMGAME: a wears Doom's mask and cuts a ravine; b, standing beside, is sent the suit, the beams and the new ground.
+		BlockPos rav = base.offset(0, 0, 40);
+		StringBuilder ravWhy = new StringBuilder();
+		at(210, "doom", () -> {
+			for (int x = -6; x <= 10; x++) for (int z = -10; z <= 5; z++) for (int y = (x >= -5 && x <= 5 && z >= -5 ? -38 : -2); y <= -1; y++) // deep stone to cut, and a floor both stand on
+				level.setBlock(rav.offset(x, y, z), Blocks.STONE.defaultBlockState(), 2);
+			a.teleportTo(level, o.x, o.y, o.z + 32, java.util.Set.of(), 0, 35, true);
+			b.teleportTo(level, o.x + 8, o.y, o.z + 36, java.util.Set.of(), 120, 20, true);
+			com.sparky.lanternring.doom.DoomSuit.wear(a);
+		});
+		at(222, "doom", () -> shot("doom_suit_spreading"));
+		at(245, "doom", () -> {
+			check("doom: a's suit is on", com.sparky.lanternring.doom.DoomSuit.ready(a), "");
+			check("doom: b is sent a (and so the suit)", sees(b, a), "");
+			shot("doom_suit");
+			Vec3 aim = Vec3.atCenterOf(rav.below());
+			com.sparky.lanternring.doom.DoomPowers.begin(a, com.sparky.lanternring.doom.DoomPowers.Power.GAUNTLET, true, () -> aim);
+		});
+		at(265, "doom", () -> {
+			var dc = com.sparky.lanternring.doom.DoomPowers.casting(a);
+			check("doom: a's beam is firing", dc != null, "");
+			ravWhy.append("a at ").append(a.blockPosition().toShortString()).append(", beam lands ")
+					.append(dc == null ? "-" : BlockPos.containing(com.sparky.lanternring.doom.DoomPowers.endA(dc)).toShortString())
+					.append(", top block ").append(level.getBlockState(rav.below()).getBlock().getName().getString())
+					.append(", cut so far ").append(com.sparky.lanternring.doom.DoomCut.cutCount);
+			shot("doom_beam");
+		});
+		at(285, "doom", () -> {
+			com.sparky.lanternring.doom.DoomPowers.stop(a);
+			int cut = 0; // the beam enters the stone's top a little short of the aim, so look at that column and the aim's
+			for (int dz = -3; dz <= 0; dz++) {
+				int here = 0;
+				for (int y = -1; y >= -30; y--) if (level.getBlockState(rav.offset(0, y, dz)).isAir()) here++;
+				cut = Math.max(cut, here);
+			}
+			int[] box = {99, -99, 99, -99, 99, -99, 0};
+			for (int x = -6; x <= 10; x++) for (int z = -10; z <= 5; z++) for (int y = -38; y <= -1; y++) {
+				if (!(x >= -5 && x <= 5 && z >= -5) && y < -2) continue;
+				if (!level.getBlockState(rav.offset(x, y, z)).isAir()) continue;
+				box[0] = Math.min(box[0], x); box[1] = Math.max(box[1], x); box[2] = Math.min(box[2], y); box[3] = Math.max(box[3], y);
+				box[4] = Math.min(box[4], z); box[5] = Math.max(box[5], z); box[6]++;
+			}
+			ravWhy.append(", air ").append(box[6]).append(" in x ").append(box[0]).append("..").append(box[1]).append(" y ").append(box[2]).append("..")
+					.append(box[3]).append(" z ").append(box[4]).append("..").append(box[5]);
+			check("doom: the beam cut a ravine (both see the world)", cut >= 25, cut + " of 30 blocks down are gone; " + ravWhy + ", cut in all " + com.sparky.lanternring.doom.DoomCut.cutCount);
+			b.teleportTo(level, o.x + 8, o.y, o.z + 39, java.util.Set.of(), 90, 50, true); // well back from the lips, which crumble
+		});
+		at(295, "doom", () -> {
+			shot("doom_ravine");
+			Vec3 aim = Vec3.atCenterOf(rav.offset(0, -1, -3));
+			com.sparky.lanternring.doom.DoomPowers.begin(a, com.sparky.lanternring.doom.DoomPowers.Power.TWIN, true, () -> aim);
+		});
+		at(315, "doom", () -> {
+			var c = com.sparky.lanternring.doom.DoomPowers.casting(a);
+			check("doom: twin beams land side by side", c != null && com.sparky.lanternring.doom.DoomPowers.gap(c) > 0.3, c == null ? "no cast" : "gap " + com.sparky.lanternring.doom.DoomPowers.gap(c));
+			shot("doom_twin");
+		});
+		// J, 16 Dec: a flying player the beam meets is hurled far along it, tumbling (DoomHurl; the flips are b's camera).
+		double[] hurlFrom = {0};
+		at(330, "doom", () -> {
+			com.sparky.lanternring.doom.DoomPowers.stop(a);
+			b.teleportTo(level, a.getX(), a.getY() + 3, a.getZ() + 8, java.util.Set.of(), 0, 0, true);
+			b.getAbilities().mayfly = true;
+			b.getAbilities().flying = true;
+			b.onUpdateAbilities();
+			hurlFrom[0] = a.getZ() + 8;
+			Vec3 aim = new Vec3(a.getX(), a.getY() + 4, a.getZ() + 80);
+			com.sparky.lanternring.doom.DoomPowers.begin(a, com.sparky.lanternring.doom.DoomPowers.Power.GAUNTLET, false, () -> aim);
+		});
+		at(344, "doom", () -> {
+			check("doom: the beam hurls the flying player", com.sparky.lanternring.doom.DoomHurl.flying(b), "b at " + b.blockPosition().toShortString());
+			shot("doom_hurl");
+		});
+		at(356, "doom", () -> {
+			com.sparky.lanternring.doom.DoomPowers.stop(a);
+			double went = b.getZ() - hurlFrom[0];
+			check("doom: b is thrown far along the beam", went > 40, Math.round(went) + " blocks; b alive " + b.isAlive() + " at " + b.blockPosition().toShortString());
+			b.getAbilities().flying = false;
+			b.getAbilities().mayfly = b.isCreative();
+			b.onUpdateAbilities();
+			b.teleportTo(level, o.x + 8, o.y, o.z + 32, java.util.Set.of(), 135, 30, true);
+			a.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, ItemStack.EMPTY);
+		});
+		at(366, "doom", () -> {
+			check("doom: mask off, suit off", !com.sparky.lanternring.doom.DoomSuit.on(a), "");
+			check("doom: nobody was kicked", !a.hasDisconnected() && !b.hasDisconnected(), "");
+			shot("doom_suit_off");
+		});
+
 		// 4. Moon trip at once.
-		at(220, "moon", () -> {
+		at(370, "moon", () -> {
 			MoonTrips.start(a);
 			MoonTrips.start(b);
 		});
-		at(240, "moon", () -> {
+		at(390, "moon", () -> {
 			boolean both = MoonTrips.travelling(a) && MoonTrips.travelling(b);
 			check("moon: both on the trip", both || server.getLevel(com.sparky.lanternring.moon.MoonWorld.MOON) == null,
-					"a " + MoonTrips.travelling(a) + ", b " + MoonTrips.travelling(b));
+					"a " + MoonTrips.travelling(a) + ", b " + MoonTrips.travelling(b) + " (b alive " + b.isAlive() + ", health " + b.getHealth() + ", at " + b.blockPosition().toShortString() + " in " + b.level().dimension().identifier() + ")");
 			shot("moon_trip");
 		});
-		at(300, "moon", () -> check("moon: nobody was kicked on the way", !a.hasDisconnected() && !b.hasDisconnected(), ""));
+		at(450, "moon", () -> check("moon: nobody was kicked on the way", !a.hasDisconnected() && !b.hasDisconnected(), ""));
 
 		// 5. One leaves in the middle of a power: a lasso and a beam out, then a is dropped; the server and b carry on.
-		at(320, "drop", () -> {
+		at(470, "drop", () -> {
 			for (ServerPlayer p : List.of(a, b)) {
 				if (MoonTrips.travelling(p)) p.teleportTo(level, o.x, o.y, o.z, java.util.Set.of(), 0, 0, true);
 			}
 		});
-		at(340, "drop", () -> {
+		at(490, "drop", () -> {
 			RingPowers.activate(RingMode.WALL, level, a);
 			RingPowers.beam(level, a, true);
 			MoveGrace.give(a);
 			a.connection.disconnect(Component.literal("MPSYNC: dropped in the middle of a power"));
 		});
-		at(380, "drop", () -> {
+		at(530, "drop", () -> {
 			check("drop: b is still on", !b.hasDisconnected(), "");
 			check("drop: a's move grace is gone", !MoveGrace.active(a), "");
 			check("drop: the server still ticks", server.isRunning(), "");
 			shot("after_drop");
 		});
-		at(400, "end", () -> {
+		at(550, "end", () -> {
 		});
 	}
 

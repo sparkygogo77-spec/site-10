@@ -2,6 +2,27 @@
 	"_readme": "The What's New book (WhatsNew.java). One entry per player-facing change, newest first within each date. Add new entries at the top with every jar. pass: the Blender pass label as written on the review site, or empty. steps: how to get there, one short line each. triggers: ids passed to WhatsNew.done (server) or sent by the client (lab.<row key>.<value> when a Ring Lab row is set); a trailing * matches any id starting with the rest. No triggers = ticked with Mark done only.",
 	"entries": [
 		{
+			"id": "doom_game",
+			"date": "2026-12-16",
+			"pass": "DOOMGAME · Doom in the game",
+			"title": "Doom: the mask spreads his whole suit, beams cut ravines, sphere, nova, rune lightning, and Doom as a boss",
+			"steps": [
+				"/doom mask (or the Combat tab): Doom's Mask. Put it on, or press Z: the suit spreads from the mask",
+				"Empty hand, hold Shift and right click: the gauntlet beam. Look at the ground: it cuts a ravine",
+				"Shift + Z: next power. Twin beams land side by side; sphere and nova: hold, then let go",
+				"O: the Doom page, every number (the server's; the owner or an operator changes them)",
+				"/doom boss: Doom himself, three phases, best fought with a friend"
+			],
+			"triggers": [
+				"doom.suit",
+				"doom.gauntlet",
+				"doom.twin",
+				"doom.sphere",
+				"doom.nova",
+				"doom.boss"
+			]
+		},
+		{
 			"id": "super_speed",
 			"date": "2026-12-16",
 			"pass": "SUPERSPEED · Super speed",
