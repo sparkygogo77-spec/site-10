@@ -31,6 +31,11 @@ public final class PanelDraft {
 			this.label = label;
 		}
 
+		/** Chats, Ask and Notes come from the Polio Helper; the other pages are saved on this PC and work without it. */
+		public boolean needsHelper() {
+			return this == CHATS || this == ASK || this == NOTES;
+		}
+
 		public static Tab of(String name) {
 			for (Tab t : values()) if (t.name().equals(name)) return t;
 			return CHATS;

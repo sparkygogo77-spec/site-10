@@ -76,7 +76,30 @@ public class PowerLabScreen extends Screen {
 	}
 
 	public static void open(Minecraft mc) {
+		// 🔬 LABFIX (J, 16 Dec: "why do i only have settings for the beam instead of the power im on?"): open on the power the
+		// ring is set to now, every time.
+		Tile now = tileFor(mc.player == null ? net.minecraft.world.item.ItemStack.EMPTY : com.sparky.lanternring.RingSlot.ring(mc.player));
+		if (now != null) selected = now;
 		mc.setScreenAndShow(new PowerLabScreen(mc.gui.screen() instanceof PowerLabScreen ? null : mc.gui.screen()));
+	}
+
+	/** The tile of the power a ring is set to, or null (no ring, or a mode without a tile). Blast mode is the Blast tile, not Drill. */
+	static Tile tileFor(net.minecraft.world.item.ItemStack ring) {
+		if (ring.isEmpty() || !(ring.getItem() instanceof com.sparky.lanternring.item.PowerRingItem)) return null;
+		com.sparky.lanternring.RingMode m = com.sparky.lanternring.item.PowerRingItem.getMode(ring);
+		Tile loose = null;
+		for (Tile t : Tile.values()) {
+			PowerFeels.Power p = t.power();
+			if (p == null || p.mode != m) continue;
+			if (p.key.equals(m.name().toLowerCase(java.util.Locale.ROOT))) return t;
+			if (loose == null) loose = t;
+		}
+		return loose;
+	}
+
+	/** For tests: the power tile picked now, by its name. */
+	public static String selectedName() {
+		return selected.name();
 	}
 
 	private static LabSettings s() {

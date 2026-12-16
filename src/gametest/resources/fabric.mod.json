@@ -195,6 +195,7 @@
 			"com.sparky.lanternring.test.MoonIllusionsTest",
 			"com.sparky.lanternring.test.MoonTripsTest",
 			"com.sparky.lanternring.test.GunLabTest",
+			"com.sparky.lanternring.test.LabFixTest",
 			"com.sparky.lanternring.test.ModelViewTest",
 			"com.sparky.lanternring.test.BlockHolesShotsTest",
 			"com.sparky.lanternring.test.BeastShotsTest",

@@ -79,7 +79,7 @@ public final class BenchNet {
 			}
 			case "gallery" -> {
 				// 🧪 GUNLAB: every version of this gun on show in his world, and him put in front of them.
-				GunGallery.show(p, a.value);
+				if (p.mayBuild()) GunGallery.show(p, a.value);
 				return;
 			}
 			default -> {
