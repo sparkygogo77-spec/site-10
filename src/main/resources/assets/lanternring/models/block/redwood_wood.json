@@ -1,0 +1,7 @@
+{
+	"parent": "minecraft:block/cube_column",
+	"textures": {
+		"end": "lanternring:block/redwood_log",
+		"side": "lanternring:block/redwood_log"
+	}
+}

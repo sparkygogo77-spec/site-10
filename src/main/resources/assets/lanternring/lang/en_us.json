@@ -1552,5 +1552,7 @@
 	"item.lanternring.rille_stalker_spawn_egg": "Rille Stalker Spawn Egg",
 	"item.lanternring.moon_sentinel_spawn_egg": "Moon Sentinel Spawn Egg",
 	"item.lanternring.tube_borer_spawn_egg": "Tube Borer Spawn Egg",
-	"entity.lanternring.borer_segment": "Tube Borer"
+	"entity.lanternring.borer_segment": "Tube Borer",
+	"block.lanternring.redwood_log": "Redwood Log",
+	"block.lanternring.redwood_wood": "Redwood Bark"
 }

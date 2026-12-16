@@ -2,6 +2,7 @@ package com.sparky.lanternring.test;
 
 import com.sparky.lanternring.LanternRing;
 import com.sparky.lanternring.worldgen.DeepSeasBiomeSource;
+import com.sparky.lanternring.worldgen.WorldBlocks;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -54,6 +55,54 @@ public class BiometenServerTest {
 			x0 += 48;
 		}
 		h.assertTrue(bad.isEmpty(), "Pieces that did not grow: " + bad);
+		h.succeed();
+	}
+
+	/**
+	 * BIOMETEN2 (J's note 45): a giant redwood stands over 70 blocks, is made of the redwood's own wood (no mangrove), carries
+	 * real limbs well out from the trunk under its needles, and a second giant will not grow 7 blocks from the first.
+	 */
+	@GameTest
+	public void redwoodGiantsAreTallBranchedAndSpaced(GameTestHelper h) {
+		ServerLevel level = h.getLevel();
+		BlockPos at = new BlockPos(42_000, 80, 0);
+		int r = 17;
+		for (int x = -r; x <= r; x++) {
+			for (int z = -r; z <= r; z++) {
+				for (int y = at.getY() - 3; y <= at.getY() + 130; y++) {
+					BlockState s = y < at.getY() - 1 ? Blocks.DIRT.defaultBlockState() : y == at.getY() - 1 ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.AIR.defaultBlockState();
+					level.setBlock(at.offset(x, 0, z).atY(y), s, 2);
+				}
+			}
+		}
+		Feature f = level.registryAccess().lookupOrThrow(Registries.FEATURE).getValue(LanternRing.id("redwood"));
+		h.assertTrue(f != null, "no redwood feature");
+		f.place(level, level.getChunkSource().getGenerator(), RandomSource.create(45), at);
+		int top = 0, wood = 0, limbs = 0, leaves = 0, mangrove = 0;
+		for (int x = -r; x <= r; x++) {
+			for (int z = -r; z <= r; z++) {
+				for (int y = at.getY(); y <= at.getY() + 130; y++) {
+					BlockState s = level.getBlockState(at.offset(x, 0, z).atY(y));
+					if (s.is(Blocks.MANGROVE_LOG) || s.is(Blocks.MANGROVE_WOOD)) mangrove++;
+					if (s.is(Blocks.SPRUCE_LEAVES)) leaves++;
+					if (!s.is(WorldBlocks.REDWOOD_WOOD) && !s.is(WorldBlocks.REDWOOD_LOG)) continue;
+					wood++;
+					top = Math.max(top, y - at.getY());
+					if (y - at.getY() > 30 && x * x + z * z >= 36) limbs++;
+				}
+			}
+		}
+		h.assertTrue(top >= 70, "the giant is only " + top + " tall");
+		h.assertTrue(mangrove == 0, "still mangrove wood: " + mangrove);
+		h.assertTrue(limbs >= 25, "limb blocks 6+ out from the trunk: " + limbs);
+		h.assertTrue(leaves >= 200, "needles: " + leaves);
+		f.place(level, level.getChunkSource().getGenerator(), RandomSource.create(46), at.offset(7, 0, 0));
+		int after = 0;
+		for (int x = -r; x <= r; x++) for (int z = -r; z <= r; z++) for (int y = at.getY(); y <= at.getY() + 130; y++) {
+			BlockState s = level.getBlockState(at.offset(x, 0, z).atY(y));
+			if (s.is(WorldBlocks.REDWOOD_WOOD) || s.is(WorldBlocks.REDWOOD_LOG)) after++;
+		}
+		h.assertTrue(after == wood, "a second giant grew 7 blocks away (" + (after - wood) + " more wood)");
 		h.succeed();
 	}
 

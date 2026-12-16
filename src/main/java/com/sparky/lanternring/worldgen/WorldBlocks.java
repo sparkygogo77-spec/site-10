@@ -24,7 +24,9 @@ import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ColoredFallingBlock;
+import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.TransparentBlock;
 import net.minecraft.world.level.block.VegetationBlock;
@@ -56,8 +58,16 @@ public final class WorldBlocks {
 	public static final Block CRYSTAL_BUD = block("crystal_bud", p -> new Growth(p, 11), plant(MapColor.EMERALD, SoundType.AMETHYST_CLUSTER, 5));
 	public static final Block TUBE_WORMS = block("tube_worms", p -> new Growth(p, 15), plant(MapColor.COLOR_RED, SoundType.CORAL_BLOCK, 3));
 	public static final Block GLOW_POLYP = block("glow_polyp", p -> new Growth(p, 12), plant(MapColor.COLOR_CYAN, SoundType.CORAL_BLOCK, 10));
+	// BIOMETEN2 (16 Dec): the redwood's own wood, stringy rust-red bark and a red heart (textures: tools/redwood_blocks.py).
+	public static final Block REDWOOD_LOG = block("redwood_log", RotatedPillarBlock::new, wood());
+	public static final Block REDWOOD_WOOD = block("redwood_wood", RotatedPillarBlock::new, wood());
 
 	private WorldBlocks() {
+	}
+
+	private static BlockBehaviour.Properties wood() {
+		return BlockBehaviour.Properties.of().mapColor(MapColor.TERRACOTTA_RED).instrument(NoteBlockInstrument.BASS).strength(2f).sound(SoundType.WOOD)
+				.ignitedByLava();
 	}
 
 	private static BlockBehaviour.Properties plant(MapColor color, SoundType sound, int light) {

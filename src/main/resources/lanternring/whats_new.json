@@ -2,6 +2,18 @@
 	"_readme": "The What's New book (WhatsNew.java). One entry per player-facing change, newest first within each date. Add new entries at the top with every jar. pass: the Blender pass label as written on the review site, or empty. steps: how to get there, one short line each. triggers: ids passed to WhatsNew.done (server) or sent by the client (lab.<row key>.<value> when a Ring Lab row is set); a trailing * matches any id starting with the rest. No triggers = ticked with Mark done only.",
 	"entries": [
 		{
+			"id": "biometen2",
+			"date": "2026-12-16",
+			"pass": "BIOMETEN2 · Redwood giants",
+			"title": "Redwood giants: real bark, limbs, room between, 110 blocks tall",
+			"steps": [
+				"Make a new world, then /locate biome lanternring:redwood_giants",
+				"Look at a trunk: new Redwood Bark, stringy rust-red with deep furrows; break one for Redwood Log (red heart, cream sapwood ring); either crafts into 4 mangrove planks",
+				"Look up: giants 74 to 111 blocks tall, bare for half their height, then limbs that rise, fork and droop under flat sprays of needles; some old ones split into two or three tops",
+				"Walk between them: at least 12 blocks between giants, fire hollows at their feet, vines up the flutes, jungle bushes and big ferns below"
+			]
+		},
+		{
 			"id": "cities",
 			"date": "2026-12-14",
 			"pass": "CITIES · Cities and carriages",
