@@ -82,6 +82,9 @@ public final class GunParts {
 	}
 
 	public static boolean fits(Part p, String gun) {
+		// 🎯 GUNPLAY: the special guns (lift, pup ray, vacuum, rift) take no parts.
+		var spec = com.sparky.lanternring.zombies.Guns.byId(gun);
+		if (spec != null && spec.special != null) return false;
 		return p != null && (p.on.contains(gun) || p.on.contains(rifle(gun) ? "rifle" : "pistol"));
 	}
 

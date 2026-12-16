@@ -1,0 +1,10 @@
+{
+	"model": {
+		"type": "minecraft:special",
+		"base": "lanternring:item/lift_gun",
+		"model": {
+			"type": "lanternring:gun",
+			"gun": "lift_gun"
+		}
+	}
+}

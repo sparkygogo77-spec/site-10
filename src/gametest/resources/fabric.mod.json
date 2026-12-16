@@ -30,6 +30,7 @@
 			"com.sparky.lanternring.test.GreenPowerServerTest",
 			"com.sparky.lanternring.test.BodiesServerTest",
 			"com.sparky.lanternring.test.BlockHolesServerTest",
+			"com.sparky.lanternring.test.GunplayServerTest",
 			"com.sparky.lanternring.test.BeastsServerTest"
 		],
 		"fabric-client-gametest": [
@@ -192,6 +193,7 @@
 			"com.sparky.lanternring.test.GunLabTest",
 			"com.sparky.lanternring.test.ModelViewTest",
 			"com.sparky.lanternring.test.BlockHolesShotsTest",
+			"com.sparky.lanternring.test.GunplayShotsTest",
 			"com.sparky.lanternring.test.BeastShotsTest"
 		]
 	},

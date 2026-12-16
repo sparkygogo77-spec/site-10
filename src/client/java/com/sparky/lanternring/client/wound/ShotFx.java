@@ -80,7 +80,9 @@ public final class ShotFx {
 	static void shot(WoundNet.Shot s) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null || mc.player == null) return;
-		GunSounds.shot(s);
+		// 🎯 GUNPLAY: a grenade's pieces fly as rounds (their streaks show) with no gun sound, flash or case of their own.
+		boolean piece = s.gun().equals("shrapnel");
+		if (!piece) GunSounds.shot(s);
 		Round r = new Round();
 		r.id = s.id();
 		r.from = s.from();
@@ -90,6 +92,7 @@ public final class ShotFx {
 		r.upgraded = s.upgraded();
 		AIR.add(r);
 		while (AIR.size() > 120) AIR.remove(0);
+		if (piece) return;
 		var held = com.sparky.lanternring.client.gunbench.GunClient.of(mc.level.getEntity(s.shooter()), s.gun());
 		if (held == null) return;
 		GunSpec gun = held.spec();

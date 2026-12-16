@@ -17,6 +17,11 @@ public final class GunSpec extends ZombieNumbers.Weapon implements Cloneable {
 	public double pitch = 1, flash = 1, smoke = 1, light_reach = 24, light_wide = 40, laser_reach = 48;
 	/** How it fires now: HitSettings.SINGLE, BURST or AUTO (only set on a gun as {@link com.sparky.lanternring.gunbench.GunTuner} works it out). */
 	public int mode;
+	/** 🎯 GUNPLAY: how it fires when J has set nothing ("single", "burst", "auto"; empty: by {@code auto}), and what a special
+	 * gun does instead of sending a round ({@link com.sparky.lanternring.gunplay.SpecialGuns}: lift, pup, vacuum, rift). */
+	public String start_mode = "", special;
+	/** 🎯 GUNPLAY: points it costs on a chalk wall (0: worked out from its numbers, {@link com.sparky.lanternring.gunplay.WallChalk#cost}). */
+	public int wall_cost;
 
 	public GunSpec copy() {
 		try {

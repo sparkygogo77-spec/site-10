@@ -1,0 +1,11 @@
+{
+	"model": {
+		"type": "minecraft:special",
+		"base": "lanternring:item/flash_grenade",
+		"model": {
+			"type": "lanternring:ktm",
+			"model": "nade_flash",
+			"size": 4.5
+		}
+	}
+}

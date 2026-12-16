@@ -58,7 +58,7 @@ public class GunBenchServerTest {
 	public void bench_every_part_changes_its_numbers(GameTestHelper h) {
 		HitSettings none = new HitSettings();
 		int tried = 0;
-		for (GunSpec g : Guns.all()) for (String slot : GunParts.SLOTS) {
+		for (GunSpec g : Guns.all()) if (g.special == null) for (String slot : GunParts.SLOTS) {
 			GunParts.Part own = GunParts.own(g.id, slot);
 			GunSpec plain = gun(g.id, GunBuild.NONE, none), bare = own == null ? plain : gun(g.id, GunBuild.NONE.with(slot, GunBuild.OFF), none);
 			if (own != null) check(h, Arrays.stream(GunNum.values()).anyMatch(n -> !near(n.get(plain), n.get(bare))), g.id + " feels the same without its " + slot);
@@ -120,6 +120,8 @@ public class GunBenchServerTest {
 		check(h, w.spread_hip > m.spread_hip * 3 && w.spread_aim < m.spread_aim / 5, "the sniper rifle is no sniper rifle");
 		List<GunSpec> all = new java.util.ArrayList<>();
 		Guns.all().forEach(all::add);
+		// 🎯 GUNPLAY: the special guns send no round; their kick is their own.
+		all.removeIf(x -> x.special != null);
 		for (GunSpec x : all) for (GunSpec y : all) if (x != y) {
 			int same = 0;
 			for (GunNum n : GunNum.Group.KICK.nums()) if (near(n.get(x), n.get(y))) same++;

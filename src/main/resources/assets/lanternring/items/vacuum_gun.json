@@ -1,0 +1,10 @@
+{
+	"model": {
+		"type": "minecraft:special",
+		"base": "lanternring:item/vacuum_gun",
+		"model": {
+			"type": "lanternring:gun",
+			"gun": "vacuum_gun"
+		}
+	}
+}

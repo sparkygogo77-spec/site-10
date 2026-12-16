@@ -2,6 +2,23 @@
 	"_readme": "The What's New book (WhatsNew.java). One entry per player-facing change, newest first within each date. Add new entries at the top with every jar. pass: the Blender pass label as written on the review site, or empty. steps: how to get there, one short line each. triggers: ids passed to WhatsNew.done (server) or sent by the client (lab.<row key>.<value> when a Ring Lab row is set); a trailing * matches any id starting with the rest. No triggers = ticked with Mark done only.",
 	"entries": [
 		{
+			"id": "gunplay_specials",
+			"date": "2026-12-16",
+			"pass": "GUNPLAY · Special guns, grenades, wall chalk",
+			"title": "Four special guns, an M16 that fires in bursts, grenades, sticky bombs and chalk guns on the wall",
+			"steps": [
+				"Creative > Combat tab: Lift gun, Pup ray, Vacuum gun, Rift cannon, M16, the four grenades and Wall chalk",
+				"Lift gun: whatever you hit floats up like a balloon and pops out of sight (a friend only floats a little)",
+				"Pup ray: a mob shrinks to puppy size, stops hurting anyone and follows you about",
+				"Vacuum gun: hold fire to suck mobs and loot in (up to 8). Fire again to shoot the last mob back out",
+				"Rift cannon: a slow orb opens a rift that pulls everything round in, tears the ground, then bursts",
+				"M16: three rounds a click",
+				"Grenades: hold right click to cook (frag and flash tick), let go to throw; the dots show where it lands. Sticky bombs stick to walls and mobs",
+				"Wall chalk: put it on any wall. Creative + sneak + a gun sets the gun. Right click buys it (points in a game, emeralds outside); again refills the ammo"
+			],
+			"triggers": []
+		},
+		{
 			"id": "super_speed",
 			"date": "2026-12-16",
 			"pass": "SUPERSPEED · Super speed",

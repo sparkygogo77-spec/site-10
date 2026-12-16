@@ -72,6 +72,7 @@ public final class Zombies {
 
 	public static void init() {
 		Guns.init();
+		com.sparky.lanternring.gunplay.Gunplay.init();
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(out -> Guns.items().forEach(out::accept));
 		ServerTickEvents.START_SERVER_TICK.register(ZombieGun::tickServer);
 		com.sparky.lanternring.zombies.kino.Kino.init();

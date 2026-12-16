@@ -1,0 +1,11 @@
+{
+	"model": {
+		"type": "minecraft:special",
+		"base": "lanternring:item/frag_grenade",
+		"model": {
+			"type": "lanternring:ktm",
+			"model": "nade_frag",
+			"size": 4.5
+		}
+	}
+}

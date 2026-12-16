@@ -111,6 +111,11 @@ public final class TexModel {
 		if (glow != null) collector.submitCustomGeometry(stack, RenderTypes.eyes(glow), (p, vc) -> draw(p, vc, play, mod, skin, 0xF000F0, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF));
 	}
 
+	/** 🎯 GUNPLAY: the same boxes in a render type of the caller's (the chalk wall gun: its chalk picture, its faint glow). */
+	public void submitAs(PoseStack stack, SubmitNodeCollector collector, net.minecraft.client.renderer.rendertype.RenderType type, Rig.Play play, int light, int overlay, int tint) {
+		collector.submitCustomGeometry(stack, type, (p, vc) -> draw(p, vc, play, null, null, light, overlay, tint));
+	}
+
 	private void draw(PoseStack.Pose pose, VertexConsumer vc, Rig.Play play, Rig.Mod mod, Skin skin, int light, int overlay, int tint) {
 		rig.pose(play, mod, world);
 		for (int node = 0; node < rig.n; node++) {
