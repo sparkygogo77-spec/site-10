@@ -63,6 +63,79 @@ public final class HitSettings {
 	public boolean blockHoles = true;
 	/** 🩹 WOUNDSALL: J's one switch for all blood, whoever it is from. */
 	public boolean blood = true;
+	/** 🤸 BODIES2: how bodies take a round (the Physics page), kept by the server and sent to everyone. */
+	public Physics physics = new Physics();
+
+	/**
+	 * 🤸 BODIES2 (J 16 Dec: "i want things to struggle to keep their balance based on how high i shot them with how much
+	 * velocity and how much power and weight they have"): every number of the Physics page, 1 the way it starts.
+	 */
+	public static final class Physics {
+		/** Its key, its least and most, in page order. */
+		public static final String[] KEYS = {"push", "weight", "balance", "buildup", "death", "slide", "arms"};
+		public static final double[] LEAST = {0, 0, 0.2, 0, 0, 0, 0}, MOST = {3, 2, 3, 3, 3, 3, 3};
+		/** How hard a round pushes and tips a body. */
+		public double push = 1;
+		/** How much weight holds a body still: 0 every body rocks alike, 2 heavy ones hardly move. */
+		public double weight = 1;
+		/** How hard a body fights to stay up: low and it topples, high and it catches itself. */
+		public double balance = 1;
+		/** How much more each round does than the one before, and a hurt body than a whole one. */
+		public double buildup = 1;
+		/** How far a killing round throws the body. */
+		public double death = 1;
+		/** How far a body slides once it is down. */
+		public double slide = 1;
+		/** How freely arms and heads swing. */
+		public double arms = 1;
+		/** A body pushed far enough goes over and gets up again. */
+		public boolean knockdowns = true;
+
+		public double get(int i) {
+			return switch (i) {
+				case 0 -> push;
+				case 1 -> weight;
+				case 2 -> balance;
+				case 3 -> buildup;
+				case 4 -> death;
+				case 5 -> slide;
+				default -> arms;
+			};
+		}
+
+		public void set(int i, double v) {
+			v = Math.clamp(Double.isFinite(v) ? v : 1, LEAST[i], MOST[i]);
+			switch (i) {
+				case 0 -> push = v;
+				case 1 -> weight = v;
+				case 2 -> balance = v;
+				case 3 -> buildup = v;
+				case 4 -> death = v;
+				case 5 -> slide = v;
+				default -> arms = v;
+			}
+		}
+
+		public boolean fresh() {
+			for (int i = 0; i < KEYS.length; i++) if (get(i) != 1) return false;
+			return knockdowns;
+		}
+
+		public JsonObject json() {
+			JsonObject o = new JsonObject();
+			for (int i = 0; i < KEYS.length; i++) o.addProperty(KEYS[i], get(i));
+			o.addProperty("knockdowns", knockdowns);
+			return o;
+		}
+
+		public void read(JsonObject o) {
+			for (int i = 0; i < KEYS.length; i++) if (o.has(KEYS[i])) try {
+				set(i, o.get(KEYS[i]).getAsDouble());
+			} catch (RuntimeException ignored) {
+			}
+			if (o.has("knockdowns")) knockdowns = o.get("knockdowns").getAsBoolean();
+		}
+	}
 	private static final Map<String, HitProfile.Kind> KIND = new java.util.concurrent.ConcurrentHashMap<>();
 	private static final Map<String, HitProfile> FRESH = new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -298,6 +371,7 @@ public final class HitSettings {
 		root.add("bench", bench);
 		root.addProperty("block_holes", blockHoles);
 		root.addProperty("blood", blood);
+		root.add("physics", physics.json());
 		return root;
 	}
 
@@ -309,6 +383,7 @@ public final class HitSettings {
 		presets.clear();
 		blockHoles = true;
 		blood = true;
+		physics = new Physics();
 		merge(text);
 	}
 
@@ -325,6 +400,7 @@ public final class HitSettings {
 		version++;
 		if (root.has("block_holes")) blockHoles = root.get("block_holes").getAsBoolean();
 		if (root.has("blood")) blood = root.get("blood").getAsBoolean();
+		if (root.has("physics") && root.get("physics").isJsonObject()) physics.read(root.getAsJsonObject("physics"));
 		if (root.has("bodies")) for (var e : root.getAsJsonObject("bodies").entrySet()) {
 			try {
 				put(e.getKey(), profile(e.getKey(), e.getValue().getAsJsonObject()));

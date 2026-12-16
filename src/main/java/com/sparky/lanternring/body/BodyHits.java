@@ -150,8 +150,9 @@ public final class BodyHits {
 	 */
 	public static void after(ServerLevel level, ServerPlayer shooter, LivingEntity e, BodyMap.Hit h, Vec3 dir, double force, boolean wasAlive, boolean killed, Creatures.Creature made) {
 		BodyPart part = h.part();
-		if (!wasAlive) Corpses.thrown(e, dir, force * 0.6, false);
-		else if (killed) Corpses.thrown(e, dir, force, true);
+		if (!wasAlive) Corpses.thrown(e, dir, force * 0.6, false, h.in());
+		else if (killed) Corpses.thrown(e, dir, force, true, h.in());
+		else if (Balance.has(e)) Balance.hit(e, h, dir, force);
 		else if (!(e instanceof Player)) shove(e, part, dir, force);
 		if (made.stuff() == Creatures.Stuff.BONE && part.head() && force >= SKULL_BURST)
 			Fragments.spray(level, shooter, e, h.out(), dir, 6 + (int) Math.min(8, force / 3), Math.min(1.6, force * 0.12));

@@ -65,6 +65,10 @@ public final class CorpseClient {
 				// One that died long before it was seen is down already.
 				if (l.deathTime > 30) n.share = n.shareO = 1;
 				n.down = l.deathTime > 30;
+				// 🤸 BODIES2: one that was already going over goes on from there, and one slammed down starts fast.
+				com.sparky.lanternring.body.SwayState sway = com.sparky.lanternring.body.SwayState.of(l);
+				if (!n.down && sway != null) n.share = n.shareO = Math.min(0.95f, sway.angle() / Mth.HALF_PI);
+				if (!n.down) n.speed = s.kick();
 				n.was = l.position();
 				return n;
 			});
@@ -95,6 +99,21 @@ public final class CorpseClient {
 			float rest = Math.round(f.tumble / Mth.TWO_PI) * Mth.TWO_PI;
 			f.tumble += (rest - f.tumble) * 0.3f;
 		}
+	}
+
+	/** 🤸 BODIES2: how far over it is so far, in its own space: {toward its right, toward its back}, radians. */
+	static float[] tilt(LivingEntity e) {
+		CorpseState s = CorpseState.of(e);
+		Fall f = FALLS.get(e.getId());
+		if (s == null) return new float[2];
+		float a = s.angle() * (f == null ? 1 : f.share) + (f == null ? 0 : f.tumble * Math.signum(s.angle()));
+		return s.axis() == 0 ? new float[] {0, a} : new float[] {-a, 0};
+	}
+
+	/** 🤸 BODIES2: it has come to rest on the ground. */
+	static boolean landed(LivingEntity e) {
+		Fall f = FALLS.get(e.getId());
+		return f == null || f.down && e.onGround();
 	}
 
 	/** Its pool spreads under it while it bleeds, bigger for a bigger body and the more holes it has. */

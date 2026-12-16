@@ -35,11 +35,17 @@ public final class HitboxLayout {
 
 	/** What both pages have: the two page buttons on top, the line of words and the buttons at the bottom. Returns the room between (key {@code area}). */
 	private static Map<String, Box> frame(int w, int h, boolean guns) {
+		return frame(w, h, guns ? new String[] {"reset_all", "count", "done"} : new String[] {"reset", "reset_all", "count", "done"});
+	}
+
+	private static Map<String, Box> frame(int w, int h, String[] foot) {
 		Map<String, Box> m = new LinkedHashMap<>();
 		int bar = h < 300 ? 16 : 20, tab = Math.clamp(w / 5, 70, 120), wide = Math.min(w - PAD * 2, 900), left = (w - wide) / 2;
-		m.put("tab.bodies", new Box(w / 2 - tab - GAP, PAD, tab, bar));
-		m.put("tab.guns", new Box(w / 2 + GAP, PAD, tab, bar));
-		String[] foot = guns ? new String[] {"reset_all", "count", "done"} : new String[] {"reset", "reset_all", "count", "done"};
+		// 🤸 BODIES2: three pages: bodies, guns, physics.
+		int tabs = tab * 3 + GAP * 4, tx = w / 2 - tabs / 2;
+		m.put("tab.bodies", new Box(tx, PAD, tab, bar));
+		m.put("tab.guns", new Box(tx + tab + GAP * 2, PAD, tab, bar));
+		m.put("tab.physics", new Box(tx + 2 * (tab + GAP * 2), PAD, tab, bar));
 		int row = Math.min(wide, 120 * foot.length), each = (row - 4 * (foot.length - 1)) / foot.length, y = h - PAD - bar;
 		for (int i = 0; i < foot.length; i++) m.put(foot[i], new Box(w / 2 - row / 2 + i * (each + 4), y, each, bar));
 		m.put("words", new Box(left, y - 13, wide, 10));
@@ -110,6 +116,20 @@ public final class HitboxLayout {
 		int bx = a.x + lw + PAD, bw = a.w - lw - rw - 2 * PAD;
 		m.put("body", new Box(bx, a.y, bw, a.h - 12));
 		m.put("colours", new Box(bx, a.bottom() - 10, bw, 10));
+	}
+
+	/**
+	 * 🤸 BODIES2: the Physics page: one slider a row for how bodies take a round (push, weight, balance, build-up, death throw,
+	 * slide, free arms), then whether they go over, in one column down the middle.
+	 */
+	public static Map<String, Box> physics(int w, int h) {
+		Map<String, Box> m = frame(w, h, new String[] {"reset_all", "count", "done"});
+		Box a = m.remove("area");
+		int n = com.sparky.lanternring.wound.HitSettings.Physics.KEYS.length + 1;
+		int row = Math.clamp((a.h - (n - 1) * GAP - 4) / n, 9, 22), wide = Math.min(a.w, 460), x = (w - wide) / 2, y = a.y + Math.max(0, (a.h - n * (row + GAP)) / 3);
+		for (int i = 0; i < n - 1; i++, y += row + GAP) m.put("phys." + i, new Box(x, y, wide, row));
+		m.put("phys.knockdowns", new Box(x, y + 2, wide, row));
+		return m;
 	}
 
 	/** How many gun rows fit at once; the wheel brings the rest. */

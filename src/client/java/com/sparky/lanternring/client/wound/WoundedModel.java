@@ -64,7 +64,7 @@ public final class WoundedModel {
 		FabricRenderState s = (FabricRenderState) state;
 		Wounds w = Wounds.of(e);
 		boolean dead = CorpseClient.lies(e);
-		if (w.none() && !Flinch.any(e.getId()) && !dead) {
+		if (w.none() && !Flinch.any(e.getId()) && !dead && !SwayClient.any(e.getId())) {
 			if (s.getData(BODY) != null) s.setData(BODY, null);
 			return;
 		}
@@ -243,6 +243,64 @@ public final class WoundedModel {
 	 * about z keeps the sign it has in {@link WoundPose} and turns about x and y flip.
 	 */
 	private static void bend(Frame f, EntityRenderState state, Body b) {
+		wounds(f, state, b);
+		swing(f, SwayClient.pose(state), b);
+	}
+
+	/**
+	 * 🤸 BODIES2: arms, head and a dead body's legs swing free on top of the pose they have, held item or not ({@link
+	 * SwayClient}); off balance the arms go out wide to catch it, and windmill while it goes over. A model hangs upside down: a
+	 * swing toward the body's back is +x turn, toward its right +z (a head the other way round, its top going).
+	 */
+	private static void swing(Frame f, SwayClient.Pose p, Body b) {
+		if (p == null) return;
+		float[] s = p.swing();
+		ModelPart head = f.byName.get("head");
+		if (head != null) {
+			head.xRot -= s[SwayClient.HEAD + 1];
+			head.zRot -= s[SwayClient.HEAD];
+		}
+		float reach = p.reach(), mill = p.phase() == com.sparky.lanternring.body.SwayState.FALLS ? Mth.sin(p.age() * 1.1f) * 0.5f : Mth.sin(p.age() * 0.55f) * 0.18f;
+		if (b.made.plan() == Creatures.Plan.PERSON) {
+			ModelPart armL = f.byName.get("left_arm"), armR = f.byName.get("right_arm"), arms = f.byName.get("arms");
+			ModelPart legL = f.byName.get("left_leg"), legR = f.byName.get("right_leg");
+			for (int k = 0; k < 2; k++) {
+				ModelPart arm = k == 0 ? armL : armR;
+				if (arm == null) continue;
+				int i = k == 0 ? SwayClient.ARM_L : SwayClient.ARM_R, out = k == 0 ? -1 : 1;
+				// Out wide and a little forward, the two going opposite ways.
+				arm.zRot += out * reach * 1.25f + s[i];
+				arm.xRot += s[i + 1] - reach * (0.35f + mill * (k == 0 ? 1 : -1));
+			}
+			if (arms != null) {
+				// Folded arms let go when it is thrown about.
+				arms.xRot += (s[SwayClient.ARM_L + 1] + s[SwayClient.ARM_R + 1]) * 0.5f - reach * 0.6f;
+				arms.y += reach * 1.5f;
+			}
+			if (p.dead()) for (int k = 0; k < 2; k++) {
+				ModelPart leg = k == 0 ? legL : legR;
+				if (leg == null) continue;
+				leg.xRot += s[SwayClient.LEGS + 1] * (k == 0 ? 1 : 0.8f);
+				leg.zRot += s[SwayClient.LEGS] * (k == 0 ? 0.8f : 1);
+			}
+			return;
+		}
+		// Four legs and the rest: the front legs swing like arms, and once dead the back ones too.
+		for (int k = 0; k < 2; k++) {
+			int i = k == 0 ? SwayClient.ARM_L : SwayClient.ARM_R, out = k == 0 ? -1 : 1;
+			for (ModelPart leg : f.fore[k]) {
+				leg.zRot += s[i] * (p.dead() ? 1 : 0.35f) + out * reach * 0.3f;
+				leg.xRot += s[i + 1] * (p.dead() ? 1 : 0.35f);
+			}
+			if (p.dead()) for (ModelPart leg : f.hind[k]) {
+				leg.zRot += s[SwayClient.LEGS];
+				leg.xRot += s[SwayClient.LEGS + 1];
+			}
+			for (ModelPart wing : f.wing[k]) wing.zRot += out * (reach * 0.5f + s[i] * 0.5f);
+		}
+	}
+
+	private static void wounds(Frame f, EntityRenderState state, Body b) {
 		Wounds w = b.w;
 		if (b.dead) {
 			slack(f, b);
