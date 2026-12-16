@@ -140,6 +140,23 @@ public class LabFixTest implements FabricClientGameTest {
 			ctx.takeScreenshot("labfix_k_panel_lab");
 			shut(ctx);
 
+			// The C-Panel's Lab tab with no Helper (a test game has none): the head names the page, a feel pick saves on this PC.
+			must(!com.sparky.lanternring.client.PanelDraft.Tab.LAB.needsHelper() && com.sparky.lanternring.client.PanelDraft.Tab.CHATS.needsHelper(), "the Lab tab needs no Helper, Chats does");
+			ctx.runOnClient(mc -> {
+				com.sparky.lanternring.client.PanelSettings.get().shown = true;
+				// No Helper: a port nothing listens on, and the feed as it reads when the Helper is away.
+				com.sparky.lanternring.client.CoordHelper.base = "http://127.0.0.1:9";
+				com.sparky.lanternring.client.PanelDraft.DRAFT.feed = com.sparky.lanternring.client.CoordHelper.Feed.failed("needs the Helper: Update Polio Helper, or start it on this PC");
+				com.sparky.lanternring.client.PanelDraft.DRAFT.setTab(com.sparky.lanternring.client.PanelDraft.Tab.LAB);
+				com.sparky.lanternring.client.LabSettings lab = com.sparky.lanternring.client.LabSettings.get();
+				lab.feels.put("shield", com.sparky.lanternring.client.LabSettings.PowerFeel.F2);
+				lab.save();
+			});
+			ctx.waitTicks(30);
+			ctx.takeScreenshot("labfix_cpanel_lab_no_helper");
+			must(ctx.computeOnClient(mc -> com.sparky.lanternring.client.LabSettings.get().feels.get("shield") == com.sparky.lanternring.client.LabSettings.PowerFeel.F2), "a feel pick from the Lab tab stays without the Helper");
+			ctx.runOnClient(mc -> com.sparky.lanternring.client.PanelSettings.get().shown = false);
+
 			// M: the model view of what is in hand.
 			hold(ctx, server, Guns.stack("five_seven"));
 			ctx.runOnClient(ModelViewScreen::open);

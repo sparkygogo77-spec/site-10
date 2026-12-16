@@ -87,7 +87,10 @@ public final class PanelView {
 		int disc = shown == null ? MUTED : shown.colour();
 		g.fill(r.x() + 4, r.y() + 3, r.x() + 12, r.y() + 11, disc);
 		g.outline(r.x() + 4, r.y() + 3, 8, 8, 0xFF000000);
-		String title = shown == null ? "No chats" : shown.code();
+		// 🔬 LABFIX (J, note 316): the pages that live on this PC (New, Try, Lab, Anims) work with no Helper; with no chat to
+		// show, the head names the page instead of "No chats".
+		boolean local = !PanelDraft.DRAFT.tab().needsHelper();
+		String title = shown == null ? local ? PanelDraft.DRAFT.tab().label + " · on this PC" : "No chats yet" : shown.code();
 		String word = shown == null ? "" : shown.stateWord();
 		int room = r.w() - 62;
 		String head = clip(font, title, room - font.width(word) - 6);
@@ -147,9 +150,13 @@ public final class PanelView {
 		} else if (!d.status.isEmpty()) {
 			foot = d.status;
 			fc = d.statusColour;
-		} else if (!d.feed.error().isEmpty()) {
+		} else if (!d.feed.error().isEmpty() && tab.needsHelper()) {
 			foot = d.feed.error();
 			fc = BADC;
+		} else if (!d.feed.error().isEmpty()) {
+			// Plain words: this page works now; only the chat pages wait for the Helper.
+			foot = "Saved on this PC. Chats need the Helper.";
+			fc = MUTED;
 		} else {
 			foot = interactive ? "Wheel steps chats. Drag the top to move." : "` frees the cursor to click";
 			fc = MUTED;
