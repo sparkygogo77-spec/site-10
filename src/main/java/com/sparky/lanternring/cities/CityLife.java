@@ -181,6 +181,7 @@ public final class CityLife {
 
 		private boolean hostile(net.minecraft.world.entity.LivingEntity e) {
 			if (!e.isAlive() || e instanceof Townsman) return false;
+			if (SiegeHook.foe(this, e)) return true;
 			if (enemies.containsKey(e.getId())) return !(e instanceof ServerPlayer p) || !p.isCreative() && !p.isSpectator();
 			if (e instanceof net.minecraft.world.entity.animal.golem.IronGolem g) return g.getTarget() instanceof Townsman;
 			return com.sparky.lanternring.ally.ConstructAlly.isBadMob(e) && (CityPlan.inside(e.getBlockX() - city.x(), e.getBlockZ() - city.z()) || e instanceof net.minecraft.world.entity.Mob m && m.getTarget() instanceof Townsman);
@@ -320,6 +321,7 @@ public final class CityLife {
 				if (!lamps.isEmpty()) lamp(lamps.get((int) (now / 3 % lamps.size())), false);
 			}
 			inspect();
+			SiegeHook.tick(this);
 		}
 
 		/** Everyone gets a bed first; then the shops, stalls and errands are shared out. */

@@ -16,6 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class SkyRendererMixin {
 	@Inject(method = "extractRenderState", at = @At("TAIL"))
 	private void lanternring$sunDim(ClientLevel level, float partialTick, Camera camera, SkyRenderState state, CallbackInfo ci) {
+		com.sparky.lanternring.client.siege.SiegeClient.sky(state, partialTick);
 		float keep = SunDim.vanillaKeep(partialTick);
 		if (keep >= 1f) return;
 		if (state.skyColor != null) state.skyColor = new Vector3f(state.skyColor).mul(keep);

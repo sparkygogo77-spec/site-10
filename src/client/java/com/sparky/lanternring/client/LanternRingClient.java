@@ -193,6 +193,7 @@ public class LanternRingClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.RAGE_BULL, com.sparky.lanternring.client.ally.RageBullRenderer::new);
 		EntityRendererRegistry.register(com.sparky.lanternring.zombies.Zombies.ROTWALKER, com.sparky.lanternring.client.zombies.RotwalkerRenderer::new);
 		EntityRendererRegistry.register(ModEntities.DREAD_RUNNER, com.sparky.lanternring.client.ally.DreadRunnerRenderer::new);
+		com.sparky.lanternring.client.siege.SiegeClient.init();
 		EntityRendererRegistry.register(ModEntities.HOPE_TURBINE, com.sparky.lanternring.client.corps.HopeTurbineRenderer::new);
 		FearFog.register();
 		FearVignette.register();

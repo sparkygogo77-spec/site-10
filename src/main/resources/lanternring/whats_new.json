@@ -2,6 +2,26 @@
 	"_readme": "The What's New book (WhatsNew.java). One entry per player-facing change, newest first within each date. Add new entries at the top with every jar. pass: the Blender pass label as written on the review site, or empty. steps: how to get there, one short line each. triggers: ids passed to WhatsNew.done (server) or sent by the client (lab.<row key>.<value> when a Ring Lab row is set); a trailing * matches any id starting with the rest. No triggers = ticked with Mark done only.",
 	"entries": [
 		{
+			"id": "siege_night",
+			"date": "2026-12-16",
+			"pass": "SIEGENIGHT · Siege nights",
+			"title": "Siege nights: a red sky at dusk, and a horde with ladders and a ram comes for the city",
+			"steps": [
+				"Some dusks (from day 3, never two close together) the sky over a city goes red and a war horn sounds far off. The gates drop iron bars and the bell rings.",
+				"Waves of Rotwalkers come: some claw the gate, some dig through the wall, some put up ladders and climb. Dread Runners crouch, then burst holes through the wall. From wave 2 a battering ram rolls up to the gate.",
+				"The last wave brings the Brute: arms up over its head means a slam (get out of the ring), head down and pawing means a charge. Its iron front plate turns your shots: hit it from the side or behind.",
+				"Guards shoot from the walls, the rest hide. A townsman struck down lies bleeding: crouch beside him for 3 seconds to get him up.",
+				"Crouch and use planks on a block to throw up a barricade, a plank at a time.",
+				"More players, more horde. Hold the city and everyone who fought is paid and its stalls are full; lose it and it burns, and is rebuilt over the next days.",
+				"Start one by a city: /siege start. /siege set <name> <value> changes any number; /siege off turns sieges off."
+			],
+			"triggers": [
+				"siege.held",
+				"siege.revived",
+				"siege.barricade"
+			]
+		},
+		{
 			"id": "toolkit_saw",
 			"date": "2026-12-16",
 			"pass": "TOOLKIT · Chainsaw, axes and falling trees",

@@ -35,10 +35,12 @@
 			"com.sparky.lanternring.test.BoneyardMobsTest",
 			"com.sparky.lanternring.test.BoneyardServerTest",
 			"com.sparky.lanternring.test.ToolkitServerTest",
-			"com.sparky.lanternring.test.DrinksVendingServerTest"
+			"com.sparky.lanternring.test.DrinksVendingServerTest",
+			"com.sparky.lanternring.test.SiegeServerTest"
 		],
 		"fabric-client-gametest": [
 			"com.sparky.lanternring.test.RingLabTest",
+			"com.sparky.lanternring.test.SiegeShotsTest",
 			"com.sparky.lanternring.test.WeighTest",
 			"com.sparky.lanternring.test.BodyTableMaker",
 			"com.sparky.lanternring.test.KinoShotTest",
