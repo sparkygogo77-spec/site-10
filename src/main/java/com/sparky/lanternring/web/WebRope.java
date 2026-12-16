@@ -78,6 +78,19 @@ public final class WebRope {
 	public static final double FLING_FAR_MIN = 45, FLING_FAR = 40;
 	/** Space mid-swing: the boost up, blocks/tick (a jump), plus this much of the swing's speed, up to {@link #BOOST_MOST}. */
 	public static final double BOOST_UP = 0.42, BOOST_PER_SPEED = 0.25, BOOST_MOST = 2.0;
+	/**
+	 * WEBSWING2, the jump-swing (J, 15 Dec: "as soon as i jump i want the space button to not just jump me normally but
+	 * ... swing me off the ground arced from, boosted from where ever i attached ... when i jump i go pretty high to clear
+	 * whatevers on the average level near me"): Space on the ground with a swing line out goes up at least
+	 * {@link #JUMP_MIN}, {@link #JUMP_OVER} over the average height of what stands near you, at most {@link #JUMP_MOST};
+	 * toward the anchor at {@link #JUMP_SIDE} blocks/tick.
+	 */
+	public static final double JUMP_MIN = 4, JUMP_OVER = 2.5, JUMP_MOST = 14, JUMP_SIDE = 0.6;
+	/** After a jump-swing, this many ticks with only {@link #JUMP_WEIGHT} of gravity, so the swing clears the ground. */
+	public static final int JUMP_FLOAT = 16;
+	public static final double JUMP_WEIGHT = 0.5;
+	/** A move along an axis counts as stopped when less than this share of it was made (walls, ceilings, floors). */
+	public static final double BLOCKED = 0.5;
 
 	public enum State { FLYING, HELD }
 
@@ -367,6 +380,92 @@ public final class WebRope {
 			t++;
 		}
 		return new double[] {x, top, atWall, t};
+	}
+
+	/**
+	 * WEBSWING2: how high the jump-swing goes: {@link #JUMP_OVER} over the usual height of {@code heights} (what stands
+	 * near you, blocks above your feet: the three-quarter mark, so a few gaps between houses or trees do not pull it
+	 * down), at least {@link #JUMP_MIN}, at most {@link #JUMP_MOST}, and never more than 3 over the anchor
+	 * ({@code pivotUp} above your feet) so the line stays taut.
+	 */
+	public static double jumpHeight(double[] heights, double pivotUp) {
+		double[] s = heights.clone();
+		java.util.Arrays.sort(s);
+		double usual = s.length == 0 ? 0 : s[(int) Math.floor(0.75 * (s.length - 1))];
+		double h = Math.max(JUMP_MIN, Math.min(JUMP_MOST, usual + JUMP_OVER));
+		return Math.max(JUMP_MIN, Math.min(h, pivotUp + 3));
+	}
+
+	/**
+	 * WEBSWING2: the jump-swing's speed, blocks/tick: up enough for its top to be {@code height} over the feet in the
+	 * air it flies (the game's fall with {@link #JUMP_WEIGHT} of gravity for {@link #JUMP_FLOAT} ticks), and toward the
+	 * anchor at {@link #JUMP_SIDE} (less when the anchor is nearly overhead).
+	 */
+	public static Vec3 jumpSwing(Vec3 feet, Vec3 pivot, double height) {
+		double vy = 0.42;
+		while (vy < 4 && floatApex(vy) < height) vy += 0.02;
+		Vec3 flat = new Vec3(pivot.x - feet.x, 0, pivot.z - feet.z);
+		double far = flat.length();
+		Vec3 side = far < 1e-4 ? Vec3.ZERO : flat.scale(JUMP_SIDE * Math.min(1, far / 4) / far);
+		return side.add(0, vy, 0);
+	}
+
+	/** How high a jump at {@code vy} goes with the jump-swing's lighter gravity for its first ticks. */
+	public static double floatApex(double vy) {
+		double y = 0;
+		int t = 0;
+		for (double v = vy; v > 0 && t < 400; t++) {
+			y += v;
+			double g = t < JUMP_FLOAT ? 0.08 * JUMP_WEIGHT : 0.08;
+			v = (v - g) * 0.98;
+		}
+		return y;
+	}
+
+	/**
+	 * WEBSWING2 (J, 15 Dec: "the momentum keeps going even if it hit something itll just kind of glitch me through"):
+	 * the speed {@code v} with every axis taken away that the body was stopped on: it meant to move {@code meant} this
+	 * tick and moved {@code moved}; an axis it got less than {@link #BLOCKED} of the way along (or went back on) is a hit.
+	 * Floors are left to the game (it needs the small fall each tick to know you stand); a ceiling stops the rise.
+	 */
+	public static Vec3 stopBlocked(Vec3 meant, Vec3 moved, Vec3 v) {
+		boolean ceiling = meant.y > 0 && blocked(meant.y, moved.y);
+		return new Vec3(blocked(meant.x, moved.x) ? 0 : v.x, ceiling ? Math.min(0, v.y) : v.y, blocked(meant.z, moved.z) ? 0 : v.z);
+	}
+
+	/** Whether a move of {@code meant} along one axis that came to {@code moved} was stopped. */
+	public static boolean blocked(double meant, double moved) {
+		if (Math.abs(meant) < 0.05) return false;
+		return moved * Math.signum(meant) < Math.abs(meant) * BLOCKED;
+	}
+
+	/**
+	 * WEBSWING2: what stands near {@code feet} toward {@code toward} (any way when it is overhead): for columns 3-9
+	 * blocks out across a 140° fan, how many solid blocks rise from the feet's level (up to 16). The jump-swing clears
+	 * their average.
+	 */
+	public static double[] nearbyHeights(Level level, Vec3 feet, Vec3 toward) {
+		Vec3 flat = new Vec3(toward.x - feet.x, 0, toward.z - feet.z);
+		boolean around = flat.lengthSqr() < 4;
+		double base = around ? 0 : Math.atan2(flat.z, flat.x);
+		List<Double> out = new ArrayList<>();
+		int base0 = (int) Math.floor(feet.y + 0.01);
+		for (int a = 0; a < (around ? 12 : 8); a++) {
+			double turn = around ? a * Math.PI / 6 : base + Math.toRadians(-70 + a * 20);
+			for (int r = 3; r <= 9; r += 2) {
+				int x = (int) Math.floor(feet.x + Math.cos(turn) * r), z = (int) Math.floor(feet.z + Math.sin(turn) * r);
+				int h = 0;
+				while (h < 16) {
+					BlockPos p = new BlockPos(x, base0 + h, z);
+					if (level.getBlockState(p).getCollisionShape(level, p).isEmpty()) break;
+					h++;
+				}
+				out.add((double) h);
+			}
+		}
+		double[] hs = new double[out.size()];
+		for (int i = 0; i < hs.length; i++) hs[i] = out.get(i);
+		return hs;
 	}
 
 	/** How high a fall-air jump at {@code vy} blocks/tick goes. */

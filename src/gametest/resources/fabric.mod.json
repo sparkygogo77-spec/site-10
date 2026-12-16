@@ -43,6 +43,7 @@
 			"com.sparky.lanternring.test.HitboxScreenTest",
 			"com.sparky.lanternring.test.ChargeArmTest",
 			"com.sparky.lanternring.test.WebShooterTest",
+			"com.sparky.lanternring.test.WebSwingTwoTest",
 			"com.sparky.lanternring.test.DroppedRingTest",
 			"com.sparky.lanternring.test.CapsCycleTest",
 			"com.sparky.lanternring.test.WhatsNewTest",
