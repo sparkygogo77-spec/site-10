@@ -35,6 +35,7 @@
 			"com.sparky.lanternring.test.KinoPlayTest",
 			"com.sparky.lanternring.test.BlueVillageShotsTest",
 			"com.sparky.lanternring.test.CityShotsTest",
+			"com.sparky.lanternring.test.CitiesTwoTest",
 			"com.sparky.lanternring.test.BulletWoundShotsTest",
 			"com.sparky.lanternring.test.MatterShotsTest",
 			"com.sparky.lanternring.test.WoundsAllShotsTest",

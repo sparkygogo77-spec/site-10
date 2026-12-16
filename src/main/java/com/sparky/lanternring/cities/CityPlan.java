@@ -9,42 +9,146 @@ import java.util.Random;
 /**
  * A whole city round (0, 0), y 0 the paving of its market. Streets come first, then the great buildings, then houses fill
  * both sides of every street and face it. Three plans: 0 the crossroads, 1 the river quay, 2 the hill.
+ *
+ * <p>CITIES2: the city keeps the land it stands on. The market, the cathedral and the canal sit level; everything else rises
+ * and falls with the ground (one block in one at most, so every street can be walked), houses dig into the slope or stand on
+ * plinths, and covered bridges join upper floors across the lanes, so a city has a second street in the air. Its rank (0 to 3)
+ * says how rich and how well kept it is: a timber stockade and no bridges at 0; a stone wall with a walk round the top at 1;
+ * towers, battlements and covered bridges at 2; at 3 a tall wall, eight towers and a bridge over every lane that can take one.
  */
 public final class CityPlan {
 	/** The wall's half width, and how far past it the land is eased back to what it was. */
 	public static final int R = 62, EASE = 16, TOP = 78;
 	public static final String[] JOBS = {"butcher", "farmer", "librarian", "mason", "fletcher", "cleric", "shepherd", "leatherworker", "cartographer", "fisherman"};
+	/** The land's heights are given on a 17 by 17 grid, a point every 8 blocks from -64 to 64. */
+	public static final int GRID = 17, STEP = 8;
 
 	private record Street(int x0, int z0, int x1, int z1, int half) {
 	}
 
+	/** A house as the bridges need it: which street and side, where along it, how wide, its floor and its pen's number. */
+	private record Home(int street, int side, int at, int w, int form, int floor, int id) {
+	}
+
 	public final Plot plot = new Plot();
-	public final int plan;
+	public final int plan, rank;
 	public final boolean cathedral;
 	public final long seed;
 	/** Where each gate's road leaves: {x, z, dx, dz}. */
 	public final List<int[]> gates = new ArrayList<>();
+	/** How many covered bridges and towers were built, for tests and the handover. */
+	public int bridges, towers;
 	private final Random rng;
 	private final Look look;
 	private final List<Street> streets = new ArrayList<>();
+	private final List<Home> homes = new ArrayList<>();
+	private final List<int[]> towerAt = new ArrayList<>();
+	private final int[] lift;
+	private final int[] gateLevel = new int[3];
 	/** 0 free, 1 street, 2 built, 3 water, 4 square. */
 	private final byte[][] use = new byte[2 * R + 1][2 * R + 1];
+	/** The ground's height in every column, from the land, against the market's paving. */
+	private final int[][] lv = new int[2 * R + 1][2 * R + 1];
 	private int canalA = 99, canalB = 99;
 	private boolean canalAlongX;
 
 	public CityPlan(long seed, int plan, boolean cathedral, Look look) {
+		this(seed, plan, cathedral, look, 1, null);
+	}
+
+	/** lift: the land's height on the {@link #GRID} grid against y, or null for level ground. */
+	public CityPlan(long seed, int plan, boolean cathedral, Look look, int rank, int[] lift) {
 		this.seed = seed;
 		this.plan = plan;
 		this.cathedral = cathedral;
 		this.look = look;
+		this.rank = Math.max(0, Math.min(3, rank));
+		this.lift = lift != null && lift.length == GRID * GRID ? lift : null;
 		this.rng = new Random(seed ^ 0x6369_7479L);
 		layStreets();
+		levels();
+		reserveTowers();
 		ground();
 		great();
 		houses();
 		wall();
+		towers();
+		bridges();
 		fittings();
 		plot.join();
+	}
+
+	// ---- the lie of the land ------------------------------------------------------------------------------------------
+
+	/** The ground's height at (x, z) against the market's paving; outside the wall, that of the nearest place inside. */
+	public int level(int x, int z) {
+		return lv[Math.max(-R, Math.min(R, x)) + R][Math.max(-R, Math.min(R, z)) + R];
+	}
+
+	/** Puts a block at a height counted from the ground in that column. */
+	private void lay(int x, int y, int z, String id) {
+		plot.set(x, y + level(x, z), z, id);
+	}
+
+	private double raw(int x, int z) {
+		double gx = (x + 64) / (double) STEP, gz = (z + 64) / (double) STEP;
+		int i = Math.max(0, Math.min(GRID - 2, (int) Math.floor(gx))), j = Math.max(0, Math.min(GRID - 2, (int) Math.floor(gz)));
+		double fx = Math.max(0, Math.min(1, gx - i)), fz = Math.max(0, Math.min(1, gz - j));
+		double a = lift[i * GRID + j], b = lift[(i + 1) * GRID + j], c = lift[i * GRID + j + 1], d = lift[(i + 1) * GRID + j + 1];
+		return Math.max(-10, Math.min(18, (a * (1 - fx) + b * fx) * (1 - fz) + (c * (1 - fx) + d * fx) * fz));
+	}
+
+	private static double box(int x, int z, int x0, int z0, int x1, int z1) {
+		return Math.hypot(Math.max(0, Math.max(x0 - x, x - x1)), Math.max(0, Math.max(z0 - z, z - z1)));
+	}
+
+	private static double smooth(double t) {
+		t = Math.max(0, Math.min(1, t));
+		return t * t * (3 - 2 * t);
+	}
+
+	/**
+	 * The land under the city: the market, the cathedral or green behind it, and the canal sit level at 0; from them the
+	 * ground eases out over 16 blocks to the land's own heights. Each gate's mouth sits on its own land. No column is more
+	 * than one block above its neighbour, so a street is a slope you can walk and never a cliff.
+	 */
+	private void levels() {
+		if (lift == null) return;
+		double[][] v = new double[2 * R + 1][2 * R + 1];
+		for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) {
+			double d = box(x, z, -17, -R, 17, 12);
+			if (canalA < 99) d = Math.min(d, canalAlongX ? box(x, z, -R, canalA - 1, R, canalB + 1) : box(x, z, canalA - 1, -R, canalB + 1, R));
+			v[x + R][z + R] = raw(x, z) * smooth(d / 16.0);
+		}
+		for (int n = 0; n < gates.size() && n < 3; n++) {
+			int[] g = gates.get(n);
+			double gl = Math.round(v[Math.max(-R, Math.min(R, g[0])) + R][Math.max(-R, Math.min(R, g[1])) + R]);
+			gateLevel[n] = (int) gl;
+			for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) {
+				double w = smooth((Math.hypot(x - g[0], z - g[1]) - 9) / 12.0);
+				v[x + R][z + R] = gl + (v[x + R][z + R] - gl) * w;
+			}
+		}
+		for (int x = 0; x <= 2 * R; x++) for (int z = 0; z <= 2 * R; z++) lv[x][z] = (int) Math.round(v[x][z]);
+		// Hills are cut down to slopes of one in one: forward, then back.
+		for (int x = 0; x <= 2 * R; x++) for (int z = 0; z <= 2 * R; z++) {
+			if (x > 0) lv[x][z] = Math.min(lv[x][z], lv[x - 1][z] + 1);
+			if (z > 0) lv[x][z] = Math.min(lv[x][z], lv[x][z - 1] + 1);
+		}
+		for (int x = 2 * R; x >= 0; x--) for (int z = 2 * R; z >= 0; z--) {
+			if (x < 2 * R) lv[x][z] = Math.min(lv[x][z], lv[x + 1][z] + 1);
+			if (z < 2 * R) lv[x][z] = Math.min(lv[x][z], lv[x][z + 1] + 1);
+		}
+		for (int n = 0; n < gates.size() && n < 3; n++) gateLevel[n] = level(gates.get(n)[0], gates.get(n)[1]);
+	}
+
+	/** Raises (or digs) the ground under a building to its floor, so it stands on a plinth on the low side and sits in the slope on the high side. */
+	private void foundation(int x0, int z0, int x1, int z1, int floor) {
+		for (int x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) for (int z = Math.min(z0, z1); z <= Math.max(z0, z1); z++) {
+			int g = level(x, z);
+			for (int y = g - 3; y < floor; y++) plot.set(x, y, z, y > floor - 3 ? look.plinth() : rng.nextInt(4) == 0 ? "cobbled_deepslate" : "stone");
+			for (int y = floor + 1; y <= g + 4; y++) plot.set(x, y, z, "air");
+		}
 	}
 
 	// ---- streets ------------------------------------------------------------------------------------------------------
@@ -149,14 +253,14 @@ public final class CityPlan {
 		return Math.abs(x) <= R && Math.abs(z) <= R && Math.abs(x) + Math.abs(z) <= R + 40;
 	}
 
-	/** Paving worn down the middle, setts at the edge, grass where nobody walks. */
+	/** Paving worn down the middle, setts at the edge, grass where nobody walks; where a street climbs, a step of stairs. */
 	private void ground() {
 		for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) {
 			if (!inside(x, z)) continue;
-			int u = use(x, z);
+			int u = use(x, z), here = level(x, z);
 			boolean edge = u == 1 && (use(x + 1, z) == 0 || use(x - 1, z) == 0 || use(x, z + 1) == 0 || use(x, z - 1) == 0);
 			int r = rng.nextInt(100);
-			for (int y = -5; y < 0; y++) plot.set(x, y, z, y == -1 && u == 0 ? "dirt" : "stone");
+			for (int y = -5; y < 0; y++) lay(x, y, z, y == -1 && u == 0 ? "dirt" : "stone");
 			String top = switch (u) {
 				case 1 -> edge ? r < 70 ? "stone_bricks" : "mossy_stone_bricks" : r < 45 ? "cobblestone" : r < 70 ? "gravel" : r < 88 ? "stone_bricks" : "packed_mud";
 				case 4 -> {
@@ -165,28 +269,42 @@ public final class CityPlan {
 				}
 				default -> r < 8 ? "coarse_dirt" : "grass_block";
 			};
-			plot.set(x, 0, z, top);
-			for (int y = 1; y <= 4; y++) plot.set(x, y, z, "air");
-			if (u == 0 && r > 82) plot.set(x, 1, z, r > 97 ? "fern" : "short_grass");
+			// A street that climbs gets a stair where it steps up, facing the way up.
+			if (u == 1 && !edge) {
+				String up = null;
+				if (level(x + 1, z) > here && use(x + 1, z) == 1) up = "east";
+				else if (level(x - 1, z) > here && use(x - 1, z) == 1) up = "west";
+				else if (level(x, z + 1) > here && use(x, z + 1) == 1) up = "south";
+				else if (level(x, z - 1) > here && use(x, z - 1) == 1) up = "north";
+				if (up != null && r < 80) {
+					lay(x, 0, z, "cobblestone");
+					lay(x, 1, z, "stone_brick_stairs[facing=" + up + ",half=bottom]");
+					for (int y = 2; y <= 5; y++) lay(x, y, z, "air");
+					continue;
+				}
+			}
+			lay(x, 0, z, top);
+			for (int y = 1; y <= 5; y++) lay(x, y, z, "air");
+			if (u == 0 && r > 82) lay(x, 1, z, r > 97 ? "fern" : "short_grass");
 			if (u == 3) {
-				for (int y = -3; y <= 0; y++) plot.set(x, y, z, y == 0 ? "air" : "water");
-				plot.set(x, -4, z, r < 60 ? "gravel" : "clay");
+				for (int y = -3; y <= 0; y++) lay(x, y, z, y == 0 ? "air" : "water");
+				lay(x, -4, z, r < 60 ? "gravel" : "clay");
 			}
 		}
 		if (canalA == 99) return;
 		// The canal's stone lip, and where a street crosses it an arch you can row under.
 		for (int i = -R; i <= R; i++) for (int c : new int[] {canalA - 1, canalB + 1}) {
 			int x = canalAlongX ? i : c, z = canalAlongX ? c : i;
-			for (int y = -4; y <= 0; y++) plot.set(x, y, z, rng.nextInt(4) == 0 ? "mossy_stone_bricks" : "stone_bricks");
+			for (int y = -4; y <= 0; y++) lay(x, y, z, rng.nextInt(4) == 0 ? "mossy_stone_bricks" : "stone_bricks");
 			if (use(x, z) == 0) use[x + R][z + R] = 1;
 		}
 		for (int i = -R + 1; i < R; i++) for (int c = canalA; c <= canalB; c++) {
 			int x = canalAlongX ? i : c, z = canalAlongX ? c : i;
 			if (use(x, z) != 1) continue;
-			for (int y = -3; y < 0; y++) plot.set(x, y, z, y == -1 && (c == canalA || c == canalB) ? "stone_bricks" : y == -1 ? "air" : "water");
+			for (int y = -3; y < 0; y++) lay(x, y, z, y == -1 && (c == canalA || c == canalB) ? "stone_bricks" : y == -1 ? "air" : "water");
 			boolean rail = use(canalAlongX ? x - 1 : x, canalAlongX ? z : z - 1) == 3 || use(canalAlongX ? x + 1 : x, canalAlongX ? z : z + 1) == 3;
-			if (rail) plot.set(x, 1, z, "stone_brick_wall");
-			if (rail && (c == canalA || c == canalB)) plot.set(x, 2, z, Builds.LAMP);
+			if (rail) lay(x, 1, z, "stone_brick_wall");
+			if (rail && (c == canalA || c == canalB)) lay(x, 2, z, Builds.LAMP);
 		}
 	}
 
@@ -241,7 +359,9 @@ public final class CityPlan {
 				int x = p[0] + (dx % 2 == 0 ? dx / 2 : -dx / 2), z = p[1];
 				if (!free(x - 1, z - 1, x + w + 1, z + d + 1)) continue;
 				fill(x - 1, z - 1, x + w + 1, z + d + 1, 2);
-				Smithies.build(pen(x, 0, z, 0), look, k);
+				int floor = level(x + w / 2, z - 1);
+				foundation(x, z, x + w - 1, z + d - 1, floor);
+				Smithies.build(pen(x, floor, z, 0), look, k);
 				break;
 			}
 		}
@@ -293,7 +413,8 @@ public final class CityPlan {
 
 	private void houses() {
 		int job = rng.nextInt(JOBS.length), last = -1;
-		for (Street s : streets) {
+		for (int si = 0; si < streets.size(); si++) {
+			Street s = streets.get(si);
 			boolean alongX = s.z0 == s.z1;
 			int from = alongX ? s.x0 : s.z0, to = alongX ? s.x1 : s.z1;
 			for (int side : new int[] {-1, 1}) for (int i = from - 6; i <= to + 2; i++) {
@@ -309,14 +430,21 @@ public final class CityPlan {
 				int turn = alongX ? side > 0 ? 0 : 2 : side > 0 ? 3 : 1;
 				int ox = turn == 0 ? i : turn == 2 ? i + w - 1 : face, oz = turn == 3 ? i + w - 1 : turn == 1 ? i : face;
 				boolean shop = s.half > 1 && rng.nextInt(5) < 3;
-				Builds.house(pen(ox, 0, oz, turn), look.roofed(rng.nextInt(12)), w, d, form, shop ? JOBS[job++ % JOBS.length] : "");
+				// Its floor is the ground at its door; uphill it digs in, downhill it stands on a plinth.
+				int floor = alongX ? level(i + w / 2, face - side) : level(face - side, i + w / 2);
+				foundation(alongX ? i : face, alongX ? face : i, alongX ? i + w - 1 : back, alongX ? back : i + w - 1, floor);
+				Pen hp = pen(ox, floor, oz, turn);
+				Builds.house(hp, look.roofed(rng.nextInt(12)), w, d, form, shop ? JOBS[job++ % JOBS.length] : "");
+				homes.add(new Home(si, side, i, w, form, floor, hp.house));
 				fill(x0, z0, x1, z1, 2);
-				// A doorstep path across the verge.
+				// A doorstep path across the verge, stepping down to the street where the house stands high.
 				for (int a = 0; a < 2; a++) for (int c = 0; c < w; c++) {
 					int x = alongX ? i + c : face - side * (a + 1), z = alongX ? face - side * (a + 1) : i + c;
 					if (use(x, z) == 0) {
-						plot.set(x, 0, z, rng.nextInt(3) == 0 ? "gravel" : "cobblestone");
-						if ("minecraft:short_grass".equals(plot.at(x, 1, z)) || "minecraft:fern".equals(plot.at(x, 1, z))) plot.set(x, 1, z, "air");
+						int g = level(x, z), top = Math.max(g, floor - a);
+						for (int y = g; y < top; y++) plot.set(x, y, z, look.plinth());
+						plot.set(x, top, z, rng.nextInt(3) == 0 ? "gravel" : "cobblestone");
+						for (int y = top + 1; y <= top + 3; y++) if (plot.at(x, y, z) == null || plot.at(x, y, z).endsWith("grass") || plot.at(x, y, z).endsWith("fern")) plot.set(x, y, z, "air");
 					}
 				}
 				i += w + rng.nextInt(2);
@@ -324,67 +452,285 @@ public final class CityPlan {
 		}
 	}
 
-	// ---- the wall, lamps, gardens -------------------------------------------------------------------------------------
+	// ---- the wall, towers and bridges ---------------------------------------------------------------------------------
+
+	/** The wall's top, by rank: a stockade, a wall, a wall with battlements, a high wall. */
+	private int wallTop() {
+		return rank == 0 ? 4 : rank == 3 ? 8 : 5;
+	}
+
+	private boolean ring(int x, int z) {
+		return inside(x, z) && !(inside(x - 1, z) && inside(x + 1, z) && inside(x, z - 1) && inside(x, z + 1));
+	}
+
+	private boolean nearGate(int x, int z, int r) {
+		for (int[] g : gates) if (Math.abs(x - g[0]) <= r && Math.abs(z - g[1]) <= r) return true;
+		return false;
+	}
 
 	private void wall() {
+		int top = wallTop();
 		for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) {
-			if (!inside(x, z) || inside(x - 1, z) && inside(x + 1, z) && inside(x, z - 1) && inside(x, z + 1)) continue;
+			if (!ring(x, z)) continue;
 			if (use(x, z) == 3) {
-				for (int y = 0; y <= 5; y++) plot.set(x, y, z, y < 2 ? "iron_bars" : y == 5 ? "deepslate_brick_slab[type=bottom]" : "deepslate_bricks");
+				for (int y = 0; y <= top; y++) lay(x, y, z, y < 2 ? "iron_bars" : y == top ? "deepslate_brick_slab[type=bottom]" : "deepslate_bricks");
 				continue;
 			}
-			for (int y = -5; y <= 5; y++) plot.set(x, y, z, rng.nextInt(5) == 0 ? "cracked_deepslate_bricks" : y == 4 ? "polished_tuff" : "deepslate_bricks");
-			plot.set(x, 6, z, Math.floorMod(x + z, 3) == 0 ? "deepslate_brick_wall" : "deepslate_brick_slab[type=bottom]");
+			if (rank == 0) {
+				// A stockade: logs side by side, every third a head taller and sharpened.
+				boolean tall = Math.floorMod(x + z, 3) == 0;
+				for (int y = -3; y <= top - (tall ? 0 : 1); y++) lay(x, y, z, y < 0 ? "cobblestone" : look.log() + "[axis=y]");
+				lay(x, top + (tall ? 1 : 0), z, look.wood() + "_fence");
+				continue;
+			}
+			for (int y = -5; y <= top; y++) lay(x, y, z, rng.nextInt(5) == 0 ? "cracked_deepslate_bricks" : y == top - 1 ? "polished_tuff" : "deepslate_bricks");
+			// Battlements: a merlon every other block from rank 2, a low parapet below that.
+			if (rank >= 2) lay(x, top + 1, z, Math.floorMod(x + z, 2) == 0 ? "deepslate_bricks" : "deepslate_brick_slab[type=bottom]");
+			else lay(x, top + 1, z, Math.floorMod(x + z, 3) == 0 ? "deepslate_brick_wall" : "deepslate_brick_slab[type=bottom]");
+			if (rank >= 2 && Math.floorMod(x * 3 + z * 7, 23) == 0) lay(x, top + 2, z, Builds.LAMP);
 			// A buttress every nine blocks on the inside, so the wall has a shape.
 			if (Math.floorMod(x * 2 + z * 3, 9) == 0) for (int[] s : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
 				int a = x + s[0], c = z + s[1];
-				if (inside(a, c) && inside(a + s[0], c + s[1]) && use(a, c) == 0) for (int y = 1; y <= 3; y++) plot.set(a, y, c, "deepslate_bricks");
+				if (inside(a, c) && inside(a + s[0], c + s[1]) && use(a, c) == 0 && !ring(a, c)) for (int y = 1; y <= top - 2; y++) lay(a, y, c, "deepslate_bricks");
 			}
 		}
-		for (int[] g : gates) gate(g);
+		if (rank >= 1) walk(top);
+		for (int n = 0; n < gates.size(); n++) gate(gates.get(n), gateLevel[Math.min(2, n)]);
 	}
 
-	/** Two square towers with a room over the way through, wide enough for a carriage. */
-	private void gate(int[] g) {
+	/** The walk round the top of the wall, one block wide on its inside, with ladders up to it. */
+	private void walk(int top) {
+		for (int x = -R; x <= R; x++) for (int z = -R; z <= R; z++) {
+			if (!inside(x, z) || ring(x, z) || nearGate(x, z, 8)) continue;
+			boolean by = ring(x + 1, z) || ring(x - 1, z) || ring(x, z + 1) || ring(x, z - 1);
+			if (!by || use(x, z) == 2 || use(x, z) == 3) continue;
+			int g = level(x, z);
+			// The walk keeps the wall's own height there.
+			int wy = top + Math.max(level(x + 1, z), Math.max(level(x - 1, z), Math.max(level(x, z + 1), level(x, z - 1)))) - g;
+			lay(x, wy, z, "deepslate_tile_slab[type=top]");
+			for (int y = wy + 1; y <= wy + 3; y++) lay(x, y, z, "air");
+			if (Math.floorMod(x + z * 5, 7) == 0) lay(x, wy - 1, z, "deepslate_brick_stairs[facing=" + (ring(x + 1, z) ? "west" : ring(x - 1, z) ? "east" : ring(x, z + 1) ? "north" : "south") + ",half=top]");
+		}
+		// Ladders up at the four long sides' middles, on the inside face.
+		for (int[] l : new int[][] {{R - 1, -22}, {-R + 1, -22}, {-22, -R + 1}, {22, -R + 1}}) {
+			int x = l[0], z = l[1];
+			if (!inside(x, z) || ring(x, z) || nearGate(x, z, 9) || use(x, z) == 2) continue;
+			String f = x == R - 1 ? "west" : x == -R + 1 ? "east" : "south";
+			int g = level(x, z), wy = top + Math.max(level(x + 1, z), Math.max(level(x - 1, z), Math.max(level(x, z + 1), level(x, z - 1)))) - g;
+			for (int y = 1; y <= wy; y++) lay(x, y, z, "ladder[facing=" + f + "]");
+		}
+	}
+
+	/** Two square towers with a room over the way through, wide enough for a carriage. gl is the ground at its mouth. */
+	private void gate(int[] g, int gl) {
 		boolean ns = g[2] == 0;
+		int up = rank == 3 ? 3 : 0;
 		for (int a = -7; a <= 7; a++) for (int c = -4; c <= 1; c++) {
 			int x = g[0] + (ns ? a : c * g[2]), z = g[1] + (ns ? c * g[3] : a);
 			int q = Math.abs(a);
 			boolean side = q >= 3, rim = q == 7 || q == 3 || c == -4 || c == 1;
-			int h = side ? 13 : 8;
+			int h = (side ? 13 : 8) + up;
 			for (int y = side ? -5 : 1; y <= h; y++) {
-				String s = side ? rim ? q != 5 || y % 6 != 4 ? q == 7 && (c == -4 || c == 1) ? "polished_tuff" : "deepslate_bricks" : "light_blue_stained_glass" : y == 9 ? Builds.GLOW : y < 1 ? "deepslate_bricks" : "air"
+				String s = side ? rim ? q != 5 || y % 6 != 4 ? q == 7 && (c == -4 || c == 1) ? "polished_tuff" : "deepslate_bricks" : "light_blue_stained_glass" : y == 9 + up ? Builds.GLOW : y < 1 ? "deepslate_bricks" : "air"
 						: y < 5 ? "air" : y == 5 ? "deepslate_tiles" : c == -4 || c == 1 ? y == 7 ? "glass_pane" : "tuff_bricks" : "air";
-				plot.set(x, y, z, s);
+				if (rank == 0 && !side && y >= 5) s = y == 5 ? look.wood() + "_planks" : y == 6 && (c == -4 || c == 1) ? look.wood() + "_fence" : "air";
+				if (rank == 0 && side && y > 6) s = y == 7 && rim ? look.wood() + "_fence" : "air";
+				if (rank == 0 && side && y <= 6 && y >= 1 && rim) s = look.log() + "[axis=y]";
+				plot.set(x, gl + y, z, s);
 			}
+			for (int y = gl - 6; y < gl; y++) plot.set(x, y, z, "stone");
 			if (!side) {
-				plot.set(x, 0, z, "stone_bricks");
-				plot.set(x, 9, z, "deepslate_tiles");
-				plot.set(x, 10, z, c == -4 || c == 1 ? "deepslate_tile_wall" : "air");
-				if (c == 1 && q == 2) plot.set(x, 4, z, "deepslate_tile_stairs[facing=" + (ns ? a < 0 ? "west" : "east" : a < 0 ? "north" : "south") + ",half=top]");
-				if (q == 0 && c == -1) plot.set(x, 4, z, Builds.HUNG);
+				plot.set(x, gl, z, "stone_bricks");
+				if (rank > 0) {
+					plot.set(x, gl + 9 + up, z, "deepslate_tiles");
+					plot.set(x, gl + 10 + up, z, c == -4 || c == 1 ? "deepslate_tile_wall" : "air");
+				}
+				if (c == 1 && q == 2) plot.set(x, gl + 4, z, "deepslate_tile_stairs[facing=" + (ns ? a < 0 ? "west" : "east" : a < 0 ? "north" : "south") + ",half=top]");
+				if (q == 0 && c == -1) plot.set(x, gl + 4, z, Builds.HUNG);
 			}
 		}
-		for (int s : new int[] {-5, 5}) {
-			int x = g[0] + (ns ? s : -g[2] - (g[2] > 0 ? 1 : 0) + (g[2] > 0 ? 0 : 0)), z = g[1] + (ns ? -g[3] - (g[3] > 0 ? 1 : 0) : s);
-			Builds.spike(new Pen(plot, rng, 0, 0, 0, 0), look, x, 14, z, 3);
+		if (rank > 0) for (int s : new int[] {-5, 5}) {
+			int x = g[0] + (ns ? s : -g[2] - (g[2] > 0 ? 1 : 0)), z = g[1] + (ns ? -g[3] - (g[3] > 0 ? 1 : 0) : s);
+			Builds.spike(new Pen(plot, rng, 0, 0, 0, 0), look, x, gl + 14 + up, z, 3);
 		}
-		plot.spots.add(new Plot.Spot("gate", g[0] - g[2] * 9, 1, g[1] - g[3] * 9, 0, -1));
+		plot.spots.add(new Plot.Spot("gate", g[0] - g[2] * 9, level(g[0] - g[2] * 9, g[1] - g[3] * 9) + 1, g[1] - g[3] * 9, 0, -1));
+	}
+
+	/** Where the towers go: the eight corners of the wall at rank 3, four of them at rank 2, and one at the north middle at 3. */
+	private void reserveTowers() {
+		if (rank < 2) return;
+		int[][] all = {{R, -40}, {-R, -40}, {40, R}, {-40, R}, {R, 40}, {-R, 40}, {40, -R}, {-40, -R}, {0, -R}};
+		for (int i = 0; i < (rank == 3 ? all.length : 4); i++) {
+			int[] t = all[i];
+			// Its middle sits on the wall line, a block in from the corner.
+			int cx = t[0] - Integer.signum(t[0]) * (Math.abs(t[0]) == R ? 1 : 0), cz = t[1] - Integer.signum(t[1]) * (Math.abs(t[1]) == R ? 1 : 0);
+			if (nearGate(cx, cz, 12)) continue;
+			towerAt.add(new int[] {cx, cz});
+			fill(cx - 5, cz - 5, cx + 5, cz + 5, 2);
+		}
+	}
+
+	/**
+	 * A round tower on the wall: arrow slits, a floor at the wall walk with doors out onto it, and a fighting top with
+	 * merlons. A climbing frame runs up its middle; guards climb it to the top and shoot from there.
+	 */
+	private void towers() {
+		int top = wallTop();
+		for (int[] t : towerAt) {
+			int cx = t[0], cz = t[1], g = level(cx, cz), h = top + 7, id = new Pen(plot, rng, 0, 0, 0, 0).house;
+			// The door on the side that looks into the city.
+			int ix = -Integer.signum(cx) * (Math.abs(cx) >= Math.abs(cz) ? 1 : 0), iz = -Integer.signum(cz) * (Math.abs(cz) > Math.abs(cx) ? 1 : 0);
+			for (int dx = -4; dx <= 4; dx++) for (int dz = -4; dz <= 4; dz++) {
+				double r = Math.hypot(dx, dz);
+				if (r > 3.6) continue;
+				int x = cx + dx, z = cz + dz;
+				boolean shell = r > 2.5, middle = dx == 0 && dz == 0;
+				boolean door = shell && dx == ix * 3 && dz == iz * 3;
+				for (int y = g - 6; y <= g + h + 1; y++) {
+					int ly = y - g;
+					String s;
+					if (ly <= 0) s = ly == 0 && !shell ? look.wood() + "_planks" : "deepslate_bricks";
+					else if (ly == h + 1) s = shell ? Math.floorMod(dx + dz, 2) == 0 ? "deepslate_bricks" : "deepslate_brick_slab[type=bottom]" : "air";
+					else if (shell) {
+						boolean slit = (dx == 0 || dz == 0) && ly % 4 == 2 && ly < h - 1 && !door;
+						boolean walkDoor = (ly == top + 1 || ly == top + 2) && (dx == 0 || dz == 0) && !door && inside(cx + Integer.signum(dx) * 5, cz + Integer.signum(dz) * 5);
+						s = door && ly <= 2 ? "air" : slit ? "air" : walkDoor ? "air" : ly == h ? "polished_tuff" : rng.nextInt(6) == 0 ? "cracked_deepslate_bricks" : "deepslate_bricks";
+					} else if (middle) s = ly <= h ? "scaffolding[distance=0,bottom=false]" : "air";
+					else s = ly == top || ly == h ? look.wood() + "_planks" : "air";
+					plot.set(x, y, z, s);
+				}
+			}
+			plot.set(cx + ix * 2, g + 3, cz + iz * 2, Builds.HUNG);
+			plot.set(cx - ix * 2, g + h - 1, cz - iz * 2, Builds.GLOW);
+			if (rank == 3) for (int[] d : new int[][] {{3, 0}, {-3, 0}, {0, 3}, {0, -3}}) plot.set(cx + d[0], g + h + 2, cz + d[1], Builds.LAMP);
+			plot.spots.add(new Plot.Spot("ladder", cx, g + h + 1, cz, 0, id));
+			plot.spots.add(new Plot.Spot("ladder", cx, g + top + 1, cz, 0, id));
+			float[] yaw = {270, 90, 0, 180};
+			int[][] posts = {{2, 0}, {-2, 0}, {0, 2}, {0, -2}};
+			for (int k = 0; k < 4; k++) plot.spots.add(new Plot.Spot("post", cx + posts[k][0], g + h + 1, cz + posts[k][1], yaw[k], id));
+			towers++;
+		}
+	}
+
+	/**
+	 * Covered bridges between the upper floors of houses that face each other across a street: a second street in the air.
+	 * A door is cut in each upper storey; the deck steps if one house stands higher; from rank 2 it has a roof on posts.
+	 */
+	private void bridges() {
+		if (rank == 0) return;
+		int chance = rank == 1 ? 35 : rank == 2 ? 60 : 100;
+		java.util.Set<Integer> done = new java.util.HashSet<>();
+		for (int si = 0; si < streets.size(); si++) {
+			Street s = streets.get(si);
+			boolean alongX = s.z0 == s.z1;
+			int c0 = alongX ? s.z0 : s.x0;
+			for (Home a : homes) {
+				if (a.street != si || a.side != -1 || a.form == 3) continue;
+				for (Home b : homes) {
+					if (b.street != si || b.side != 1 || b.form == 3) continue;
+					int lo = Math.max(a.at, b.at) + 1, hi = Math.min(a.at + a.w - 1, b.at + b.w - 1) - 1;
+					if (hi < lo || done.contains(a.id) || done.contains(b.id) || Math.abs(a.floor - b.floor) > 3 || rng.nextInt(100) >= chance) continue;
+					int m = (lo + hi) / 2;
+					int pa = c0 - (s.half + 3) + (a.form != 1 ? 1 : 0), pb = c0 + (s.half + 3) - (b.form != 1 ? 1 : 0);
+					int ya = a.floor + 4, yb = b.floor + 4, len = pb - pa - 1;
+					boolean room = true;
+					for (int k = 0; k < len && room; k++) {
+						int p = pa + 1 + k, y = ya + Math.round((yb - ya) * (k + 1f) / (len + 1));
+						for (int q = m - 1; q <= m + 1; q++) if (y - level(alongX ? q : p, alongX ? p : q) - 1 < (s.half > 1 ? 4 : 2)) room = false;
+					}
+					if (!room) continue;
+					bridge(alongX, pa, pb, m, ya, yb, a.id, true, true);
+					done.add(a.id);
+					done.add(b.id);
+					break;
+				}
+			}
+			// A house with nobody opposite reaches across to a landing on posts, with a ladder down: the high road goes on.
+			for (Home h : homes) {
+				if (h.street != si || h.form == 3 || done.contains(h.id) || rng.nextInt(100) >= chance / 2 + (rank == 3 ? 50 : 0)) continue;
+				int m = h.at + h.w / 2, y = h.floor + 4, near = c0 + h.side * (s.half + 3) - h.side * (h.form != 1 ? 1 : 0), far = c0 - h.side * (s.half + 3);
+				boolean room = true;
+				for (int p = Math.min(near, far) + 1; p < Math.max(near, far) && room; p++) for (int q = m - 1; q <= m + 1; q++) if (y - level(alongX ? q : p, alongX ? p : q) - 1 < (s.half > 1 ? 4 : 2)) room = false;
+				for (int p = far - h.side * 0; Math.abs(p - far) <= 2 && room; p += h.side) for (int q = m - 1; q <= m + 1; q++) {
+					int gx = alongX ? q : p, gz = alongX ? p : q;
+					if (!inside(gx, gz) || use(gx, gz) != 0 && use(gx, gz) != 1) room = false;
+				}
+				// The landing stands on the verge, never in the carriageway.
+				int lp = far + h.side;
+				if (!room || use(alongX ? m : lp, alongX ? lp : m) == 1 && s.half > 1) continue;
+				if (h.side < 0) bridge(alongX, near, far, m, y, y, h.id, true, false);
+				else bridge(alongX, far, near, m, y, y, h.id, false, true);
+				done.add(h.id);
+			}
+		}
+	}
+
+	private void bridge(boolean alongX, int pa, int pb, int m, int ya, int yb, int house, boolean doorA, boolean doorB) {
+		String wood = look.wood();
+		int len = pb - pa - 1;
+		java.util.function.BiConsumer<int[], String> at = (pq, id) -> plot.set(alongX ? pq[1] : pq[0], pq[2], alongX ? pq[0] : pq[1], id);
+		String toA = alongX ? "north" : "west", toB = alongX ? "south" : "east";
+		// The doors: each opens into its own house.
+		for (int[] d : new int[][] {{pa, ya, 0}, {pb, yb, 1}}) {
+			if (d[2] == 0 ? !doorA : !doorB) {
+				// A landing: two posts under the deck's end, a third behind the ladder, the ladder down to the street.
+				int lp = d[2] == 0 ? pa + 1 : pb - 1, back = d[0];
+				for (int q : new int[] {m - 1, m + 1}) for (int y = level(alongX ? q : lp, alongX ? lp : q) - 2; y < d[1]; y++) at.accept(new int[] {lp, q, y}, look.log() + "[axis=y]");
+				for (int y = level(alongX ? m : back, alongX ? back : m) - 2; y <= d[1] + 1; y++) at.accept(new int[] {back, m, y}, look.log() + "[axis=y]");
+				at.accept(new int[] {back, m, d[1] + 2}, Builds.LAMP);
+				int g = level(alongX ? m : lp, alongX ? lp : m);
+				for (int y = g + 1; y <= d[1]; y++) at.accept(new int[] {lp, m, y}, "ladder[facing=" + (d[2] == 0 ? toB : toA) + "]");
+				plot.spots.add(new Plot.Spot("ladder", alongX ? m : lp, d[1] + 1, alongX ? lp : m, 0, house));
+				continue;
+			}
+			String f = d[2] == 0 ? toA : toB;
+			at.accept(new int[] {d[0], m, d[1] + 1}, wood + "_door[facing=" + f + ",half=lower,hinge=left,open=false]");
+			at.accept(new int[] {d[0], m, d[1] + 2}, wood + "_door[facing=" + f + ",half=upper,hinge=left,open=false]");
+			int in = d[2] == 0 ? d[0] - 1 : d[0] + 1;
+			at.accept(new int[] {in, m, d[1] + 1}, "air");
+			at.accept(new int[] {in, m, d[1] + 2}, "air");
+		}
+		for (int k = 0; k < len; k++) {
+			int p = pa + 1 + k, y = ya + Math.round((yb - ya) * (k + 1f) / (len + 1));
+			for (int q = m - 1; q <= m + 1; q++) {
+				boolean rim = q != m;
+				at.accept(new int[] {p, q, y}, rim ? "stripped_" + look.log() + "[axis=" + (alongX ? "z" : "x") + "]" : wood + "_planks");
+				for (int i = 1; i <= 3; i++) at.accept(new int[] {p, q, y + i}, "air");
+				if (rim) at.accept(new int[] {p, q, y + 1}, wood + "_fence");
+				if (rank >= 2) {
+					if (rim && k % 2 == 0) for (int i = 1; i <= 3; i++) at.accept(new int[] {p, q, y + i}, wood + "_fence");
+					at.accept(new int[] {p, q, y + 4}, look.roof() + "_slab[type=bottom]");
+				}
+				int gx = alongX ? q : p, gz = alongX ? p : q;
+				if (Math.abs(gx) <= R && Math.abs(gz) <= R && use(gx, gz) == 0) use[gx + R][gz + R] = 2;
+			}
+			// Brackets under both ends, a lamp under the middle.
+			if (k == 0 || k == len - 1) for (int q = m - 1; q <= m + 1; q++) at.accept(new int[] {p, q, y - 1}, wood + "_stairs[facing=" + (k == 0 ? toB : toA) + ",half=top]");
+			if (k == len / 2) at.accept(new int[] {p, m, y - 1}, Builds.HUNG);
+		}
+		// The ladder comes up through the deck at a landing.
+		if (!doorA) at.accept(new int[] {pa + 1, m, ya}, "ladder[facing=" + toB + "]");
+		if (!doorB) at.accept(new int[] {pb - 1, m, yb}, "ladder[facing=" + toA + "]");
+		int mid = pa + 1 + len / 2, my = ya + Math.round((yb - ya) * (len / 2 + 1f) / (len + 1)) + 1;
+		int x = alongX ? m : mid, z = alongX ? mid : m;
+		plot.spots.add(new Plot.Spot("walk", x, my, z, alongX ? 90 : 0, house));
+		plot.spots.add(new Plot.Spot("post", x, my, z, alongX ? 0 : 90, house));
+		bridges++;
 	}
 
 	private void fittings() {
-		// Lamp posts down the streets, each where a verge meets the paving.
-		int n = 0;
+		// Lamp posts down the streets, each where a verge meets the paving; a poor town has half as many.
+		int n = 0, every = rank == 0 ? 22 : 11;
 		for (Street s : streets) {
 			boolean alongX = s.z0 == s.z1;
-			for (int i = (alongX ? s.x0 : s.z0) + 4; i < (alongX ? s.x1 : s.z1) - 1; i += 11) {
+			for (int i = (alongX ? s.x0 : s.z0) + 4; i < (alongX ? s.x1 : s.z1) - 1; i += every) {
 				int off = (n++ & 1) == 0 ? s.half + 1 : -s.half - 1, x = alongX ? i : s.x0 + off, z = alongX ? s.z0 + off : i;
 				if (Math.abs(x) >= R - 5 || Math.abs(z) >= R - 5 || use(x, z) != 0) continue;
-				plot.set(x, 1, z, "polished_deepslate_wall");
-				for (int y = 2; y <= 4; y++) plot.set(x, y, z, look.wood() + "_fence");
-				plot.set(x, 5, z, "blue_stained_glass");
-				plot.set(x, 6, z, "deepslate_tile_slab[type=bottom]");
-				plot.spots.add(new Plot.Spot("lamp", x, 5, z, 0, -1));
+				lay(x, 1, z, "polished_deepslate_wall");
+				for (int y = 2; y <= 4; y++) lay(x, y, z, look.wood() + "_fence");
+				lay(x, 5, z, "blue_stained_glass");
+				lay(x, 6, z, "deepslate_tile_slab[type=bottom]");
+				plot.spots.add(new Plot.Spot("lamp", x, level(x, z) + 5, z, 0, -1));
 				use[x + R][z + R] = 2;
 			}
 		}
@@ -395,7 +741,7 @@ public final class CityPlan {
 				int side = rng.nextBoolean() ? 1 : -1, off = side * (s.half + 1), x = alongX ? i : s.x0 + off, z = alongX ? s.z0 + off : i;
 				if (rng.nextInt(3) > 0 || use(x, z) != 0) continue;
 				String[] heap = {"barrel[facing=up]", "composter[level=3]", look.log() + "[axis=" + (alongX ? "x]" : "z]"), "hay_block[axis=y]", "decorated_pot[facing=north]", "cauldron", look.wood() + "_stairs[facing=" + (alongX ? side > 0 ? "south" : "north" : side > 0 ? "east" : "west") + ",half=bottom]"};
-				plot.set(x, 1, z, heap[rng.nextInt(heap.length)]);
+				lay(x, 1, z, heap[rng.nextInt(heap.length)]);
 				use[x + R][z + R] = 2;
 			}
 		}
@@ -405,18 +751,22 @@ public final class CityPlan {
 			if (!inside(x - 7, z - 7) || !inside(x + 7, z + 7) || !inside(x - 7, z + 7) || !inside(x + 7, z - 7)) continue;
 			if (k < 4 && free(x - 1, z - 1, x + 7, z + 5)) {
 				fill(x, z, x + 6, z + 4, 2);
+				// A garden is dug level, so its water stays put.
+				int gy = level(x + 3, z + 2);
 				for (int a = 0; a <= 6; a++) for (int c = 0; c <= 4; c++) {
 					boolean rim = a == 0 || c == 0 || a == 6 || c == 4;
-					plot.set(x + a, 0, z + c, rim ? "coarse_dirt" : c == 2 ? "water" : "farmland[moisture=7]");
-					plot.set(x + a, 1, z + c, rim ? a == 3 && c == 0 ? look.wood() + "_fence_gate[facing=north]" : look.wood() + "_fence" : c == 2 ? "air" : (k & 1) == 0 ? "wheat[age=7]" : "carrots[age=7]");
+					for (int y = level(x + a, z + c); y < gy; y++) plot.set(x + a, y, z + c, "dirt");
+					for (int y = gy + 2; y <= level(x + a, z + c) + 2; y++) plot.set(x + a, y, z + c, "air");
+					plot.set(x + a, gy, z + c, rim ? "coarse_dirt" : c == 2 ? "water" : "farmland[moisture=7]");
+					plot.set(x + a, gy + 1, z + c, rim ? a == 3 && c == 0 ? look.wood() + "_fence_gate[facing=north]" : look.wood() + "_fence" : c == 2 ? "air" : (k & 1) == 0 ? "wheat[age=7]" : "carrots[age=7]");
 				}
-				plot.spots.add(new Plot.Spot("garden", x + 3, 1, z - 1, 0, -1));
+				plot.spots.add(new Plot.Spot("garden", x + 3, level(x + 3, z - 1) + 1, z - 1, 0, -1));
 			} else if (k >= 7 && free(x - 3, z - 3, x + 3, z + 3)) {
 				fill(x - 1, z - 1, x + 1, z + 1, 2);
-				int h = 5 + rng.nextInt(3);
-				for (int y = 1; y <= h; y++) plot.set(x, y, z, look.log() + "[axis=y]");
+				int h = 5 + rng.nextInt(3), g = level(x, z);
+				for (int y = 1; y <= h; y++) plot.set(x, g + y, z, look.log() + "[axis=y]");
 				for (int a = -3; a <= 3; a++) for (int b = -2; b <= 3; b++) for (int c = -3; c <= 3; c++) {
-					if (a * a + b * b * 1.8 + c * c < 8 + rng.nextInt(4) && plot.at(x + a, h + b, z + c) == null) plot.set(x + a, h + b, z + c, look.wood().equals("spruce") ? "spruce_leaves[persistent=true]" : look.wood() + "_leaves[persistent=true]");
+					if (a * a + b * b * 1.8 + c * c < 8 + rng.nextInt(4) && plot.at(x + a, g + h + b, z + c) == null) plot.set(x + a, g + h + b, z + c, look.wood().equals("spruce") ? "spruce_leaves[persistent=true]" : look.wood() + "_leaves[persistent=true]");
 				}
 			}
 		}

@@ -28,7 +28,7 @@ public final class CityStamp {
 
 		Built(City c) {
 			city = c;
-			plan = new CityPlan(c.seed(), c.plan(), c.cathedral(), c.materials());
+			plan = new CityPlan(c.seed(), c.plan(), c.cathedral(), c.materials(), c.rank(), c.lift());
 			plan.plot.blocks.forEach((k, s) -> columns.computeIfAbsent(chunk(c.x() + Plot.kx(k) >> 4, c.z() + Plot.kz(k) >> 4), q -> new HashMap<>()).put(k, state(s)));
 		}
 
@@ -80,15 +80,17 @@ public final class CityStamp {
 			int out = Math.max(Math.max(Math.abs(lx), Math.abs(lz)) - CityPlan.R, Math.abs(lx) + Math.abs(lz) - CityPlan.R - 40);
 			if (out > CityPlan.EASE) continue;
 			int ground = ground(level, p, x, z), top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
+			// The city's own ground in this column: it keeps the lie of the land (CITIES2).
+			int cy = c.y() + b.plan.level(lx, lz);
 			if (out <= 0) {
-				for (int y = c.y() - 6; y >= Math.max(ground, level.getMinY() + 1) && y > c.y() - 40; y--) level.setBlock(p.set(x, y, z), stone, 2);
-				for (int y = ground + 1; y < c.y() - 5; y++) level.setBlock(p.set(x, y, z), stone, 2);
-				for (int y = c.y() + 1; y <= top; y++) if (!level.getBlockState(p.set(x, y, z)).isAir()) level.setBlock(p, air, 2);
+				for (int y = cy - 6; y >= Math.max(ground, level.getMinY() + 1) && y > cy - 40; y--) level.setBlock(p.set(x, y, z), stone, 2);
+				for (int y = ground + 1; y < cy - 5; y++) level.setBlock(p.set(x, y, z), stone, 2);
+				for (int y = cy + 1; y <= top; y++) if (!level.getBlockState(p.set(x, y, z)).isAir()) level.setBlock(p, air, 2);
 				continue;
 			}
 			// Outside the wall the land is drawn up or down to the city's and eases back to its own.
 			double t = out / (double) CityPlan.EASE, s = t * t * (3 - 2 * t);
-			int want = (int) Math.round(c.y() - 1 + (ground - c.y() + 1) * s);
+			int want = (int) Math.round(cy - 1 + (ground - cy + 1) * s);
 			BlockState skin = level.getBlockState(p.set(x, ground, z));
 			if (want < ground) {
 				for (int y = want + 1; y <= top; y++) if (!level.getBlockState(p.set(x, y, z)).isAir()) level.setBlock(p, air, 2);

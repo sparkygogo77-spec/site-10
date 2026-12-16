@@ -120,6 +120,19 @@ public final class CityLife {
 		public final ServerLevel level;
 		public final City city;
 		public final CityStamp.Built built;
+		/** How rich and how well defended (0 to 3, see CityPlan). */
+		public final int rank;
+		/** The bell: something hostile is in or at the city. Everyone who can fight, fights (see Defence). */
+		public boolean alarm;
+		/** What is hostile here now, and who hurt one of us lately (entity id, until when). */
+		private List<net.minecraft.world.entity.LivingEntity> threats = List.of();
+		private final Map<Integer, Long> enemies = new HashMap<>();
+		/** Players who fought beside the town: they may be taught. Who was taught what. */
+		final Set<java.util.UUID> helpers = new HashSet<>();
+		final Set<String> taught = new HashSet<>();
+		private String call = "";
+		private long callAt = -999;
+		private int quiet;
 		/** Each good on sale here, and how many are on its stall. */
 		public final Map<String, Integer> stock = new LinkedHashMap<>();
 		private final Set<String> open = new HashSet<>();
@@ -136,10 +149,11 @@ public final class CityLife {
 			this.level = level;
 			city = c;
 			built = CityStamp.get(c);
+			rank = c.rank();
 			spots = built.plan.plot.spots;
 			for (Spot s : spots) {
 				kinds.computeIfAbsent(s.kind(), k -> new ArrayList<>()).add(s);
-				if (s.kind().startsWith("stall:")) stock.putIfAbsent(s.kind().substring(6), 5 + Math.floorMod(s.x() * 7 + s.z(), 7));
+				if (s.kind().startsWith("stall:")) stock.putIfAbsent(s.kind().substring(6), 3 + c.rank() * 2 + Math.floorMod(s.x() * 7 + s.z(), 7));
 			}
 			// What a great wizard would put back: plain standing stone and timber, not what people move or grow.
 			standing = built.plan.plot.blocks.entrySet().stream().filter(e -> Plot.ky(e.getKey()) >= 0 && CityStamp.state(e.getValue()).isSolidRender() && !e.getValue().contains("grass_block")
@@ -148,6 +162,111 @@ public final class CityLife {
 
 		public List<Townsman> folk() {
 			return folk;
+		}
+
+		public List<Spot> kind(String kind) {
+			return kinds.getOrDefault(kind, List.of());
+		}
+
+		public List<net.minecraft.world.entity.LivingEntity> threats() {
+			return threats;
+		}
+
+		/** Somebody hurt one of us: an enemy of the town for a minute, golem, player or anything. */
+		void enemy(net.minecraft.world.entity.LivingEntity e) {
+			if (e instanceof Townsman) return;
+			if (e instanceof ServerPlayer p && (p.isCreative() || p.isSpectator())) return;
+			enemies.put(e.getId(), level.getGameTime() + 1200);
+		}
+
+		private boolean hostile(net.minecraft.world.entity.LivingEntity e) {
+			if (!e.isAlive() || e instanceof Townsman) return false;
+			if (enemies.containsKey(e.getId())) return !(e instanceof ServerPlayer p) || !p.isCreative() && !p.isSpectator();
+			if (e instanceof net.minecraft.world.entity.animal.golem.IronGolem g) return g.getTarget() instanceof Townsman;
+			return com.sparky.lanternring.ally.ConstructAlly.isBadMob(e) && (CityPlan.inside(e.getBlockX() - city.x(), e.getBlockZ() - city.z()) || e instanceof net.minecraft.world.entity.Mob m && m.getTarget() instanceof Townsman);
+		}
+
+		/** Said out loud by whoever is leading: everyone near the city sees it, for a moment. */
+		public void call(String what) {
+			long now = level.getGameTime();
+			if (what.equals(call) && now - callAt < 200 || now - callAt < 50) return;
+			call = what;
+			callAt = now;
+			for (ServerPlayer p : level.players()) if (Math.abs(p.getX() - city.x()) < NEAR && Math.abs(p.getZ() - city.z()) < NEAR) p.sendOverlayMessage(net.minecraft.network.chat.Component.literal(what));
+		}
+
+		public String lastCall() {
+			return call;
+		}
+
+		/** The thing a fighter should go for: near, and with the fewest already on it. */
+		net.minecraft.world.entity.@Nullable LivingEntity foeFor(Townsman t) {
+			net.minecraft.world.entity.LivingEntity best = null;
+			double score = Double.MAX_VALUE;
+			for (var e : threats) {
+				if (!e.isAlive()) continue;
+				int on = 0;
+				for (Townsman o : folk) if (o != t && o.foe == e) on++;
+				double q = t.distanceTo(e) + on * (Defence.big(e) ? 2 : 6);
+				if (q < score) {
+					score = q;
+					best = e;
+				}
+			}
+			return best;
+		}
+
+		@Nullable Spot post(Townsman t) {
+			Set<Spot> taken = new HashSet<>();
+			for (Townsman o : folk) if (o != t && o.post != null) taken.add(o.post);
+			return Defence.nearestPost(this, t, taken);
+		}
+
+		/** The bell, every half second: who is hostile, who helped, and whether it is over. */
+		private void guard() {
+			long now = level.getGameTime();
+			enemies.values().removeIf(until -> until < now);
+			AABB box = new AABB(city.x() - CityPlan.R - 12, city.y() - 30, city.z() - CityPlan.R - 12, city.x() + CityPlan.R + 12, city.y() + 70, city.z() + CityPlan.R + 12);
+			threats = level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, box, this::hostile);
+			for (var e : threats) if (e.getLastHurtByMob() instanceof ServerPlayer p && e.tickCount - e.getLastHurtByMobTimestamp() < 60) helpers.add(p.getUUID());
+			if (!threats.isEmpty()) {
+				quiet = 0;
+				if (!alarm) {
+					alarm = true;
+					Spot w = first("well", "well");
+					if (w != null) level.playSound(null, pos(w), SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 3f, 0.8f);
+					var e = threats.get(0);
+					double dx = e.getX() - city.x(), dz = e.getZ() - city.z();
+					String side = Math.abs(dx) > Math.abs(dz) ? dx > 0 ? "east" : "west" : dz > 0 ? "south" : "north";
+					call(e instanceof net.minecraft.world.entity.animal.golem.IronGolem ? "The bell! A golem's turned on us, " + side + " side." : "The bell! Trouble on the " + side + " side.");
+				}
+			} else if (alarm && ++quiet > 8) {
+				alarm = false;
+				call("It's over. Back to work.");
+			}
+		}
+
+		/** Look at somebody and you see what he is thinking; while the bell goes you hear the calls instead. */
+		private void thoughts() {
+			long now = level.getGameTime();
+			for (ServerPlayer p : level.players()) {
+				if (Math.abs(p.getX() - city.x()) > NEAR || Math.abs(p.getZ() - city.z()) > NEAR) continue;
+				if (alarm && now - callAt < 60) continue;
+				Vec3 eye = p.getEyePosition(), look = p.getViewVector(1);
+				Townsman best = null;
+				double bestDot = 0.985;
+				for (Townsman t : folk) {
+					Vec3 to = t.getEyePosition().subtract(eye);
+					double d = to.length();
+					if (d > 14 || d < 0.5) continue;
+					double dot = to.scale(1 / d).dot(look);
+					if (dot > bestDot && p.hasLineOfSight(t)) {
+						bestDot = dot;
+						best = t;
+					}
+				}
+				if (best != null && !best.thought().isEmpty()) p.sendOverlayMessage(net.minecraft.network.chat.Component.literal(best.thought()));
+			}
 		}
 
 		public BlockPos pos(Spot s) {
@@ -193,6 +312,8 @@ public final class CityLife {
 					people();
 				}
 			}
+			if (now % 10 == 5) guard();
+			if (now % 8 == 1) thoughts();
 			long t = level.getOverworldClockTime() % 24000;
 			if (t > 200 && t < 11000 && now % 3 == 0) {
 				List<Spot> lamps = kinds.getOrDefault("lamp", List.of());
@@ -229,7 +350,11 @@ public final class CityLife {
 				String coat = Map.of("bread", "farmer", "meat", "butcher", "fish", "fisherman", "cloth", "shepherd", "books", "librarian", "tools", "toolsmith").getOrDefault(good, "leatherworker");
 				spawn("stall", good, coat, spare.get(n++), -1, i, skill(r, 0));
 			}
-			for (String role : List.of("porter", "porter", "porter", "lamps", "folk", "folk", "folk", "folk", "folk", "folk", "folk", "folk", "folk", "folk", "folk", "folk", "folk", "folk")) {
+			// A richer town is a fuller one.
+			List<String> roles = new ArrayList<>(List.of("porter", "porter", "porter", "lamps", "folk", "folk", "folk", "folk", "folk", "folk", "folk", "folk", "folk", "folk", "folk", "folk", "folk", "folk"));
+			for (int i = 0; i < rank * 4; i++) roles.add(i % 4 == 0 ? "porter" : "folk");
+			if (rank == 0) roles.subList(10, roles.size()).clear();
+			for (String role : roles) {
 				if (n < spare.size()) spawn(role, "", List.of("", "farmer", "mason", "shepherd").get(r.nextInt(4)), spare.get(n++), -1, -1, 0);
 			}
 			int[] g = CityPlan.gate(city.seed(), city.plan(), 0);
@@ -350,8 +475,9 @@ public final class CityLife {
 			for (Spot s : kinds.getOrDefault("lamp", List.of())) if (!lit(s) && (best == null || pos(s).distSqr(from) < pos(best).distSqr(from))) best = s;
 			// He stands beside the post, not on it.
 			if (best != null) for (int[] d : new int[][] {{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
-				BlockPos p = new BlockPos(city.x() + best.x() + d[0], city.y() + 1, city.z() + best.z() + d[1]);
-				if (level.getBlockState(p).getCollisionShape(level, p).isEmpty()) return new Spot("lamp", best.x() + d[0], 1, best.z() + d[1], 0, -1);
+				int gy = built.plan.level(best.x() + d[0], best.z() + d[1]);
+				BlockPos p = new BlockPos(city.x() + best.x() + d[0], city.y() + gy + 1, city.z() + best.z() + d[1]);
+				if (level.getBlockState(p).getCollisionShape(level, p).isEmpty()) return new Spot("lamp", best.x() + d[0], gy + 1, best.z() + d[1], 0, -1);
 			}
 			return null;
 		}
@@ -415,7 +541,7 @@ public final class CityLife {
 			Spot best = null;
 			double far = Double.MAX_VALUE;
 			for (Spot s : spots) {
-				if (s.y() != 1 || s.kind().equals("bed") || s.kind().startsWith("stock") || s.kind().startsWith("ladder")) continue;
+				if (s.y() != built.plan.level(s.x(), s.z()) + 1 || s.kind().equals("bed") || s.kind().startsWith("stock") || s.kind().startsWith("ladder")) continue;
 				double d = Math.abs(Math.sqrt(pos(s).distSqr(p)) - 9);
 				if (d < far) {
 					far = d;
