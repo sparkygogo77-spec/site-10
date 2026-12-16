@@ -39,6 +39,7 @@
 			"com.sparky.lanternring.test.WildPowersServerTest"
 		],
 		"fabric-client-gametest": [
+			"com.sparky.lanternring.test.WildPowersShotsTest",
 			"com.sparky.lanternring.test.RingLabTest",
 			"com.sparky.lanternring.test.WeighTest",
 			"com.sparky.lanternring.test.BodyTableMaker",

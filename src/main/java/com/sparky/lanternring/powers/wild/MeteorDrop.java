@@ -50,7 +50,7 @@ public final class MeteorDrop {
 		public int ticks;
 		public double speed;
 
-		Dive(double fromY) {
+		public Dive(double fromY) {
 			this.fromY = fromY;
 		}
 	}

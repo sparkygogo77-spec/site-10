@@ -54,7 +54,7 @@ public final class WildRenderers {
 			float heat;
 		}
 
-		private static final ItemStack COLD = new ItemStack(Wild.RAIL_SPIKE), HOT = new ItemStack(Wild.RAIL_SPIKE_HOT), RIM = new ItemStack(Wild.HOT_RIM);
+		private ItemStack cold, hot, rim; // made on first draw: item components are not bound while renderers are built
 
 		public Spike(EntityRendererProvider.Context ctx) {
 			super(ctx);
@@ -71,8 +71,8 @@ public final class WildRenderers {
 			s.heat = e.heat(partial);
 			s.dir = e.dir();
 			Minecraft mc = Minecraft.getInstance();
-			mc.getItemModelResolver().updateForTopItem(s.spike, s.heat > 0.3f ? HOT : COLD, ItemDisplayContext.FIXED, e.level(), null, e.getId());
-			mc.getItemModelResolver().updateForTopItem(s.rim, RIM, ItemDisplayContext.FIXED, e.level(), null, e.getId());
+			mc.getItemModelResolver().updateForTopItem(s.spike, s.heat > 0.3f ? (hot == null ? hot = new ItemStack(Wild.RAIL_SPIKE_HOT) : hot) : (cold == null ? cold = new ItemStack(Wild.RAIL_SPIKE) : cold), ItemDisplayContext.FIXED, e.level(), null, e.getId());
+			mc.getItemModelResolver().updateForTopItem(s.rim, rim == null ? rim = new ItemStack(Wild.HOT_RIM) : rim, ItemDisplayContext.FIXED, e.level(), null, e.getId());
 		}
 
 		@Override
@@ -107,7 +107,7 @@ public final class WildRenderers {
 			final List<Vec3> linkDirs = new ArrayList<>();
 		}
 
-		private static final ItemStack HEAD = new ItemStack(Wild.HARPOON_HEAD), LINK = new ItemStack(Wild.CHAIN_LINK);
+		private ItemStack head, link; // made on first draw, as above
 
 		public Hook(EntityRendererProvider.Context ctx) {
 			super(ctx);
@@ -127,8 +127,8 @@ public final class WildRenderers {
 		public void extractRenderState(Harpoon e, State s, float partial) {
 			super.extractRenderState(e, s, partial);
 			Minecraft mc = Minecraft.getInstance();
-			mc.getItemModelResolver().updateForTopItem(s.head, HEAD, ItemDisplayContext.FIXED, e.level(), null, e.getId());
-			mc.getItemModelResolver().updateForTopItem(s.link, LINK, ItemDisplayContext.FIXED, e.level(), null, e.getId());
+			mc.getItemModelResolver().updateForTopItem(s.head, head == null ? head = new ItemStack(Wild.HARPOON_HEAD) : head, ItemDisplayContext.FIXED, e.level(), null, e.getId());
+			mc.getItemModelResolver().updateForTopItem(s.link, link == null ? link = new ItemStack(Wild.CHAIN_LINK) : link, ItemDisplayContext.FIXED, e.level(), null, e.getId());
 			Vec3 at = e.getPosition(partial);
 			s.links.clear();
 			s.linkDirs.clear();
