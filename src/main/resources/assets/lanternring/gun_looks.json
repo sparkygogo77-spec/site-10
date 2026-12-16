@@ -1,0 +1,475 @@
+{
+ "about": "🧪 GUNLAB: what the B lab can change on a gun's look. camos: painted on at runtime over the gun's dark metal and plastic (wood, brass, glass and lit parts keep their colour); kind blocks, pixels, stripes, solid, metal, veins, scales or weave, cell its size in texture pixels. versions: every model a gun can be drawn as, oldest first; set earliest to hide the ones before it. Barrels are parts (gun_parts.json slot barrel).",
+ "camos": [
+  {
+   "id": "",
+   "name": "As it came",
+   "kind": "none"
+  },
+  {
+   "id": "woodland",
+   "name": "Woodland blocks",
+   "kind": "blocks",
+   "colors": [
+    "#3b4a2a",
+    "#5d6b3a",
+    "#2a2420",
+    "#7a6a48"
+   ],
+   "cell": 10
+  },
+  {
+   "id": "desert",
+   "name": "Desert blocks",
+   "kind": "blocks",
+   "colors": [
+    "#b59a6a",
+    "#8f7650",
+    "#d2bf92",
+    "#6d5a3e"
+   ],
+   "cell": 12
+  },
+  {
+   "id": "digital",
+   "name": "Digital",
+   "kind": "pixels",
+   "colors": [
+    "#4b5563",
+    "#6b7280",
+    "#374151",
+    "#9ca3af"
+   ],
+   "cell": 3
+  },
+  {
+   "id": "arctic",
+   "name": "Arctic digital",
+   "kind": "pixels",
+   "colors": [
+    "#e5e7eb",
+    "#cbd5e1",
+    "#94a3b8",
+    "#f8fafc"
+   ],
+   "cell": 3
+  },
+  {
+   "id": "tiger",
+   "name": "Tiger stripes",
+   "kind": "stripes",
+   "colors": [
+    "#2f3a22",
+    "#151812",
+    "#56613a"
+   ],
+   "cell": 7
+  },
+  {
+   "id": "fde",
+   "name": "Flat dark earth",
+   "kind": "solid",
+   "colors": [
+    "#9b8462"
+   ]
+  },
+  {
+   "id": "od",
+   "name": "Olive drab",
+   "kind": "solid",
+   "colors": [
+    "#5a6142"
+   ]
+  },
+  {
+   "id": "cobalt",
+   "name": "Cobalt",
+   "kind": "solid",
+   "colors": [
+    "#2b4f8f"
+   ]
+  },
+  {
+   "id": "crimson",
+   "name": "Crimson",
+   "kind": "solid",
+   "colors": [
+    "#7f1d1d"
+   ]
+  },
+  {
+   "id": "gold",
+   "name": "Gold",
+   "kind": "metal",
+   "colors": [
+    "#d4a83a",
+    "#8a6a1c"
+   ]
+  },
+  {
+   "id": "chrome",
+   "name": "Chrome",
+   "kind": "metal",
+   "colors": [
+    "#e6e9ee",
+    "#7d8590"
+   ]
+  },
+  {
+   "id": "lantern",
+   "name": "Lantern green",
+   "kind": "veins",
+   "colors": [
+    "#0b1a10",
+    "#2bff6a"
+   ],
+   "cell": 9
+  },
+  {
+   "id": "dragon",
+   "name": "Dragon scale",
+   "kind": "scales",
+   "colors": [
+    "#3a0d0d",
+    "#a11d1d",
+    "#120707"
+   ],
+   "cell": 6
+  },
+  {
+   "id": "carbon",
+   "name": "Carbon weave",
+   "kind": "weave",
+   "colors": [
+    "#1a1b1e",
+    "#2c2e33"
+   ],
+   "cell": 2
+  }
+ ],
+ "versions": {
+  "pistol_1911": {
+   "earliest": 0,
+   "list": [
+    {
+     "model": "gun_m1911",
+     "name": "As it shipped in the game",
+     "when": ""
+    },
+    {
+     "model": "gv_1911_da",
+     "name": "Silver 1911, depth take A",
+     "when": "11 Dec, 🔫 GUNDEPTH",
+     "from": "gundepth/gundepth_A.glb"
+    },
+    {
+     "model": "gv_1911_db",
+     "name": "Silver 1911, depth take B",
+     "when": "11 Dec, 🔫 GUNDEPTH",
+     "from": "gundepth/gundepth_B.glb"
+    },
+    {
+     "model": "gv_1911_dc",
+     "name": "Silver 1911, depth take C",
+     "when": "11 Dec, 🔫 GUNDEPTH",
+     "from": "gundepth/gundepth_C.glb"
+    },
+    {
+     "model": "gv_1911_dd",
+     "name": "Silver 1911, depth take D",
+     "when": "11 Dec, 🔫 GUNDEPTH",
+     "from": "gundepth/gundepth_D.glb"
+    },
+    {
+     "model": "gv_1911_de",
+     "name": "Silver 1911, depth take E",
+     "when": "11 Dec, 🔫 GUNDEPTH",
+     "from": "gundepth/gundepth_E.glb"
+    },
+    {
+     "model": "gv_1911_df",
+     "name": "Silver 1911, depth take F",
+     "when": "11 Dec, 🔫 GUNDEPTH",
+     "from": "gundepth/gundepth_F.glb"
+    },
+    {
+     "model": "gv_1911_dg",
+     "name": "Silver 1911, depth take G",
+     "when": "11 Dec, 🔫 GUNDEPTH",
+     "from": "gundepth/gundepth_G.glb"
+    },
+    {
+     "model": "gv_1911_dh",
+     "name": "Silver 1911, depth take H",
+     "when": "11 Dec, 🔫 GUNDEPTH",
+     "from": "gundepth/gundepth_H.glb"
+    },
+    {
+     "model": "gv_1911_di",
+     "name": "Silver 1911, depth take I",
+     "when": "11 Dec, 🔫 GUNDEPTH",
+     "from": "gundepth/gundepth_I.glb"
+    },
+    {
+     "model": "gv_1911_dj",
+     "name": "Silver 1911, depth take J",
+     "when": "11 Dec, 🔫 GUNDEPTH",
+     "from": "gundepth/gundepth_J.glb"
+    },
+    {
+     "model": "gv_1911_dk",
+     "name": "Silver 1911, depth take K",
+     "when": "11 Dec, 🔫 GUNDEPTH",
+     "from": "gundepth/gundepth_K.glb"
+    },
+    {
+     "model": "gv_1911_dl",
+     "name": "Silver 1911, depth take L",
+     "when": "11 Dec, 🔫 GUNDEPTH",
+     "from": "gundepth/gundepth_L.glb"
+    },
+    {
+     "model": "gv_1911_dm",
+     "name": "Silver 1911, depth take M",
+     "when": "11 Dec, 🔫 GUNDEPTH",
+     "from": "gundepth/gundepth_M.glb"
+    },
+    {
+     "model": "gv_1911_dn",
+     "name": "Silver 1911, depth take N",
+     "when": "11 Dec, 🔫 GUNDEPTH",
+     "from": "gundepth/gundepth_N.glb"
+    },
+    {
+     "model": "gv_1911_do",
+     "name": "Silver 1911, depth take O",
+     "when": "11 Dec, 🔫 GUNDEPTH",
+     "from": "gundepth/gundepth_O.glb"
+    },
+    {
+     "model": "gv_1911_dp",
+     "name": "Silver 1911, depth take P",
+     "when": "11 Dec, 🔫 GUNDEPTH",
+     "from": "gundepth/gundepth_P.glb"
+    },
+    {
+     "model": "gv_1911_dq",
+     "name": "Silver 1911, depth take Q",
+     "when": "11 Dec, 🔫 GUNDEPTH",
+     "from": "gundepth/gundepth_Q.glb"
+    },
+    {
+     "model": "gv_1911_dr",
+     "name": "Silver 1911, depth take R",
+     "when": "11 Dec, 🔫 GUNDEPTH",
+     "from": "gundepth/gundepth_R.glb"
+    },
+    {
+     "model": "gv_1911_ds",
+     "name": "Silver 1911, depth take S",
+     "when": "11 Dec, 🔫 GUNDEPTH",
+     "from": "gundepth/gundepth_S.glb"
+    },
+    {
+     "model": "gv_1911_dt",
+     "name": "Silver 1911, depth take T",
+     "when": "11 Dec, 🔫 GUNDEPTH",
+     "from": "gundepth/gundepth_T.glb"
+    },
+    {
+     "model": "gv_1911_r2a",
+     "name": "Refine round 2, take A",
+     "when": "14 Dec, 🛠 GUNREFINE",
+     "from": "gundepth/gr_g1911_2_A.glb"
+    },
+    {
+     "model": "gv_1911_r2b",
+     "name": "Refine round 2, take B",
+     "when": "14 Dec, 🛠 GUNREFINE",
+     "from": "gundepth/gr_g1911_2_B.glb"
+    },
+    {
+     "model": "gv_1911_r2c",
+     "name": "Refine round 2, take C",
+     "when": "14 Dec, 🛠 GUNREFINE",
+     "from": "gundepth/gr_g1911_2_C.glb"
+    },
+    {
+     "model": "gv_1911_r2d",
+     "name": "Refine round 2, take D",
+     "when": "14 Dec, 🛠 GUNREFINE",
+     "from": "gundepth/gr_g1911_2_D.glb"
+    },
+    {
+     "model": "gv_1911_r2e",
+     "name": "Refine round 2, take E",
+     "when": "14 Dec, 🛠 GUNREFINE",
+     "from": "gundepth/gr_g1911_2_E.glb"
+    },
+    {
+     "model": "gv_1911_r2f",
+     "name": "Refine round 2, take F",
+     "when": "14 Dec, 🛠 GUNREFINE",
+     "from": "gundepth/gr_g1911_2_F.glb"
+    }
+   ]
+  },
+  "deagle": {
+   "earliest": 0,
+   "list": [
+    {
+     "model": "gun_deagle",
+     "name": "As it shipped in the game",
+     "when": ""
+    },
+    {
+     "model": "gv_deagle_r2a",
+     "name": "Refine round 2, take A",
+     "when": "14 Dec, 🛠 GUNREFINE",
+     "from": "gundepth/gr_deagle_2_A.glb"
+    },
+    {
+     "model": "gv_deagle_r2b",
+     "name": "Refine round 2, take B",
+     "when": "14 Dec, 🛠 GUNREFINE",
+     "from": "gundepth/gr_deagle_2_B.glb"
+    },
+    {
+     "model": "gv_deagle_r2c",
+     "name": "Refine round 2, take C",
+     "when": "14 Dec, 🛠 GUNREFINE",
+     "from": "gundepth/gr_deagle_2_C.glb"
+    },
+    {
+     "model": "gv_deagle_r2d",
+     "name": "Refine round 2, take D",
+     "when": "14 Dec, 🛠 GUNREFINE",
+     "from": "gundepth/gr_deagle_2_D.glb"
+    },
+    {
+     "model": "gv_deagle_r2e",
+     "name": "Refine round 2, take E",
+     "when": "14 Dec, 🛠 GUNREFINE",
+     "from": "gundepth/gr_deagle_2_E.glb"
+    },
+    {
+     "model": "gv_deagle_r2f",
+     "name": "Refine round 2, take F",
+     "when": "14 Dec, 🛠 GUNREFINE",
+     "from": "gundepth/gr_deagle_2_F.glb"
+    }
+   ]
+  },
+  "five_seven": {
+   "earliest": 0,
+   "list": [
+    {
+     "model": "gun_fiveseven",
+     "name": "As it shipped in the game",
+     "when": ""
+    },
+    {
+     "model": "gv_five_r2a",
+     "name": "Refine round 2, take A",
+     "when": "14 Dec, 🛠 GUNREFINE",
+     "from": "gundepth/gr_five_2_A.glb"
+    },
+    {
+     "model": "gv_five_r2b",
+     "name": "Refine round 2, take B",
+     "when": "14 Dec, 🛠 GUNREFINE",
+     "from": "gundepth/gr_five_2_B.glb"
+    },
+    {
+     "model": "gv_five_r2c",
+     "name": "Refine round 2, take C",
+     "when": "14 Dec, 🛠 GUNREFINE",
+     "from": "gundepth/gr_five_2_C.glb"
+    },
+    {
+     "model": "gv_five_r2d",
+     "name": "Refine round 2, take D",
+     "when": "14 Dec, 🛠 GUNREFINE",
+     "from": "gundepth/gr_five_2_D.glb"
+    },
+    {
+     "model": "gv_five_r2e",
+     "name": "Refine round 2, take E",
+     "when": "14 Dec, 🛠 GUNREFINE",
+     "from": "gundepth/gr_five_2_E.glb"
+    },
+    {
+     "model": "gv_five_r2f",
+     "name": "Refine round 2, take F",
+     "when": "14 Dec, 🛠 GUNREFINE",
+     "from": "gundepth/gr_five_2_F.glb"
+    }
+   ]
+  },
+  "five_seven_kit": {
+   "earliest": 0,
+   "list": [
+    {
+     "model": "gun_fiveseven_kit",
+     "name": "As it shipped in the game",
+     "when": ""
+    }
+   ]
+  },
+  "an94": {
+   "earliest": 0,
+   "list": [
+    {
+     "model": "gun_an94",
+     "name": "As it shipped in the game",
+     "when": ""
+    }
+   ]
+  },
+  "awm": {
+   "earliest": 0,
+   "list": [
+    {
+     "model": "gun_awm",
+     "name": "As it shipped in the game",
+     "when": ""
+    }
+   ]
+  },
+  "awm_long": {
+   "earliest": 0,
+   "list": [
+    {
+     "model": "gun_awm_long",
+     "name": "As it shipped in the game",
+     "when": ""
+    }
+   ]
+  },
+  "awm_kit": {
+   "earliest": 0,
+   "list": [
+    {
+     "model": "gun_awm_kit",
+     "name": "As it shipped in the game",
+     "when": ""
+    }
+   ]
+  },
+  "magnum": {
+   "earliest": 0,
+   "list": [
+    {
+     "model": "gun_magnum",
+     "name": "Six-inch blued, walnut grips",
+     "when": "16 Dec, 🧪 GUNLAB"
+    },
+    {
+     "model": "gun_magnum_snub",
+     "name": "Snub stainless, rubber grips",
+     "when": "16 Dec, 🧪 GUNLAB"
+    }
+   ]
+  }
+ }
+}

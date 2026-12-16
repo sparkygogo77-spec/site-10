@@ -1,0 +1,835 @@
+{
+ "about": "🧪 GUNLAB: reticle designs, shared by the game and the Builder (SANDGUN reads this file). Units: reticle pixels at size 1, y down, (0,0) the middle. Elements: dot {r}; ring {r, segments (0 whole)}; line {from, to, gap (true: pushed out from the middle by the gap setting and by the gun's spread when dynamic)}; box {x, y, w, h}. Settings each player can change: design, colour, opacity, size, thickness, gap, glow, outline, dynamic, hide down the sights, on without a gun.",
+ "defaults": {
+  "design": "ticks",
+  "color": "#ffffff",
+  "opacity": 0.9,
+  "size": 1,
+  "thickness": 1,
+  "gap": 2,
+  "glow": 0,
+  "outline": true,
+  "dynamic": true,
+  "hide_aiming": true,
+  "without_gun": false
+ },
+ "designs": [
+  {
+   "id": "ticks",
+   "name": "Spread ticks",
+   "elements": [
+    {
+     "type": "line",
+     "from": [
+      -9,
+      0
+     ],
+     "to": [
+      -3,
+      0
+     ],
+     "gap": true
+    },
+    {
+     "type": "line",
+     "from": [
+      3,
+      0
+     ],
+     "to": [
+      9,
+      0
+     ],
+     "gap": true
+    },
+    {
+     "type": "line",
+     "from": [
+      0,
+      -9
+     ],
+     "to": [
+      0,
+      -3
+     ],
+     "gap": true
+    },
+    {
+     "type": "line",
+     "from": [
+      0,
+      3
+     ],
+     "to": [
+      0,
+      9
+     ],
+     "gap": true
+    }
+   ]
+  },
+  {
+   "id": "dot",
+   "name": "Dot",
+   "elements": [
+    {
+     "type": "dot",
+     "r": 1
+    }
+   ]
+  },
+  {
+   "id": "cross_dot",
+   "name": "Cross and dot",
+   "elements": [
+    {
+     "type": "line",
+     "from": [
+      -9,
+      0
+     ],
+     "to": [
+      -3,
+      0
+     ],
+     "gap": true
+    },
+    {
+     "type": "line",
+     "from": [
+      3,
+      0
+     ],
+     "to": [
+      9,
+      0
+     ],
+     "gap": true
+    },
+    {
+     "type": "line",
+     "from": [
+      0,
+      -9
+     ],
+     "to": [
+      0,
+      -3
+     ],
+     "gap": true
+    },
+    {
+     "type": "line",
+     "from": [
+      0,
+      3
+     ],
+     "to": [
+      0,
+      9
+     ],
+     "gap": true
+    },
+    {
+     "type": "dot",
+     "r": 0.5
+    }
+   ]
+  },
+  {
+   "id": "plus",
+   "name": "Small plus",
+   "elements": [
+    {
+     "type": "line",
+     "from": [
+      -4,
+      0
+     ],
+     "to": [
+      4,
+      0
+     ],
+     "gap": false
+    },
+    {
+     "type": "line",
+     "from": [
+      0,
+      -4
+     ],
+     "to": [
+      0,
+      4
+     ],
+     "gap": false
+    }
+   ]
+  },
+  {
+   "id": "t",
+   "name": "T",
+   "elements": [
+    {
+     "type": "line",
+     "from": [
+      -9,
+      0
+     ],
+     "to": [
+      -3,
+      0
+     ],
+     "gap": true
+    },
+    {
+     "type": "line",
+     "from": [
+      3,
+      0
+     ],
+     "to": [
+      9,
+      0
+     ],
+     "gap": true
+    },
+    {
+     "type": "line",
+     "from": [
+      0,
+      3
+     ],
+     "to": [
+      0,
+      9
+     ],
+     "gap": true
+    }
+   ]
+  },
+  {
+   "id": "x",
+   "name": "X",
+   "elements": [
+    {
+     "type": "line",
+     "from": [
+      -7,
+      -7
+     ],
+     "to": [
+      -2,
+      -2
+     ],
+     "gap": true
+    },
+    {
+     "type": "line",
+     "from": [
+      2,
+      -2
+     ],
+     "to": [
+      7,
+      -7
+     ],
+     "gap": true
+    },
+    {
+     "type": "line",
+     "from": [
+      -7,
+      7
+     ],
+     "to": [
+      -2,
+      2
+     ],
+     "gap": true
+    },
+    {
+     "type": "line",
+     "from": [
+      2,
+      2
+     ],
+     "to": [
+      7,
+      7
+     ],
+     "gap": true
+    }
+   ]
+  },
+  {
+   "id": "ring",
+   "name": "Ring",
+   "elements": [
+    {
+     "type": "ring",
+     "r": 6,
+     "segments": 0
+    }
+   ]
+  },
+  {
+   "id": "ring_dot",
+   "name": "Ring and dot",
+   "elements": [
+    {
+     "type": "ring",
+     "r": 6,
+     "segments": 0
+    },
+    {
+     "type": "dot",
+     "r": 0.5
+    }
+   ]
+  },
+  {
+   "id": "dashed",
+   "name": "Dashed ring",
+   "elements": [
+    {
+     "type": "ring",
+     "r": 8,
+     "segments": 8
+    },
+    {
+     "type": "dot",
+     "r": 0.5
+    }
+   ]
+  },
+  {
+   "id": "chevron",
+   "name": "Chevron",
+   "elements": [
+    {
+     "type": "line",
+     "from": [
+      -5,
+      4
+     ],
+     "to": [
+      0,
+      -1
+     ],
+     "gap": false
+    },
+    {
+     "type": "line",
+     "from": [
+      0,
+      -1
+     ],
+     "to": [
+      5,
+      4
+     ],
+     "gap": false
+    }
+   ]
+  },
+  {
+   "id": "chevron_dot",
+   "name": "Chevron and dot",
+   "elements": [
+    {
+     "type": "line",
+     "from": [
+      -5,
+      5
+     ],
+     "to": [
+      0,
+      0
+     ],
+     "gap": false
+    },
+    {
+     "type": "line",
+     "from": [
+      0,
+      0
+     ],
+     "to": [
+      5,
+      5
+     ],
+     "gap": false
+    },
+    {
+     "type": "dot",
+     "r": 0.5
+    }
+   ]
+  },
+  {
+   "id": "mil_dot",
+   "name": "Mil-dot",
+   "elements": [
+    {
+     "type": "line",
+     "from": [
+      -14,
+      0
+     ],
+     "to": [
+      14,
+      0
+     ],
+     "gap": false
+    },
+    {
+     "type": "line",
+     "from": [
+      0,
+      -14
+     ],
+     "to": [
+      0,
+      14
+     ],
+     "gap": false
+    },
+    {
+     "type": "dot",
+     "r": 0.8,
+     "at": [
+      -12,
+      0
+     ]
+    },
+    {
+     "type": "dot",
+     "r": 0.8,
+     "at": [
+      0,
+      -12
+     ]
+    },
+    {
+     "type": "dot",
+     "r": 0.8,
+     "at": [
+      -8,
+      0
+     ]
+    },
+    {
+     "type": "dot",
+     "r": 0.8,
+     "at": [
+      0,
+      -8
+     ]
+    },
+    {
+     "type": "dot",
+     "r": 0.8,
+     "at": [
+      -4,
+      0
+     ]
+    },
+    {
+     "type": "dot",
+     "r": 0.8,
+     "at": [
+      0,
+      -4
+     ]
+    },
+    {
+     "type": "dot",
+     "r": 0.8,
+     "at": [
+      4,
+      0
+     ]
+    },
+    {
+     "type": "dot",
+     "r": 0.8,
+     "at": [
+      0,
+      4
+     ]
+    },
+    {
+     "type": "dot",
+     "r": 0.8,
+     "at": [
+      8,
+      0
+     ]
+    },
+    {
+     "type": "dot",
+     "r": 0.8,
+     "at": [
+      0,
+      8
+     ]
+    },
+    {
+     "type": "dot",
+     "r": 0.8,
+     "at": [
+      12,
+      0
+     ]
+    },
+    {
+     "type": "dot",
+     "r": 0.8,
+     "at": [
+      0,
+      12
+     ]
+    }
+   ]
+  },
+  {
+   "id": "holo",
+   "name": "Holo",
+   "elements": [
+    {
+     "type": "ring",
+     "r": 11,
+     "segments": 0
+    },
+    {
+     "type": "dot",
+     "r": 1
+    },
+    {
+     "type": "line",
+     "from": [
+      -11,
+      0
+     ],
+     "to": [
+      -8,
+      0
+     ],
+     "gap": false
+    },
+    {
+     "type": "line",
+     "from": [
+      8,
+      0
+     ],
+     "to": [
+      11,
+      0
+     ],
+     "gap": false
+    },
+    {
+     "type": "line",
+     "from": [
+      0,
+      -11
+     ],
+     "to": [
+      0,
+      -8
+     ],
+     "gap": false
+    },
+    {
+     "type": "line",
+     "from": [
+      0,
+      8
+     ],
+     "to": [
+      0,
+      11
+     ],
+     "gap": false
+    }
+   ]
+  },
+  {
+   "id": "brackets",
+   "name": "Brackets",
+   "elements": [
+    {
+     "type": "line",
+     "from": [
+      -8,
+      -5
+     ],
+     "to": [
+      -8,
+      5
+     ],
+     "gap": true
+    },
+    {
+     "type": "line",
+     "from": [
+      -8,
+      -5
+     ],
+     "to": [
+      -5,
+      -5
+     ],
+     "gap": true
+    },
+    {
+     "type": "line",
+     "from": [
+      -8,
+      5
+     ],
+     "to": [
+      -5,
+      5
+     ],
+     "gap": true
+    },
+    {
+     "type": "line",
+     "from": [
+      8,
+      -5
+     ],
+     "to": [
+      8,
+      5
+     ],
+     "gap": true
+    },
+    {
+     "type": "line",
+     "from": [
+      8,
+      -5
+     ],
+     "to": [
+      5,
+      -5
+     ],
+     "gap": true
+    },
+    {
+     "type": "line",
+     "from": [
+      8,
+      5
+     ],
+     "to": [
+      5,
+      5
+     ],
+     "gap": true
+    }
+   ]
+  },
+  {
+   "id": "diamond",
+   "name": "Diamond",
+   "elements": [
+    {
+     "type": "line",
+     "from": [
+      0,
+      -6
+     ],
+     "to": [
+      6,
+      0
+     ],
+     "gap": false
+    },
+    {
+     "type": "line",
+     "from": [
+      6,
+      0
+     ],
+     "to": [
+      0,
+      6
+     ],
+     "gap": false
+    },
+    {
+     "type": "line",
+     "from": [
+      0,
+      6
+     ],
+     "to": [
+      -6,
+      0
+     ],
+     "gap": false
+    },
+    {
+     "type": "line",
+     "from": [
+      -6,
+      0
+     ],
+     "to": [
+      0,
+      -6
+     ],
+     "gap": false
+    }
+   ]
+  },
+  {
+   "id": "triangle",
+   "name": "Triangle",
+   "elements": [
+    {
+     "type": "line",
+     "from": [
+      0,
+      -5
+     ],
+     "to": [
+      5,
+      4
+     ],
+     "gap": false
+    },
+    {
+     "type": "line",
+     "from": [
+      5,
+      4
+     ],
+     "to": [
+      -5,
+      4
+     ],
+     "gap": false
+    },
+    {
+     "type": "line",
+     "from": [
+      -5,
+      4
+     ],
+     "to": [
+      0,
+      -5
+     ],
+     "gap": false
+    }
+   ]
+  },
+  {
+   "id": "lantern",
+   "name": "Lantern",
+   "elements": [
+    {
+     "type": "ring",
+     "r": 7,
+     "segments": 0
+    },
+    {
+     "type": "box",
+     "x": -4,
+     "y": -1,
+     "w": 8,
+     "h": 2
+    },
+    {
+     "type": "box",
+     "x": -4,
+     "y": -4,
+     "w": 8,
+     "h": 1
+    },
+    {
+     "type": "box",
+     "x": -4,
+     "y": 3,
+     "w": 8,
+     "h": 1
+    }
+   ]
+  },
+  {
+   "id": "circle_cross",
+   "name": "Circle cross",
+   "elements": [
+    {
+     "type": "ring",
+     "r": 9,
+     "segments": 0
+    },
+    {
+     "type": "line",
+     "from": [
+      -12,
+      0
+     ],
+     "to": [
+      -4,
+      0
+     ],
+     "gap": true
+    },
+    {
+     "type": "line",
+     "from": [
+      4,
+      0
+     ],
+     "to": [
+      12,
+      0
+     ],
+     "gap": true
+    },
+    {
+     "type": "line",
+     "from": [
+      0,
+      -12
+     ],
+     "to": [
+      0,
+      -4
+     ],
+     "gap": true
+    },
+    {
+     "type": "line",
+     "from": [
+      0,
+      4
+     ],
+     "to": [
+      0,
+      12
+     ],
+     "gap": true
+    }
+   ]
+  }
+ ],
+ "colors": [
+  "#ffffff",
+  "#2bff6a",
+  "#ff3a22",
+  "#22d3ee",
+  "#facc15",
+  "#f472b6",
+  "#a78bfa",
+  "#000000"
+ ]
+}

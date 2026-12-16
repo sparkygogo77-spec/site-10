@@ -13,8 +13,8 @@ import java.util.Map;
 
 /** 🔧 GUNBENCH: the parts there are (gun_parts.json) and where they sit on each gun (gun_fit.json, made by tools/gun_fit.py). */
 public final class GunParts {
-	/** The seven places on a gun, in the order the bench lists them. */
-	public static final List<String> SLOTS = List.of("sight", "muzzle", "grip", "mag", "stock", "light", "laser");
+	/** The eight places on a gun, in the order the bench lists them (🧪 GUNLAB: the barrel, which goes on before the muzzle's part). */
+	public static final List<String> SLOTS = List.of("sight", "barrel", "muzzle", "grip", "mag", "stock", "light", "laser");
 
 	public static final class Part {
 		public String id, slot = "", kind = "", rail, hides, color = "#ffffff", dot;

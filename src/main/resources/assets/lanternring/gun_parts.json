@@ -1,7 +1,7 @@
 {
  "about": "🔧 GUNBENCH: every part that goes on a gun (on: pistol, rifle or a gun's id) and what it does to the gun's numbers (GunNum keys): x times, + more, = exactly. own: what a gun came with, and what taking it OFF does. irons: where the eye lines up when there is no sight on it. Metres in the part's own model.",
  "rifles": [ "an94", "awm", "awm_long", "awm_kit" ],
- "irons": { "pistol_1911": 0.1345, "deagle": 0.1475, "five_seven": 0.1365, "five_seven_kit": 0.1365, "an94": 0.1, "awm": 0.068, "awm_long": 0.068, "awm_kit": 0.068 },
+ "irons": { "pistol_1911": 0.1345, "deagle": 0.1475, "five_seven": 0.1365, "five_seven_kit": 0.1365, "an94": 0.1, "awm": 0.068, "awm_long": 0.068, "awm_kit": 0.068, "magnum": 0.1455 },
  "own": {
   "an94": {
    "muzzle": {
@@ -298,6 +298,36 @@
    "change": { "spread_hip": "x0.7", "laser_reach": "=40", "aim_time": "x0.95" },
    "color": "#2a7bff",
    "end": [ 0.088, 0.093 ]
+  },
+   {
+   "id": "barrel_threaded",
+   "slot": "barrel",
+   "on": [ "pistol", "rifle" ],
+   "change": { "aim_time": "x0.98" }
+  },
+   {
+   "id": "barrel_long",
+   "slot": "barrel",
+   "on": [ "pistol", "rifle" ],
+   "change": { "spread_aim": "x0.82", "kick": "x0.92", "aim_time": "x1.08", "sway": "x1.06", "speed": "x1.1" }
+  },
+   {
+   "id": "barrel_ported",
+   "slot": "barrel",
+   "on": [ "pistol", "rifle" ],
+   "change": { "kick": "x0.8", "climb": "x0.75", "view": "x0.9", "flash": "x1.35", "loud": "x1.1" }
+  },
+   {
+   "id": "barrel_heavy",
+   "slot": "barrel",
+   "on": [ "pistol", "rifle" ],
+   "change": { "sway": "x0.8", "climb": "x0.85", "aim_time": "x1.14", "spread_grow": "x0.85" }
+  },
+   {
+   "id": "barrel_match",
+   "slot": "barrel",
+   "on": [ "pistol", "rifle" ],
+   "change": { "spread_aim": "x0.7", "spread_hip": "x0.9", "aim_time": "x1.16", "speed": "x1.15" }
   }
  ]
 }

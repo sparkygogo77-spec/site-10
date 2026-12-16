@@ -1,0 +1,230 @@
+[
+ {
+  "gun": "deagle",
+  "model": "gv_deagle_r2a",
+  "name": "Refine round 2, take A",
+  "from": "gundepth/gr_deagle_2_A.glb"
+ },
+ {
+  "gun": "deagle",
+  "model": "gv_deagle_r2b",
+  "name": "Refine round 2, take B",
+  "from": "gundepth/gr_deagle_2_B.glb"
+ },
+ {
+  "gun": "deagle",
+  "model": "gv_deagle_r2c",
+  "name": "Refine round 2, take C",
+  "from": "gundepth/gr_deagle_2_C.glb"
+ },
+ {
+  "gun": "deagle",
+  "model": "gv_deagle_r2d",
+  "name": "Refine round 2, take D",
+  "from": "gundepth/gr_deagle_2_D.glb"
+ },
+ {
+  "gun": "deagle",
+  "model": "gv_deagle_r2e",
+  "name": "Refine round 2, take E",
+  "from": "gundepth/gr_deagle_2_E.glb"
+ },
+ {
+  "gun": "deagle",
+  "model": "gv_deagle_r2f",
+  "name": "Refine round 2, take F",
+  "from": "gundepth/gr_deagle_2_F.glb"
+ },
+ {
+  "gun": "five_seven",
+  "model": "gv_five_r2a",
+  "name": "Refine round 2, take A",
+  "from": "gundepth/gr_five_2_A.glb"
+ },
+ {
+  "gun": "five_seven",
+  "model": "gv_five_r2b",
+  "name": "Refine round 2, take B",
+  "from": "gundepth/gr_five_2_B.glb"
+ },
+ {
+  "gun": "five_seven",
+  "model": "gv_five_r2c",
+  "name": "Refine round 2, take C",
+  "from": "gundepth/gr_five_2_C.glb"
+ },
+ {
+  "gun": "five_seven",
+  "model": "gv_five_r2d",
+  "name": "Refine round 2, take D",
+  "from": "gundepth/gr_five_2_D.glb"
+ },
+ {
+  "gun": "five_seven",
+  "model": "gv_five_r2e",
+  "name": "Refine round 2, take E",
+  "from": "gundepth/gr_five_2_E.glb"
+ },
+ {
+  "gun": "five_seven",
+  "model": "gv_five_r2f",
+  "name": "Refine round 2, take F",
+  "from": "gundepth/gr_five_2_F.glb"
+ },
+ {
+  "gun": "pistol_1911",
+  "model": "gv_1911_r2a",
+  "name": "Refine round 2, take A",
+  "from": "gundepth/gr_g1911_2_A.glb"
+ },
+ {
+  "gun": "pistol_1911",
+  "model": "gv_1911_r2b",
+  "name": "Refine round 2, take B",
+  "from": "gundepth/gr_g1911_2_B.glb"
+ },
+ {
+  "gun": "pistol_1911",
+  "model": "gv_1911_r2c",
+  "name": "Refine round 2, take C",
+  "from": "gundepth/gr_g1911_2_C.glb"
+ },
+ {
+  "gun": "pistol_1911",
+  "model": "gv_1911_r2d",
+  "name": "Refine round 2, take D",
+  "from": "gundepth/gr_g1911_2_D.glb"
+ },
+ {
+  "gun": "pistol_1911",
+  "model": "gv_1911_r2e",
+  "name": "Refine round 2, take E",
+  "from": "gundepth/gr_g1911_2_E.glb"
+ },
+ {
+  "gun": "pistol_1911",
+  "model": "gv_1911_r2f",
+  "name": "Refine round 2, take F",
+  "from": "gundepth/gr_g1911_2_F.glb"
+ },
+ {
+  "gun": "pistol_1911",
+  "model": "gv_1911_da",
+  "name": "Silver 1911, depth take A",
+  "from": "gundepth/gundepth_A.glb"
+ },
+ {
+  "gun": "pistol_1911",
+  "model": "gv_1911_db",
+  "name": "Silver 1911, depth take B",
+  "from": "gundepth/gundepth_B.glb"
+ },
+ {
+  "gun": "pistol_1911",
+  "model": "gv_1911_dc",
+  "name": "Silver 1911, depth take C",
+  "from": "gundepth/gundepth_C.glb"
+ },
+ {
+  "gun": "pistol_1911",
+  "model": "gv_1911_dd",
+  "name": "Silver 1911, depth take D",
+  "from": "gundepth/gundepth_D.glb"
+ },
+ {
+  "gun": "pistol_1911",
+  "model": "gv_1911_de",
+  "name": "Silver 1911, depth take E",
+  "from": "gundepth/gundepth_E.glb"
+ },
+ {
+  "gun": "pistol_1911",
+  "model": "gv_1911_df",
+  "name": "Silver 1911, depth take F",
+  "from": "gundepth/gundepth_F.glb"
+ },
+ {
+  "gun": "pistol_1911",
+  "model": "gv_1911_dg",
+  "name": "Silver 1911, depth take G",
+  "from": "gundepth/gundepth_G.glb"
+ },
+ {
+  "gun": "pistol_1911",
+  "model": "gv_1911_dh",
+  "name": "Silver 1911, depth take H",
+  "from": "gundepth/gundepth_H.glb"
+ },
+ {
+  "gun": "pistol_1911",
+  "model": "gv_1911_di",
+  "name": "Silver 1911, depth take I",
+  "from": "gundepth/gundepth_I.glb"
+ },
+ {
+  "gun": "pistol_1911",
+  "model": "gv_1911_dj",
+  "name": "Silver 1911, depth take J",
+  "from": "gundepth/gundepth_J.glb"
+ },
+ {
+  "gun": "pistol_1911",
+  "model": "gv_1911_dk",
+  "name": "Silver 1911, depth take K",
+  "from": "gundepth/gundepth_K.glb"
+ },
+ {
+  "gun": "pistol_1911",
+  "model": "gv_1911_dl",
+  "name": "Silver 1911, depth take L",
+  "from": "gundepth/gundepth_L.glb"
+ },
+ {
+  "gun": "pistol_1911",
+  "model": "gv_1911_dm",
+  "name": "Silver 1911, depth take M",
+  "from": "gundepth/gundepth_M.glb"
+ },
+ {
+  "gun": "pistol_1911",
+  "model": "gv_1911_dn",
+  "name": "Silver 1911, depth take N",
+  "from": "gundepth/gundepth_N.glb"
+ },
+ {
+  "gun": "pistol_1911",
+  "model": "gv_1911_do",
+  "name": "Silver 1911, depth take O",
+  "from": "gundepth/gundepth_O.glb"
+ },
+ {
+  "gun": "pistol_1911",
+  "model": "gv_1911_dp",
+  "name": "Silver 1911, depth take P",
+  "from": "gundepth/gundepth_P.glb"
+ },
+ {
+  "gun": "pistol_1911",
+  "model": "gv_1911_dq",
+  "name": "Silver 1911, depth take Q",
+  "from": "gundepth/gundepth_Q.glb"
+ },
+ {
+  "gun": "pistol_1911",
+  "model": "gv_1911_dr",
+  "name": "Silver 1911, depth take R",
+  "from": "gundepth/gundepth_R.glb"
+ },
+ {
+  "gun": "pistol_1911",
+  "model": "gv_1911_ds",
+  "name": "Silver 1911, depth take S",
+  "from": "gundepth/gundepth_S.glb"
+ },
+ {
+  "gun": "pistol_1911",
+  "model": "gv_1911_dt",
+  "name": "Silver 1911, depth take T",
+  "from": "gundepth/gundepth_T.glb"
+ }
+]

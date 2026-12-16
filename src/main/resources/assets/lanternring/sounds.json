@@ -15,6 +15,10 @@
     "sounds": [{"name": "lanternring:gun/pistol_1", "attenuation_distance": 96}, {"name": "lanternring:gun/pistol_2", "attenuation_distance": 96}, {"name": "lanternring:gun/pistol_3", "attenuation_distance": 96}],
     "subtitle": "subtitles.lanternring.gun_shot"
   },
+  "gun_crack_magnum": {
+    "sounds": [{"name": "lanternring:gun/magnum_1", "attenuation_distance": 120}, {"name": "lanternring:gun/magnum_2", "attenuation_distance": 120}, {"name": "lanternring:gun/magnum_3", "attenuation_distance": 120}],
+    "subtitle": "subtitles.lanternring.gun_shot"
+  },
   "gun_crack_boom": {
     "sounds": [{"name": "lanternring:gun/boom_1", "attenuation_distance": 110}, {"name": "lanternring:gun/boom_2", "attenuation_distance": 110}, {"name": "lanternring:gun/boom_3", "attenuation_distance": 110}],
     "subtitle": "subtitles.lanternring.gun_shot"

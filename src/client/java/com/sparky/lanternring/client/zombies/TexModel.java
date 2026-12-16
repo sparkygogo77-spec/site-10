@@ -102,7 +102,12 @@ public final class TexModel {
 
 	/** The same with every node's pose changed by {@code mod} and some nodes drawn by {@code skin} (either may be null). */
 	public void submit(PoseStack stack, SubmitNodeCollector collector, Rig.Play play, Rig.Mod mod, Skin skin, int light, int overlay, int tint) {
-		collector.submitCustomGeometry(stack, RenderTypes.entityCutout(texture), (p, vc) -> draw(p, vc, play, mod, skin, light, overlay, tint));
+		submit(stack, collector, play, mod, skin, light, overlay, tint, null);
+	}
+
+	/** 🧪 GUNLAB: the same in another picture laid on the same pixels (a camo); null is its own. */
+	public void submit(PoseStack stack, SubmitNodeCollector collector, Rig.Play play, Rig.Mod mod, Skin skin, int light, int overlay, int tint, Identifier paint) {
+		collector.submitCustomGeometry(stack, RenderTypes.entityCutout(paint == null ? texture : paint), (p, vc) -> draw(p, vc, play, mod, skin, light, overlay, tint));
 		if (glow != null) collector.submitCustomGeometry(stack, RenderTypes.eyes(glow), (p, vc) -> draw(p, vc, play, mod, skin, 0xF000F0, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF));
 	}
 

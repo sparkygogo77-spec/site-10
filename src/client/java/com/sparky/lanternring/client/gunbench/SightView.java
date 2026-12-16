@@ -49,13 +49,22 @@ public final class SightView {
 			Minecraft mc = Minecraft.getInstance();
 			GunSpec s = held(mc);
 			if (s == null || mc.player.isSpectator() || !mc.options.getCameraType().isFirstPerson()) {
-				was.extractRenderState(g, delta);
+				// 🧪 GUNLAB: his own reticle in place of the game's, when he set it so.
+				boolean own = mc.player != null && !mc.player.isSpectator() && mc.options.getCameraType().isFirstPerson() && mc.gui.screen() == null
+						&& com.sparky.lanternring.client.gunlab.Reticle.draw(g, 0, 0, false);
+				if (!own) was.extractRenderState(g, delta);
 				return;
 			}
 			float partial = delta.getGameTimeDeltaPartialTick(false), aim = GunInput.aim(partial);
 			if (scoped(mc, partial)) scope(g, s, GunBuild.of(mc.player.getMainHandItem()), partial);
-			else if (aim < 0.5f) ticks(g, mc, s, aim);
+			else if (!com.sparky.lanternring.client.gunlab.Reticle.draw(g, spread(g, mc, s, aim), aim, true) && aim < 0.5f) ticks(g, mc, s, aim);
 		}
+	}
+
+	/** 🧪 GUNLAB: how far the rounds may stray now, in screen pixels from the middle. */
+	public static int spread(GuiGraphicsExtractor g, Minecraft mc, GunSpec s, float aim) {
+		double half = Math.toRadians(mc.options.fov().get() * GunInput.fov() / 2);
+		return Mth.clamp((int) Math.round(Math.tan(Math.toRadians(GunTuner.spread(mc.player, s, aim, GunKick.heat()))) / Math.tan(half) * g.guiHeight() / 2), 1, g.guiHeight() / 4);
 	}
 
 	private static void ticks(GuiGraphicsExtractor g, Minecraft mc, GunSpec s, float aim) {

@@ -4,9 +4,11 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.sparky.lanternring.client.wound.GunModels;
 import com.sparky.lanternring.client.zombies.TexModel;
 import com.sparky.lanternring.gunbench.GunBuild;
+import com.sparky.lanternring.gunbench.GunLooks;
 import com.sparky.lanternring.gunbench.GunParts;
 import com.sparky.lanternring.wound.Rig;
 import com.sparky.lanternring.zombies.GunSpec;
+import com.sparky.lanternring.zombies.Guns;
 import java.util.HashMap;
 import java.util.Map;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -51,7 +53,7 @@ public final class GunDraw {
 	private static String ride(GunSpec s, GunParts.Part p) {
 		return switch (p.slot) {
 			case "sight" -> GunParts.rifle(s.id) || p.kind.equals("scope") ? "g_root" : "g_slide";
-			case "muzzle" -> "g_barrel";
+			case "muzzle", "barrel" -> "g_barrel";
 			case "mag" -> "g_mag";
 			default -> "g_root";
 		};
@@ -68,10 +70,59 @@ public final class GunDraw {
 
 	/** From a part's own model to its place on the gun at rest. */
 	public static Matrix4f mount(GunSpec s, GunBuild b, GunParts.Part p) {
+		// 🧪 GUNLAB: a barrel goes on the end of the gun's own, whichever model version that is.
+		if (p.slot.equals("barrel")) {
+			Vector3f t = tip(s);
+			return new Matrix4f().translation(t.x - 0.0005f, t.y, 0).scale(barrelSize(s));
+		}
 		GunParts.Mount m = GunParts.mount(s.id, p, beside(b, p));
 		if (m.at() == null) return new Matrix4f();
-		return new Matrix4f().translation(m.at()[0], m.at()[1], m.at()[2]).rotateZ(m.pitch() * Mth.DEG_TO_RAD).rotateX(m.roll() * Mth.DEG_TO_RAD).scale(m.size()[0], m.size()[1], m.size()[2])
+		Matrix4f out = new Matrix4f().translation(m.at()[0], m.at()[1], m.at()[2]).rotateZ(m.pitch() * Mth.DEG_TO_RAD).rotateX(m.roll() * Mth.DEG_TO_RAD).scale(m.size()[0], m.size()[1], m.size()[2])
 				.translate(-m.from()[0], -m.from()[1], -m.from()[2]);
+		// 🧪 GUNLAB: what screws on the muzzle goes where the barrel ends now.
+		return p.slot.equals("muzzle") ? new Matrix4f().translation(moved(s, b)).mul(out) : out;
+	}
+
+	private static final Map<String, Vector3f> TIPS = new HashMap<>();
+
+	/** 🧪 GUNLAB: the end of a model's own barrel (the farthest point near the bore), at its height. */
+	public static Vector3f tip(GunSpec s) {
+		return new Vector3f(TIPS.computeIfAbsent(s.model, k -> {
+			GunModels.Places g = GunModels.of(s);
+			TexModel gun = g.model();
+			Matrix4f[] world = gun.rig.frames();
+			gun.rig.pose(null, null, world);
+			float far = -9e9f;
+			Vector3f v = new Vector3f();
+			for (int i = 0; i < gun.rig.n; i++) {
+				String name = gun.rig.names[i];
+				if (gun.rig.meshOf[i] < 0 || name.contains("flash") || name.contains("casing") || name.startsWith("own_")) continue;
+				float[] p = gun.rig.mesh[gun.rig.meshOf[i]].pos();
+				for (int q = 0; q < p.length; q += 3) {
+					world[i].transformPosition(v.set(p[q], p[q + 1], p[q + 2]));
+					if (Math.abs(v.y - g.bore()) < 0.012f && Math.abs(v.z) < 0.014f) far = Math.max(far, v.x);
+				}
+			}
+			return new Vector3f(far > -1e9f ? far : g.muzzle(), g.bore(), 0);
+		}));
+	}
+
+	/** 🧪 GUNLAB: barrels are made pistol-sized; a rifle's are a quarter bigger. */
+	private static float barrelSize(GunSpec s) {
+		return GunParts.rifle(s.id) ? 1.25f : 1;
+	}
+
+	/** 🧪 GUNLAB: how much longer the barrel part makes the gun. */
+	public static float barrelLength(GunSpec s, GunBuild b) {
+		GunParts.Part p = GunParts.byId(b.parts().getOrDefault("barrel", ""));
+		return p == null || !p.slot.equals("barrel") ? 0 : TexModel.get("part_" + p.id).bounds()[3] * barrelSize(s);
+	}
+
+	/** 🧪 GUNLAB: how far the end of the barrel is from where gun_fit.json measured it: a barrel on it, another model version. */
+	static Vector3f moved(GunSpec s, GunBuild b) {
+		GunSpec base = Guns.byId(s.id);
+		Vector3f now = tip(s), was = base == null || base.model.equals(s.model) ? now : tip(base);
+		return new Vector3f(now.x - was.x + barrelLength(s, b), now.y - was.y, 0);
 	}
 
 	/** A spot of a part ({@code x} and height in its own model) on the gun at rest. */
@@ -89,7 +140,7 @@ public final class GunDraw {
 	/** Where the round leaves the gun with what is on its muzzle. */
 	public static Vector3f muzzle(GunSpec s, GunBuild b) {
 		GunModels.Places g = GunModels.of(s);
-		Vector3f at = new Vector3f(g.muzzle(), g.bore(), 0);
+		Vector3f at = new Vector3f(g.muzzle() + barrelLength(s, b), g.bore(), 0);
 		if (GunParts.asCame(b, "muzzle")) return at;
 		GunParts.Part p = GunParts.in(s, b, "muzzle");
 		if (p != null) {
@@ -97,7 +148,9 @@ public final class GunDraw {
 			return mount(s, b, p).transformPosition(new Vector3f(box[3], 0.114f, 0));
 		}
 		float[] end = GunParts.barrel(s.id);
-		return end == null ? at : new Vector3f(end[0], end[1], 0);
+		if (end == null) return at;
+		Vector3f d = moved(s, b);
+		return new Vector3f(end[0] + d.x, end[1] + d.y, 0);
 	}
 
 	/** Where a lamp's light or a laser's beam comes out, or null when the gun has none. */
@@ -125,6 +178,7 @@ public final class GunDraw {
 		return switch (slot) {
 			case "sight" -> new Vector3f(rifle ? 0.12f : 0.04f, GunParts.irons(s.id), 0);
 			case "muzzle" -> muzzle(s, b);
+			case "barrel" -> tip(s).add(0.015f, 0, 0);
 			case "mag" -> g.model().nodeAt("g_mag", null).add(0, rifle ? -0.05f : -0.04f, 0);
 			case "stock" -> new Vector3f(rifle ? -0.15f : -0.02f, rifle ? 0.02f : 0.07f, 0);
 			case "grip" -> rifle ? new Vector3f(g.fore()) : new Vector3f(g.grip()).add(-0.005f, -0.02f, 0);
@@ -211,7 +265,7 @@ public final class GunDraw {
 				}
 			}
 		};
-		gun.submit(stack, out, play, mod, null, light, overlay, 0xFFFFFFFF);
+		gun.submit(stack, out, play, mod, null, light, overlay, 0xFFFFFFFF, com.sparky.lanternring.client.gunlab.Camos.texture(gun, b.parts().get(GunLooks.CAMO)));
 		if (b.parts().isEmpty() && moves == null) return;
 		Matrix4f[] rest = REST.computeIfAbsent(gun.id, k -> {
 			Matrix4f[] w = gun.rig.frames();

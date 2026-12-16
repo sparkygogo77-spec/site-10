@@ -19,9 +19,9 @@ import org.joml.Vector3f;
  * 🗺 MODVIEW: the model large on the viewer, drawn into its own picture over the world (which shows round it): a camera that
  * turns with the mouse, comes nearer with the wheel and slowly turns by itself until it is taken in hand.
  */
-final class ViewPicture {
+public final class ViewPicture {
 	/** Whatever draws the model, in its own space (blocks, y up), its middle where {@link #place} was told. */
-	interface Draw {
+	public interface Draw {
 		void draw(PoseStack pose, SubmitNodeCollector out);
 	}
 
@@ -63,20 +63,20 @@ final class ViewPicture {
 	static final float YAW = 210, PITCH = 14;
 	/** Degrees a second it turns by itself. */
 	static final float SPIN = 24;
-	float yaw = YAW, pitch = PITCH, zoom = 1, toward = 1;
-	boolean spins = true;
+	public float yaw = YAW, pitch = PITCH, zoom = 1, toward = 1;
+	public boolean spins = true;
 	private final Matrix4f at = new Matrix4f();
 	private final Vector3f middle = new Vector3f();
 	private HitboxLayout.Box room;
 	private float scale, radius = 1;
 	private boolean placed;
 
-	static void register() {
+	public static void register() {
 		PictureInPictureRendererRegistry.register(ctx -> new Renderer());
 	}
 
 	/** Another thing: it is there at once, at its own size, not flying in. */
-	void jump() {
+	public void jump() {
 		placed = false;
 	}
 
@@ -84,7 +84,7 @@ final class ViewPicture {
 	 * Puts the camera where it goes this frame: round {@code mid}, so the whole of something {@code radius} blocks from its
 	 * middle to its farthest corner fits the box from every side at zoom 1.
 	 */
-	void place(HitboxLayout.Box room, Vector3f mid, float radius, float dt) {
+	public void place(HitboxLayout.Box room, Vector3f mid, float radius, float dt) {
 		this.room = room;
 		float ease = placed ? 1 - (float) Math.exp(-dt * 10) : 1;
 		if (spins) yaw = (yaw + SPIN * dt) % 360;
@@ -107,7 +107,7 @@ final class ViewPicture {
 		return scale;
 	}
 
-	void draw(GuiGraphicsExtractor g, Draw draw, Lighting.Entry light) {
+	public void draw(GuiGraphicsExtractor g, Draw draw, Lighting.Entry light) {
 		ScreenRectangle bounds = PictureInPictureRenderState.getBounds(room.x(), room.y(), room.right(), room.bottom(), null);
 		((GuiGraphicsAccessor) g).lanternring$state().addPicturesInPictureState(
 				new State(draw, light, new Matrix4f(at), room.x(), room.y(), room.right(), room.bottom(), scale, bounds));

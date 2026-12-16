@@ -35,8 +35,17 @@ public final class GunBench {
 				put(stack, base, settings, b.with(key, value.isEmpty() ? null : value), key.equals("mag"));
 				return Did.GUN;
 			}
+			case "look" -> {
+				// 🧪 GUNLAB: its camo or which model version it is drawn as; anyone's, like parts.
+				if (!GunLooks.allowed(base.id, key, value)) return Did.NOTHING;
+				Map<String, String> m = new HashMap<>(b.parts());
+				if (value.isEmpty()) m.remove(key);
+				else m.put(key, value);
+				new GunBuild(m, b.alone(), b.nums(), b.name(), b.dark()).put(stack);
+				return Did.GUN;
+			}
 			case "strip" -> {
-				put(stack, base, settings, new GunBuild(Map.of(), b.alone(), b.nums(), "", b.dark()), true);
+				put(stack, base, settings, new GunBuild(looks(b), b.alone(), b.nums(), "", b.dark()), true);
 				return Did.GUN;
 			}
 			case "dark" -> {
@@ -107,6 +116,13 @@ public final class GunBench {
 				return Did.NOTHING;
 			}
 		}
+	}
+
+	/** 🧪 GUNLAB: its camo and model version stay on when the parts come off. */
+	private static Map<String, String> looks(GunBuild b) {
+		Map<String, String> m = new HashMap<>();
+		for (String k : new String[] {GunLooks.CAMO, GunLooks.MODEL}) if (b.parts().containsKey(k)) m.put(k, b.parts().get(k));
+		return m;
 	}
 
 	/** What a gun's numbers have that its start numbers have not. */
