@@ -36,6 +36,16 @@ final class SpaceView {
 		return new Vector3f((float) (EARTH_HANGS.x * flat), (float) Math.sin(up), (float) (EARTH_HANGS.z * flat)).normalize();
 	}
 	private static final Vector3f DOWN = new Vector3f(0, -1, 0);
+	/** 🌙 MOONFLIGHT2 (J 15 Dec: "the flip and all of it takes way too long"): the sky tips over in this part of the trip (was 0.66 to 0.865). */
+	static final double FLIP_IN = 0.70, FLIP_OUT = 0.835;
+
+	/**
+	 * Height above the earth, in its radii, that makes it {@link MoonSettings#EARTH} degrees across. J (15 Dec): "i want to
+	 * be able to see a huge earth like im talking so big". 34 degrees by default (the old one was 5.5).
+	 */
+	static double earthAltitude() {
+		return 1 / Math.sin(Math.toRadians(com.sparky.lanternring.moon.MoonSettings.EARTH.get() / 2)) - 1;
+	}
 
 	boolean on;
 	final Globe left = new Globe(), ahead = new Globe();
@@ -74,15 +84,17 @@ final class SpaceView {
 		Vector3f level = new Vector3f(forward).mul(0.995f).add(0, 0.1f, 0).normalize();
 
 		// The globe ahead: high up, then dead ahead through the void, then under his feet.
-		Vector3f a = p < 0.6 ? turn(first, level, MoonPath.smooth(0.17, 0.46, p), level) : turn(level, DOWN, MoonPath.smooth(0.66, 0.865, p), forward);
+		Vector3f a = p < 0.6 ? turn(first, level, MoonPath.smooth(0.17, 0.46, p), level) : turn(level, DOWN, MoonPath.smooth(FLIP_IN, FLIP_OUT, p), forward);
 		ahead.dir.set(a);
 		// The one behind: under him, then at his back, then up in the other sky.
 		Vector3f rest = out ? EARTH_HANGS : new Vector3f(back).mul(0.6f).add(0, 0.8f, 0).normalize();
-		Vector3f l = p < 0.6 ? turn(DOWN, back, MoonPath.smooth(0.13, 0.46, p), back) : turn(back, rest, MoonPath.smooth(0.64, 0.865, p), new Vector3f(0, 1, 0));
+		Vector3f l = p < 0.6 ? turn(DOWN, back, MoonPath.smooth(0.13, 0.46, p), back) : turn(back, rest, MoonPath.smooth(FLIP_IN - 0.02, FLIP_OUT, p), new Vector3f(0, 1, 0));
 		left.dir.set(l);
 		for (Globe g : new Globe[] {left, ahead}) east(g, forward);
 
 		left.altitude = (float) (MoonPath.leftAltitude(p, ticks, ground, left.radius(), shrink) / left.radius());
+		// Out: the earth behind grows back to the size it has in the moon's sky, so landing and standing match.
+		if (out) left.altitude = (float) Math.exp(Math.log(left.altitude) + (Math.log(earthAltitude()) - Math.log(left.altitude)) * MoonPath.smooth(0.6, 0.95, p));
 		ahead.altitude = (float) (Math.max(1.6, MoonPath.aheadAltitude(p, ticks, ahead.radius(), shrink)) / ahead.radius());
 		// Some haze always lies between him and the land he climbs away from.
 		double hl = MoonPath.hazeLeft(p), ha = MoonPath.hazeAhead(p);
@@ -107,7 +119,7 @@ final class SpaceView {
 		// In the void it stands off to one side, so the moon ahead and the earth behind are both lit, half in shadow.
 		Vector3f beside = new Vector3f(forward).cross(0, 1, 0).mul(0.9f).add(0, 0.34f, 0).add(new Vector3f(back).mul(0.4f)).normalize();
 		s = turn(s, beside, MoonPath.smooth(0.12, 0.4, p), new Vector3f(0, 1, 0));
-		if (crossed) s = turn(s, hereSun, MoonPath.smooth(0.64, 0.865, p), forward);
+		if (crossed) s = turn(s, hereSun, MoonPath.smooth(FLIP_IN - 0.02, FLIP_OUT, p), forward);
 		sun.set(s);
 	}
 
@@ -117,7 +129,7 @@ final class SpaceView {
 		on = true;
 		left.moon = false;
 		left.dir.set(hangs);
-		left.altitude = (float) MoonPath.FAR;
+		left.altitude = (float) earthAltitude();
 		left.haze = 0;
 		left.alpha = 1;
 		east(left, new Vector3f(EARTH_HANGS.x, 0, EARTH_HANGS.z).normalize());

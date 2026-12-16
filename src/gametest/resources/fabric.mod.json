@@ -173,6 +173,7 @@
 			"com.sparky.lanternring.test.MoonPlacesTest",
 			"com.sparky.lanternring.test.MoonCreaturesTest",
 			"com.sparky.lanternring.test.MoonFlightTest",
+			"com.sparky.lanternring.test.MoonFlight2Test",
 			"com.sparky.lanternring.test.MoonRejoinTest",
 			"com.sparky.lanternring.test.MoonIllusionsTest",
 			"com.sparky.lanternring.test.MoonTripsTest"

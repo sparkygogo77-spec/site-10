@@ -136,6 +136,8 @@ public final class SpaceSky {
 			Matrix4f m = new Matrix4f().zero();
 			column(m, 0, v.sun, v.sunlight);
 			column(m, 1, band, v.starlight);
+			// 🌙 MOONFLIGHT2: the sun far, far away (J 15 Dec): its disc and glare at this share of the old size.
+			column(m, 2, new Vector3f((float) MoonSettings.SUN.get(), 0, 0), 0);
 			// Blue goes to deep blue goes to black.
 			float deep = (1 - s) * (1 - s);
 			draw(pass, SPACE, box, 6, view, new Vector4f(0.10f * deep, 0.24f * deep, 0.62f * deep, (float) MoonPath.smooth(0, 0.85, s)), new Vector3f(), m);

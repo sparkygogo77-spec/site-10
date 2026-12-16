@@ -81,3 +81,18 @@ tasks.named("processGametestResources") {
 tasks.matching { it.name == "runClientGameTest" }.configureEach {
 	if (lrHidden) jvmArgs "-Dlanternring.hiddenWindow=true"
 }
+
+// 🌙 MOONFLIGHT2: -PlrIris=<folder with iris-*.jar and sodium-*.jar> runs the client tests with Iris and Sodium (J plays
+// with them), to see shader packs in the pictures. Off unless asked; nothing changes for CI or the jar.
+def lrIris = providers.gradleProperty("lrIris").getOrElse("")
+if (lrIris) {
+	dependencies {
+		gametestRuntimeOnly fileTree(dir: lrIris, include: ["iris-*.jar", "sodium-*.jar"])
+	}
+}
+// -PlrIrisPack=<shader pack zip>: the client tests that ask for it (MoonFlight2Test) put that pack in the test game and
+// switch it on (the run folder is emptied as the game starts, so it cannot be put there beforehand).
+def lrIrisPack = providers.gradleProperty("lrIrisPack").getOrElse("")
+tasks.matching { it.name == "runClientGameTest" }.configureEach {
+	if (lrIrisPack) jvmArgs "-Dlanternring.irisPack=" + lrIrisPack
+}

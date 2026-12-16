@@ -46,10 +46,33 @@ public final class MoonPath {
 		return Math.max(110, Math.min(300, 1.4 * (1 - DESCENT) * ticks));
 	}
 
-	/** Real blocks above the landing spot at {@code p}: level through the void, then slower and slower to 0. */
+	/**
+	 * Real blocks above the landing spot at {@code p}. Soft: slower and slower to 0. Hard (🌙 MOONFLIGHT2, J 15 Dec: "come
+	 * down with the momentum"): out of the hover, faster and faster, and he hits the ground at full speed.
+	 */
 	public static double drop(double p, int ticks) {
-		double q = clamp01((p - DESCENT) / (1 - DESCENT));
-		return dropHeight(ticks) * (1 - q) * (1 - q);
+		double q = clamp01((p - DESCENT) / (1 - DESCENT)), h = MoonSettings.HARD.get();
+		return dropHeight(ticks) * ((1 - h) * (1 - q) * (1 - q) + h * (1 - Math.pow(q, HARD_POW)));
+	}
+
+	/** How sharply a hard landing speeds up: 1.8 = about 1.8 times the average speed at the moment he hits. */
+	public static final double HARD_POW = 1.8;
+
+	/** The parts of the trip, for the line along the top of the screen. */
+	public static final String[] PHASES = {"Climb", "Void", "Arrival", "Landing"};
+
+	public static int phase(double p) {
+		return p < LEAVE ? 0 : p < 0.68 ? 1 : p < DESCENT ? 2 : 3;
+	}
+
+	/**
+	 * How fast the trip runs this tick against its set length: sprint speeds it up, sneak slows it to half. Only from
+	 * just after leaving to just before the last drop, so the start and the landing stay the same for everybody.
+	 */
+	public static double pace(double p, boolean sprint, boolean sneak) {
+		if (p < 0.02 || p > DESCENT - 0.015) return 1;
+		if (sneak) return 0.5;
+		return sprint ? MoonSettings.BOOST.get() : 1;
 	}
 
 	/** Cubic Hermite from (0, a) with slope da to (1, b) with slope db. */
@@ -80,7 +103,8 @@ public final class MoonPath {
 		if (p <= p0) return start * Math.pow(near / start, p / p0);
 		if (p >= DESCENT) return drop(p, ticks);
 		double span = DESCENT - p0, b = dropHeight(ticks);
-		double s0 = Math.log(near / start) / p0, s1 = -2 / (1 - DESCENT);
+		// The slope the drop starts with (log of height per unit of p): -2 soft, 0 hard (a hard drop leaves the hover level).
+		double s0 = Math.log(near / start) / p0, s1 = -2 * (1 - MoonSettings.HARD.get()) / (1 - DESCENT);
 		return Math.exp(hermite((p - p0) / span, Math.log(near), s0 * span, Math.log(b), s1 * span));
 	}
 

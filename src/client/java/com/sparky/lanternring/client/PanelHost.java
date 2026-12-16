@@ -77,7 +77,8 @@ public final class PanelHost {
 			if (mc.player != null && mc.gui.screen() == null) toggle(mc);
 		}
 		while (labKey.consumeClick()) {
-			if (mc.player != null && mc.gui.screen() == null) {
+			// 🌙 MOONFLIGHT2: not on the way to the moon (J pressed it by accident and lost the mouse half way).
+			if (mc.player != null && mc.gui.screen() == null && !com.sparky.lanternring.client.moon.MoonClient.flying()) {
 				PanelDraft.DRAFT.setTab(PanelDraft.Tab.LAB);
 				toggle(mc);
 			}

@@ -46,6 +46,15 @@ public final class MoonTrips {
 	/** Players this near when they climb out fly together. */
 	private static final double TOGETHER = 96;
 	private static final int SEND_EVERY = 20;
+	/** The pace keys each traveller holds (MoonNet.PacePayload), kept only while he flies. */
+	private static final java.util.Map<UUID, Integer> PACE = new java.util.concurrent.ConcurrentHashMap<>();
+
+	/** Sprint (bit 1) and sneak (bit 2) as his own game last told it, or the body's own flags for a player without one. */
+	private static double pace(ServerPlayer p, double at) {
+		Integer k = PACE.get(p.getUUID());
+		if (k == null) return MoonPath.pace(at, p.isSprinting(), p.isShiftKeyDown());
+		return MoonPath.pace(at, (k & 1) != 0, (k & 2) != 0);
+	}
 
 	private MoonTrips() {
 	}
@@ -67,6 +76,7 @@ public final class MoonTrips {
 		// Nothing hurts a traveller; /kill still works.
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
 				!(entity instanceof ServerPlayer p) || !travelling(p) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY));
+		ServerPlayNetworking.registerGlobalReceiver(MoonNet.PacePayload.TYPE, (payload, context) -> PACE.put(context.player().getUUID(), payload.keys()));
 		ServerPlayNetworking.registerGlobalReceiver(MoonNet.SettingsPayload.TYPE, (payload, context) -> {
 			if (!mayChange(context.player())) return;
 			payload.apply();
@@ -109,6 +119,7 @@ public final class MoonTrips {
 	}
 
 	private static void tick(MinecraftServer server) {
+		MoonImpact.tick(server);
 		MoonSave save = MoonSave.get(server);
 		for (ServerPlayer p : List.copyOf(server.getPlayerList().getPlayers())) {
 			Trip t = save.trips.get(p.getUUID());
@@ -232,8 +243,12 @@ public final class MoonTrips {
 			send(p, MoonNet.TripPayload.of(t, true));
 		}
 
-		double step = 1.0 / t.ticks;
+		double pace = pace(p, t.p);
 		Trip lead = t.leader == null ? null : save.trips.get(t.leader);
+		// Friends flying together keep together: whoever leads sets the pace for all of them.
+		ServerPlayer leader = lead == null ? null : server.getPlayerList().getPlayer(t.leader);
+		if (leader != null) pace = Math.max(pace, pace(leader, lead.p));
+		double step = pace / t.ticks;
 		if (lead != null && lead.p > t.p + step) step = Math.min(step * 1.6, lead.p - t.p + step);
 		double next = t.p + step;
 		if (!far) next = Math.min(next, MoonPath.SWAP);
@@ -350,6 +365,7 @@ public final class MoonTrips {
 
 	private static void end(MoonSave save, ServerPlayer p, Trip t) {
 		save.trips.remove(p.getUUID());
+		PACE.remove(p.getUUID());
 		save.setDirty();
 		if (!p.isSpectator()) {
 			hold(p, false);
@@ -378,6 +394,7 @@ public final class MoonTrips {
 			level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, under), feet.x, feet.y + 0.1, feet.z, 40, 0.7, 0.05, 0.7, 0.08);
 			level.playSound(null, t.spot, SoundEvents.SAND_FALL, SoundSource.PLAYERS, 0.9f, 0.6f);
 		}
+		if (MoonSettings.HARD.on()) MoonImpact.hit(p, level, feet, t.out);
 		if (t.out) {
 			MoonMarker.track(level, t.spot);
 			com.sparky.lanternring.moon.life.MoonBase.landed(p, t.spot);

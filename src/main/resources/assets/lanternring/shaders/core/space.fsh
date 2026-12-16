@@ -41,10 +41,19 @@ void main() {
         col += tint * band * cloud * cloud * (0.35 + 0.65 * lane) * 0.95 * TextureMat[1].w;
     }
 
+    // Far nebulae: two faint coloured clouds off the band, only where the stars are out.
+    if (TextureMat[1].w > 0.0) {
+        float neb = pow(noise(d * 2.2 + 1.7), 4.0) * (0.6 + 0.4 * noise(d * 9.0));
+        float neb2 = pow(noise(d * 1.6 + 7.3), 5.0) * (0.6 + 0.4 * noise(d * 13.0 + 2.0));
+        col += (vec3(0.30, 0.12, 0.34) * neb + vec3(0.08, 0.18, 0.36) * neb2) * 0.55 * TextureMat[1].w;
+    }
+
+    // The sun's size against the old one (MOONFLIGHT2: much farther away, so smaller and sharper).
+    float size = TextureMat[2].x > 0.0 ? TextureMat[2].x : 1.0;
     float sun = TextureMat[0].w;
-    float a = acos(clamp(dot(d, TextureMat[0].xyz), -1.0, 1.0));
+    float a = acos(clamp(dot(d, TextureMat[0].xyz), -1.0, 1.0)) / size;
     float disc = 1.0 - smoothstep(0.030, 0.034, a);
-    float glare = 0.020 / (0.012 + a * a * 6.0) * 0.42 + exp(-a * 5.0) * 0.22;
+    float glare = (0.020 / (0.012 + a * a * 6.0) * 0.42 + exp(-a * 5.0) * 0.22) * sqrt(size);
     vec3 light = (vec3(1.0, 0.97, 0.90) * disc * 3.0 + vec3(1.0, 0.93, 0.82) * glare) * sun;
     float bright = clamp(max(light.r, light.b), 0.0, 1.0);
     fragColor = vec4(clamp(col * cover + light, 0.0, 1.0), max(cover, bright));
