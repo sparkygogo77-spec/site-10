@@ -81,6 +81,8 @@ public class LanternRingClient implements ClientModInitializer {
 		PanelHost.register(CATEGORY);
 		AnimMapClient.register();
 		com.sparky.lanternring.client.wound.HitClient.register(CATEGORY);
+		TuningClient.register();
+		MpShots.register();
 
 		// White Constructs pack: flowing textures that run seamlessly across neighbouring blocks.
 		FlowConstructModel.register();

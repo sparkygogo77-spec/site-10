@@ -43,6 +43,11 @@ public class LanternRing implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		RingTuning.load();
+		com.sparky.lanternring.net.TuningNet.register();
+		MoveGrace.register();
+		MpBoot.register();
+		MpCleanup.register();
+		com.sparky.lanternring.testview.MpScenarios.register();
 		ModComponents.init();
 		ModParticles.init();
 		ModRegistry.init();

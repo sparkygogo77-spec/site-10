@@ -81,3 +81,80 @@ tasks.named("processGametestResources") {
 tasks.matching { it.name == "runClientGameTest" }.configureEach {
 	if (lrHidden) jvmArgs "-Dlanternring.hiddenWindow=true"
 }
+
+// 🌐 MPSYNC: the dedicated server boot test (CI step): `gradlew runServerBoot` starts a real dedicated server with
+// the mod and no client classes; MpBoot writes boot-ok.txt once it reaches "Done" and stops it. No file, no pass.
+loom {
+	runs {
+		serverBoot {
+			server()
+			name "Server boot test"
+			vmArg "-Dlanternring.bootTest=true"
+			runDir "build/run/serverBoot"
+			ideConfigGenerated false
+		}
+	}
+}
+// 🌐 MPSYNC: the two-player run (agents/testview/mp2.mjs starts all three at once): a dedicated server that plays the
+// scenes (MpScenarios) and two clients that join it by themselves, with hidden windows, and save a picture per scene.
+def mp2Shots = providers.gradleProperty("mp2Shots").getOrElse(file("build/run/mp2/shots").absolutePath)
+loom {
+	runs {
+		mpServer {
+			server()
+			name "MP2 server"
+			vmArg "-Dlanternring.mpScenario=all"
+			runDir "build/run/mp2/server"
+			ideConfigGenerated false
+		}
+		mpClientA {
+			client()
+			name "MP2 client A"
+			source sourceSets.gametest
+			programArgs "--username", "RingerA", "--quickPlayMultiplayer", "localhost:25599"
+			vmArgs "-Dlanternring.mpShots=" + mp2Shots, "-Dlanternring.hiddenWindow=true"
+			runDir "build/run/mp2/a"
+			ideConfigGenerated false
+		}
+		mpClientB {
+			client()
+			name "MP2 client B"
+			source sourceSets.gametest
+			programArgs "--username", "RingerB", "--quickPlayMultiplayer", "localhost:25599"
+			vmArgs "-Dlanternring.mpShots=" + mp2Shots, "-Dlanternring.hiddenWindow=true"
+			runDir "build/run/mp2/b"
+			ideConfigGenerated false
+		}
+	}
+}
+// A fresh client shows the accessibility screen first and never takes the quick join: start them past it, unpaused.
+tasks.matching { it.name == "runMpClientA" || it.name == "runMpClientB" }.configureEach {
+	def dir = file("build/run/mp2/" + (name.endsWith("A") ? "a" : "b"))
+	doFirst {
+		dir.mkdirs()
+		new File(dir, "options.txt").text = "onboardAccessibility:false\nskipMultiplayerWarning:true\njoinedFirstServer:true\npauseOnLostFocus:false\nrenderDistance:6\nsimulationDistance:6\ntutorialStep:none\nnarrator:0\nsoundCategory_master:0.0\n"
+	}
+}
+tasks.matching { it.name == "runMpServer" }.configureEach {
+	def dir = file("build/run/mp2/server")
+	doFirst {
+		dir.mkdirs()
+		new File(dir, "eula.txt").text = "eula=true\n"
+		new File(dir, "server.properties").text = "online-mode=false\nserver-port=25599\nlevel-type=minecraft\\:flat\nspawn-protection=0\nmax-players=4\nview-distance=6\nsimulation-distance=6\nallow-flight=false\ngenerate-structures=false\nwhite-list=false\nenforce-whitelist=false\npause-when-empty-seconds=0\n"
+		new File(dir, "mp-result.json").delete()
+		new File(dir, "world").deleteDir()
+	}
+}
+tasks.matching { it.name == "runServerBoot" }.configureEach {
+	def dir = file("build/run/serverBoot")
+	doFirst {
+		dir.mkdirs()
+		new File(dir, "eula.txt").text = "eula=true\n"
+		new File(dir, "server.properties").text = "online-mode=false\nlevel-type=minecraft\\:flat\nspawn-protection=0\nmax-players=4\nview-distance=4\nsimulation-distance=4\n"
+		new File(dir, "boot-ok.txt").delete()
+	}
+	doLast {
+		if (!new File(dir, "boot-ok.txt").exists()) throw new GradleException("The dedicated server did not boot with the mod: read build/run/serverBoot/logs/latest.log")
+		println new File(dir, "boot-ok.txt").text.trim()
+	}
+}

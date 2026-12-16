@@ -984,7 +984,7 @@ public final class LabSettings {
 				if (in.has("durations")) {
 					com.google.gson.JsonObject d = in.getAsJsonObject("durations");
 					for (RingTuning.Entry entry : RingTuning.entries()) if (d.has(entry.key)) entry.set(d.get(entry.key).getAsDouble());
-					RingTuning.save();
+					TuningClient.commit();
 				}
 				save();
 				return profileFile().getFileName().toString();
@@ -1045,7 +1045,7 @@ public final class LabSettings {
 				}
 			}
 		}
-		if (inDurations) RingTuning.save();
+		if (inDurations) TuningClient.commit();
 	}
 
 	public void save() {

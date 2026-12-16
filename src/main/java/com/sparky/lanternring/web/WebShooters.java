@@ -70,7 +70,10 @@ public final class WebShooters {
 	public static void register() {
 		PayloadTypeRegistry.serverboundPlay().register(WebLinePayload.TYPE, WebLinePayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(WebLinePayload.TYPE, WebLinePayload.CODEC);
-		ServerPlayNetworking.registerGlobalReceiver(WebLinePayload.TYPE, (payload, context) -> handle(context.player(), payload));
+		ServerPlayNetworking.registerGlobalReceiver(WebLinePayload.TYPE, (payload, context) -> {
+			com.sparky.lanternring.MoveGrace.give(context.player());
+			handle(context.player(), payload);
+		});
 		ServerTickEvents.END_SERVER_TICK.register(WebShooters::tick);
 		WebCrater.register();
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> LINES.remove(handler.player.getUUID()));

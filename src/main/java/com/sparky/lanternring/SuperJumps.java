@@ -193,11 +193,17 @@ public final class SuperJumps {
 	private SuperJumps() {
 	}
 
+	/** 🌐 MPSYNC: a super sprint or super jump is carrying this player right now (see MoveGrace). */
+	public static boolean carrying(ServerPlayer player) {
+		return JUMPS.containsKey(player.getUUID()) || SPRINT_TICKS.getOrDefault(player.getUUID(), 0) > 0;
+	}
+
 	static void register() {
 		PayloadTypeRegistry.serverboundPlay().register(SuperJumpPayload.TYPE, SuperJumpPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(CraterLiningPayload.TYPE, CraterLiningPayload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(SuperJumpPayload.TYPE, (payload, context) -> {
 			ServerPlayer player = context.player();
+			MoveGrace.give(player);
 			if (payload.action() == SuperJumpPayload.SPRINT) {
 				SPRINT.put(player.getUUID(), Mth.clamp(payload.value(), 0f, 2f));
 			} else if (payload.action() == SuperJumpPayload.JUMP) {

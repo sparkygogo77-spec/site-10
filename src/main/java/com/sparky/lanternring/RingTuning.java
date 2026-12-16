@@ -26,8 +26,9 @@ import net.minecraft.util.Mth;
  * it needs it, so edits apply straight away. To add one, declare an {@link Entry} below and add a
  * {@code tuning.lanternring.<key>} line to the lang file; it shows up in the menu by itself.
  *
- * <p>In singleplayer the menu edits the values the integrated server uses. A dedicated server uses
- * its own copy of the file.
+ * <p>🌐 MPSYNC: the server holds the values ({@link com.sparky.lanternring.net.TuningNet}). It sends them to every
+ * player on join and on change, so client effects read the server's numbers; the Ring Lab sends its edits to the
+ * server (the world's owner or a dedicated server's operators), which saves its own copy of the file.
  */
 public final class RingTuning {
 	/** One editable duration. */
@@ -444,6 +445,11 @@ public final class RingTuning {
 		}
 		// Rewrite an old file once (after the reader is closed) so later jars never treat its values as old defaults.
 		if (upgrade) save();
+	}
+
+	/** 🌐 MPSYNC: {@code /lrmod reload} reads the file again (call {@link #resetAll()} first so removed lines go back to default). */
+	public static void reload() {
+		load();
 	}
 
 	public static void save() {
