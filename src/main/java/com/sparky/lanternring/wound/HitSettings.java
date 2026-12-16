@@ -206,7 +206,8 @@ public final class HitSettings {
 
 	public static Rate freshRate(GunSpec gun) {
 		GunSpec s = Guns.byId(gun.id);
-		return new Rate(s.rpm_max, s.auto ? AUTO : SINGLE);
+		// 🎯 GUNPLAY: the M16 comes in three-round bursts.
+		return new Rate(s.rpm_max, "burst".equals(s.start_mode) ? BURST : "single".equals(s.start_mode) ? SINGLE : s.auto ? AUTO : SINGLE);
 	}
 
 	public Rate rate(GunSpec s) {

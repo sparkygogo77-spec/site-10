@@ -1,0 +1,11 @@
+{
+	"model": {
+		"type": "minecraft:special",
+		"base": "lanternring:item/sticky_bomb",
+		"model": {
+			"type": "lanternring:ktm",
+			"model": "nade_sticky",
+			"size": 4.5
+		}
+	}
+}

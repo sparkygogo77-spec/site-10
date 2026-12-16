@@ -1,0 +1,16 @@
+{
+	"variants": {
+		"facing=north": {
+			"model": "lanternring:block/wall_chalk"
+		},
+		"facing=south": {
+			"model": "lanternring:block/wall_chalk"
+		},
+		"facing=east": {
+			"model": "lanternring:block/wall_chalk"
+		},
+		"facing=west": {
+			"model": "lanternring:block/wall_chalk"
+		}
+	}
+}

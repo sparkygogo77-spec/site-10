@@ -79,6 +79,10 @@ public class GunItem extends Item {
 		if (s == null) return;
 		s = com.sparky.lanternring.gunbench.GunTuner.of(stack, com.sparky.lanternring.gunbench.GunTuner.view);
 		tooltip.accept(Component.translatable("tooltip.lanternring.gun", (int) s.magazine, (int) s.damage, (int) s.rpm_max).withStyle(ChatFormatting.GRAY));
+		// 🎯 GUNPLAY: what a special gun does, and what the vacuum holds.
+		if (s.special != null) tooltip.accept(Component.translatable("tooltip.lanternring.special_" + s.special).withStyle(ChatFormatting.LIGHT_PURPLE));
+		if (com.sparky.lanternring.gunplay.SpecialGuns.VACUUM.equals(s.special))
+			tooltip.accept(Component.translatable("message.lanternring.vacuum_tank", com.sparky.lanternring.gunplay.SpecialGuns.tankSize(stack), com.sparky.lanternring.gunplay.SpecialGuns.TANK_MAX).withStyle(ChatFormatting.GREEN));
 		tooltip.accept(Component.translatable("tooltip.lanternring.gun_keys").withStyle(ChatFormatting.DARK_GRAY));
 	}
 }

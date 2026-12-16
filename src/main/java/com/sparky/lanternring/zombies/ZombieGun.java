@@ -214,6 +214,12 @@ public final class ZombieGun {
 		anim(stack, level, st.mag == 0 ? GunAnim.FIRE_LAST : GunAnim.FIRE, Math.min(s.refireTicks() + 8, 40));
 		sync(stack, st);
 		double x = (st.upgraded ? Guns.upgrade().damage_x : 1) * (m != null && m.has(Perk.TWIN_SHOT) ? 1.5 : 1);
+		if (s.special != null) {
+			// 🎯 GUNPLAY: the lift gun, pup ray, vacuum and rift cannon do their own thing; the kick is the client's as for any gun.
+			st.mag = Math.min(s.magazine(st.upgraded), st.mag + com.sparky.lanternring.gunplay.SpecialGuns.fire(p, s, stack, fresh));
+			sync(stack, st);
+			com.sparky.lanternring.gunplay.GunplayNet.kick(p, s);
+		} else
 		// 🩸 The round leaves the barrel and flies; its flash, smoke, case, sound and kick are the client's (client wound/ShotFx).
 		Ballistics.fire(p, s, st.upgraded, x, GunTuner.spread(p, s, GunTuner.aimed(p, s), st.heat));
 		st.heat = Math.min(GunTuner.HOT, st.heat + 1);

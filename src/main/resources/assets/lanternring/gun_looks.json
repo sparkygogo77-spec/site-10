@@ -470,6 +470,56 @@
      "when": "16 Dec, 🧪 GUNLAB"
     }
    ]
+  },
+  "m16": {
+   "earliest": 0,
+   "list": [
+    {
+     "model": "gun_m16",
+     "name": "As it shipped in the game",
+     "when": ""
+    }
+   ]
+  },
+  "lift_gun": {
+   "earliest": 0,
+   "list": [
+    {
+     "model": "gun_lift",
+     "name": "As it shipped in the game",
+     "when": ""
+    }
+   ]
+  },
+  "pup_ray": {
+   "earliest": 0,
+   "list": [
+    {
+     "model": "gun_pupray",
+     "name": "As it shipped in the game",
+     "when": ""
+    }
+   ]
+  },
+  "vacuum_gun": {
+   "earliest": 0,
+   "list": [
+    {
+     "model": "gun_vacuum",
+     "name": "As it shipped in the game",
+     "when": ""
+    }
+   ]
+  },
+  "rift_cannon": {
+   "earliest": 0,
+   "list": [
+    {
+     "model": "gun_rift",
+     "name": "As it shipped in the game",
+     "when": ""
+    }
+   ]
   }
  }
 }

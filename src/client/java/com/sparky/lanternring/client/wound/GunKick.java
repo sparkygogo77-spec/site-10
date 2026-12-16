@@ -30,7 +30,7 @@ public final class GunKick {
 	}
 
 	/** Your gun went off. */
-	static void shot(GunSpec s) {
+	public static void shot(GunSpec s) {
 		LocalPlayer p = Minecraft.getInstance().player;
 		float steady = p != null && p.isUsingItem() ? 0.72f : p != null && p.isCrouching() ? 0.85f : 1;
 		SPRINGS.shot(s, steady, Feel.shakeScale());

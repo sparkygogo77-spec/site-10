@@ -1,0 +1,11 @@
+{
+	"model": {
+		"type": "minecraft:special",
+		"base": "lanternring:item/smoke_grenade",
+		"model": {
+			"type": "lanternring:ktm",
+			"model": "nade_smoke",
+			"size": 4.5
+		}
+	}
+}
