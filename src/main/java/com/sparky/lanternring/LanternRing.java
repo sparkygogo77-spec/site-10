@@ -77,6 +77,8 @@ public class LanternRing implements ModInitializer {
 		PayloadTypeRegistry.clientboundPlay().register(GolemPayload.TYPE, GolemPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(BuildAreaPayload.TYPE, BuildAreaPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(BuildStatePayload.TYPE, BuildStatePayload.CODEC);
+		// 🌙 MOONFLIGHT: fly past the build height to the moon and back.
+		com.sparky.lanternring.moon.MoonFlight.register();
 		RingFlight.register();
 		// 🩸 BULLETWOUND: rounds in the air, wounds, J's hitboxes and rates of fire.
 		com.sparky.lanternring.wound.Ballistics.register();

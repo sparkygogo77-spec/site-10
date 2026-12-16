@@ -1,0 +1,18 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "building",
+	"pattern": [
+		"iri",
+		"rmr",
+		"iri"
+	],
+	"key": {
+		"i": "minecraft:iron_ingot",
+		"r": "lanternring:moon_rock",
+		"m": "lanternring:moonstone"
+	},
+	"result": {
+		"id": "lanternring:landing_pad",
+		"count": 8
+	}
+}

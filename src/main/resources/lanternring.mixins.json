@@ -21,7 +21,10 @@
 		"WebbedMouthMixin",
 		"WebbedSightMixin",
 		"CorpseKeepMixin",
-		"CorpseSolidMixin"
+		"CorpseSolidMixin",
+		"MoonGravityMixin",
+		"MoonFallMixin",
+		"MoonStableMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

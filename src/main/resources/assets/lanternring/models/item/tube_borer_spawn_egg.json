@@ -1,0 +1,6 @@
+{
+	"parent": "minecraft:item/generated",
+	"textures": {
+		"layer0": "lanternring:item/tube_borer_spawn_egg"
+	}
+}

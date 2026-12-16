@@ -1,0 +1,18 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"pattern": [
+		"shs",
+		"hmh",
+		"shs"
+	],
+	"key": {
+		"s": "lanternring:star_metal_ingot",
+		"h": "lanternring:helium_crystal",
+		"m": "lanternring:moonstone_block"
+	},
+	"result": {
+		"id": "lanternring:helium_cell",
+		"count": 1
+	}
+}

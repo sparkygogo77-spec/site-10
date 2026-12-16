@@ -157,6 +157,9 @@ public final class FlightPoses {
 				? flying && p instanceof LocalPlayer lp && FastFlight.isGliding(lp)
 				: flying && p.isSprinting() && speed > MIN_FAST_SPEED;
 
+		// 🌙 MOONFLIGHT: everyone on the way to the moon or back flies flat out, ring or no ring.
+		if (com.sparky.lanternring.client.moon.MoonClient.cruising(p)) flying = fast = true;
+
 		t.flying = approach(t.flying, flying ? 1 : 0, 0.25f);
 		t.fast = approach(t.fast, fast ? 1 : 0, fast ? 0.2f : 0.3f);
 		// The first-person arm reaches out with the glide and is back at your side a few ticks after it ends.

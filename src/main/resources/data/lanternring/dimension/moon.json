@@ -1,0 +1,9 @@
+{
+	"type": "lanternring:moon",
+	"generator": {
+		"type": "lanternring:moon",
+		"biome_source": {
+			"type": "lanternring:moon"
+		}
+	}
+}

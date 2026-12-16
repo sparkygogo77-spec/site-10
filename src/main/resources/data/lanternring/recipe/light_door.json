@@ -1,0 +1,18 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "building",
+	"pattern": [
+		"gg",
+		"mh",
+		"gg"
+	],
+	"key": {
+		"g": "lanternring:moon_glass",
+		"m": "lanternring:moonstone",
+		"h": "lanternring:helium_crystal"
+	},
+	"result": {
+		"id": "lanternring:light_door",
+		"count": 4
+	}
+}

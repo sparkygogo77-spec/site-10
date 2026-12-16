@@ -1,6 +1,1 @@
-{
-	"replace": false,
-	"values": [
-		"lanternring:hope_brick_wall"
-	]
-}
+{"replace": false, "values": ["lanternring:hope_brick_wall", "lanternring:moon_brick_wall"]}

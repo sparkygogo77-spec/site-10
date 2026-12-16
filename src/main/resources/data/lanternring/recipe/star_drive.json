@@ -1,0 +1,18 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"pattern": [
+		"shs",
+		"hbh",
+		"shs"
+	],
+	"key": {
+		"s": "lanternring:star_metal_block",
+		"h": "lanternring:helium_crystal",
+		"b": "lanternring:borer_heart"
+	},
+	"result": {
+		"id": "lanternring:star_drive",
+		"count": 1
+	}
+}

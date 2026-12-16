@@ -84,6 +84,14 @@ public abstract class AbstractClientPlayerMixin {
 		if (k < 0.9999f) cir.setReturnValue(cir.getReturnValueF() * k);
 	}
 
+	/** 🌙 MOONFLIGHT: space slowly opens round him in the void, then closes on the moon (MoonClient's dolly zoom). */
+	@Inject(method = "getFieldOfViewModifier", at = @At("RETURN"), cancellable = true)
+	private void lanternring$moonFov(boolean firstPerson, float effectScale, CallbackInfoReturnable<Float> cir) {
+		if ((Object) this != Minecraft.getInstance().player) return;
+		float k = com.sparky.lanternring.client.moon.MoonClient.fov();
+		if (Math.abs(k - 1f) > 1e-4f) cir.setReturnValue(cir.getReturnValueF() * k);
+	}
+
 	/** Your own sonic boom kicks the field of view out a few degrees and lets it spring back (RingShake.fovKick). */
 	@Inject(method = "getFieldOfViewModifier", at = @At("RETURN"), cancellable = true)
 	private void lanternring$sonicBoomKick(boolean firstPerson, float effectScale, CallbackInfoReturnable<Float> cir) {

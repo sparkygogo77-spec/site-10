@@ -63,6 +63,8 @@ public final class RingFlight {
 
 	private static void tick(MinecraftServer server) {
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			// On the way to the moon the trip holds him up and the ring rests (MoonTrips).
+			if (com.sparky.lanternring.moon.MoonTrips.travelling(player)) continue;
 			if (player.isCreative() || player.isSpectator()) {
 				GRANTED.remove(player.getUUID());
 				continue;

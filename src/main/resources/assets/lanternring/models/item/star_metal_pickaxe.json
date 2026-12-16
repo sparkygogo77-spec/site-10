@@ -1,0 +1,6 @@
+{
+	"parent": "minecraft:item/handheld",
+	"textures": {
+		"layer0": "lanternring:item/star_metal_pickaxe"
+	}
+}

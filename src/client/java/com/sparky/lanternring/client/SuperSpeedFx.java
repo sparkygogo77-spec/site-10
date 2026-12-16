@@ -131,7 +131,7 @@ public final class SuperSpeedFx {
 			Vec3 pos = p.position();
 			Vec3 move = pos.subtract(p.xo, p.yo, p.zo);
 			double speed = move.length();
-			boolean flying = (on(p) || FlightPoses.fast(p) > 0.5f) && !p.onGround() && !p.isInWater() && !p.isPassenger() && !p.isSpectator();
+			boolean flying = !com.sparky.lanternring.client.moon.MoonClient.cruising(p) && (on(p) || FlightPoses.fast(p) > 0.5f) && !p.onGround() && !p.isInWater() && !p.isPassenger() && !p.isSpectator();
 			if (!flying || speed <= LOOKS) {
 				Flyer gone = FLYERS.get(p.getId());
 				if (gone != null) {

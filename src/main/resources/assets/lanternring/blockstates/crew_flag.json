@@ -1,0 +1,52 @@
+{
+	"variants": {
+		"color=white": {
+			"model": "lanternring:block/crew_flag_white"
+		},
+		"color=orange": {
+			"model": "lanternring:block/crew_flag_orange"
+		},
+		"color=magenta": {
+			"model": "lanternring:block/crew_flag_magenta"
+		},
+		"color=light_blue": {
+			"model": "lanternring:block/crew_flag_light_blue"
+		},
+		"color=yellow": {
+			"model": "lanternring:block/crew_flag_yellow"
+		},
+		"color=lime": {
+			"model": "lanternring:block/crew_flag_lime"
+		},
+		"color=pink": {
+			"model": "lanternring:block/crew_flag_pink"
+		},
+		"color=gray": {
+			"model": "lanternring:block/crew_flag_gray"
+		},
+		"color=light_gray": {
+			"model": "lanternring:block/crew_flag_light_gray"
+		},
+		"color=cyan": {
+			"model": "lanternring:block/crew_flag_cyan"
+		},
+		"color=purple": {
+			"model": "lanternring:block/crew_flag_purple"
+		},
+		"color=blue": {
+			"model": "lanternring:block/crew_flag_blue"
+		},
+		"color=brown": {
+			"model": "lanternring:block/crew_flag_brown"
+		},
+		"color=green": {
+			"model": "lanternring:block/crew_flag_green"
+		},
+		"color=red": {
+			"model": "lanternring:block/crew_flag_red"
+		},
+		"color=black": {
+			"model": "lanternring:block/crew_flag_black"
+		}
+	}
+}

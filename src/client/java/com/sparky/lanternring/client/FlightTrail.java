@@ -101,7 +101,7 @@ public final class FlightTrail {
 			Vec3 move = now.subtract(p.xo, p.yo, p.zo);
 			double speed = move.length();
 			Trail t = TRAILS.get(p.getId());
-			boolean gliding = (FlightPoses.fast(p) > 0.5f || SuperSpeedFx.on(p)) && speed > MIN;
+			boolean gliding = !com.sparky.lanternring.client.moon.MoonClient.cruising(p) && (FlightPoses.fast(p) > 0.5f || SuperSpeedFx.on(p)) && speed > MIN;
 			if (gliding) {
 				if (t == null) TRAILS.put(p.getId(), t = new Trail());
 				t.corps = ringCorps(p);
