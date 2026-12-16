@@ -19,6 +19,26 @@ public final class MoonNet {
 		PayloadTypeRegistry.clientboundPlay().register(MapPayload.TYPE, MapPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SettingsPayload.TYPE, SettingsPayload.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SettingsPayload.TYPE, SettingsPayload.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(PacePayload.TYPE, PacePayload.CODEC);
+	}
+
+	/** 🌙 MOONFLIGHT2: which pace keys he holds on the way (1 sprint, 2 sneak), sent when it changes. */
+	public record PacePayload(int keys) implements CustomPacketPayload {
+		public static final Type<PacePayload> TYPE = new Type<>(LanternRing.id("moon_pace"));
+		public static final StreamCodec<RegistryFriendlyByteBuf, PacePayload> CODEC = StreamCodec.ofMember((v, b) -> b.writeVarInt(v.keys), b -> new PacePayload(b.readVarInt()));
+
+		public boolean sprint() {
+			return (keys & 1) != 0;
+		}
+
+		public boolean sneak() {
+			return (keys & 2) != 0;
+		}
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
 	}
 
 	/** Your trip: where it has got to and everything needed to fly it. {@code active} false: it is over. */

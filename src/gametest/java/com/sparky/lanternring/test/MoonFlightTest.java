@@ -269,7 +269,8 @@ public class MoonFlightTest implements FabricClientGameTest {
 		p.setYRot(t.yaw);
 		p.setYHeadRot(t.yaw);
 		p.setXRot(10);
-		p.setSprinting(true);
+		// Not sprinting: since MOONFLIGHT2 sprint speeds a trip up, and his own game would not hold it.
+		p.setSprinting(false);
 		p.setOnGround(false);
 	}
 }

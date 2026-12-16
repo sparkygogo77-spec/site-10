@@ -68,6 +68,8 @@ public final class MoonClient {
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, mc) -> {
 			trip = null;
 			mc.execute(() -> {
+			IrisSwitch.restore();
+			IrisSwitch.forgetPack();
 			SpaceSky.VIEW.off();
 			hush = 0;
 			if (SpaceSky.earthMap != null) {
@@ -77,6 +79,12 @@ public final class MoonClient {
 			});
 		});
 		ClientTickEvents.END_CLIENT_TICK.register(MoonClient::tick);
+		net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> IrisSwitch.restore());
+		// 🌙 MOONFLIGHT2: the swap-hands key (Z on J's game) does nothing on the way, so a slip never costs him the trip.
+		ClientTickEvents.START_CLIENT_TICK.register(mc -> {
+			if (trip != null) while (mc.options.keySwapOffhand.consumeClick()) { }
+		});
+		HudElementRegistry.addLast(LanternRing.id("moon_phases"), MoonPhases::draw);
 		HudElementRegistry.addFirst(LanternRing.id("sun_glare"), (graphics, delta) -> {
 			float g = glare();
 			if (g > 0.01f) graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), (int) (g * 235) << 24 | 0xFFF8EA);
@@ -94,7 +102,8 @@ public final class MoonClient {
 		boolean fresh = trip == null || trip.out() != next.out() || !trip.active();
 		if (!next.active()) {
 			if (trip != null && p > 0.97) {
-				if (MoonSettings.SHAKE.on()) Feel.post("land", 0.35f);
+				if (MoonSettings.SHAKE.on()) Feel.post("land", MoonSettings.HARD.on() ? 1f : 0.35f);
+				if (MoonSettings.HARD.on() && MoonSettings.SHAKE.on()) impact = 1;
 				Feel.post("fly_stop", 0.6f);
 			}
 			trip = null;
@@ -104,6 +113,7 @@ public final class MoonClient {
 		if (fresh) {
 			p = lastP = next.p();
 			off = push = Vec3.ZERO;
+			paceKeys = -1;
 			stillTicks = 0;
 			SpaceSky.VIEW.setOff(next.out());
 			leftSun.set(hereSun);
@@ -150,6 +160,8 @@ public final class MoonClient {
 		LocalPlayer me = mc.player;
 		if (me == null || mc.level == null || mc.isPaused()) return;
 		age++;
+		MoonPhases.tick(trip == null ? -1 : p);
+		IrisSwitch.tick(trip != null, MoonWorld.is(mc.level));
 		boolean moon = MoonWorld.is(mc.level);
 		if (trip != null || moon || me.getY() > mc.level.getMaxY() - 70) {
 			maps();
@@ -160,7 +172,11 @@ public final class MoonClient {
 		lastSlide.set(slideNow);
 		lastStream = streamNow;
 		if (trip != null) {
-			double next = p + 1.0 / trip.ticks();
+			// Sprint (with or without forward) and sneak set the pace; the server is told when it changes and runs the same rule.
+			int keys = (mc.options.keySprint.isDown() ? 1 : 0) | (mc.options.keyShift.isDown() ? 2 : 0);
+			if (keys != paceKeys && ClientPlayNetworking.canSend(MoonNet.PacePayload.TYPE)) ClientPlayNetworking.send(new MoonNet.PacePayload(keys));
+			paceKeys = keys;
+			double next = p + MoonPath.pace(p, (keys & 1) != 0, (keys & 2) != 0) / trip.ticks();
 			if (!crossed(mc.level)) next = Math.min(next, Math.max(p, MoonPath.SWAP + 0.004));
 			if (!trip.ready()) next = Math.min(next, Math.max(p, MoonPath.HOLD));
 			p = Math.min(1, next);
@@ -191,8 +207,18 @@ public final class MoonClient {
 			boolean airLeft = trip.out();
 			shake = (float) (airLeft ? MoonPath.smooth(0.01, 0.06, p) * (1 - MoonPath.smooth(0.12, 0.22, p)) : MoonPath.smooth(0.8, 0.86, p) * (1 - MoonPath.smooth(0.9, 0.95, p)));
 		}
-		shakeNow += (shake - shakeNow) * 0.2f;
+		// A hard landing rumbles harder as he falls, and the hit shakes the ground under him for a second.
+		if (trip != null && MoonSettings.SHAKE.on() && MoonSettings.HARD.on()) shake = Math.max(shake, (float) (0.9 * MoonPath.smooth(MoonPath.DESCENT + 0.04, 1, p)));
+		shake = Math.max(shake, impact * 3f);
+		impact *= 0.86f;
+		shakeNow += (shake - shakeNow) * (impact > 0.5f ? 0.6f : 0.2f);
 	}
+
+	/** The pace keys last sent to the server. */
+	private static int paceKeys;
+
+	/** The hit of a hard landing, 1 at the moment of touching down. */
+	private static float impact;
 
 	private static double hereSunX(boolean moon) {
 		return moon ? hereSun.x : 1;
@@ -226,10 +252,11 @@ public final class MoonClient {
 		Vec3 want = look.scale(in.y).add(side.scale(in.x));
 		if (me.input.keyPresses.jump()) want = want.add(0, 1, 0);
 		if (me.input.keyPresses.shift()) want = want.add(0, -1, 0);
-		double free = 1 - MoonPath.smooth(0.8, MoonPath.DESCENT + 0.03, p);
+		// 🌙 MOONFLIGHT2: he steers right into the last drop (was: none after 80%); only the last few seconds pull him onto his spot.
+		double free = 1 - MoonPath.smooth(MoonPath.DESCENT + 0.02, 0.955, p);
 		push = push.add(want.scale(PUSH * free)).subtract(off.scale(DRIFT + 0.05 * (1 - free))).scale(DRAG);
 		off = off.add(push);
-		if (free < 0.999) off = off.scale(0.9 + 0.1 * free);
+		if (free < 0.999) off = off.scale(0.85 + 0.15 * free);
 		Vec3 to = MoonTrips.line(far, p, trip.ticks(), trip.x(), trip.y(), trip.z(), trip.spot(), trip.voidX(), trip.voidZ()).add(off);
 		Vec3 step = to.subtract(me.position());
 		double len = step.length();
@@ -262,7 +289,7 @@ public final class MoonClient {
 			Vector3f at = new Vector3f(SpaceSky.VIEW.ahead.dir);
 			double pull = MoonPath.smooth(0.16, 0.26, p);
 			float toPitch = (float) -Math.toDegrees(Math.asin(Mth.clamp(at.y, -1, 1))), toYaw = (float) Math.toDegrees(Math.atan2(-at.x, at.z));
-			if (p > 0.66) {
+			if (p > SpaceView.FLIP_IN - 0.04) {
 				// Down the face of the moon, then up to its horizon for the landing, never straight at his feet.
 				toPitch = Math.min(toPitch, (float) Mth.lerp(MoonPath.smooth(0.88, 0.985, p), 52, 4));
 				Vector3f ahead = new Vector3f(trip.out() ? SpaceView.EARTH_HANGS : new Vector3f((float) -Math.sin(Math.toRadians(trip.yaw())), 0, (float) Math.cos(Math.toRadians(trip.yaw()))));
@@ -401,7 +428,9 @@ public final class MoonClient {
 		float into = camera.forwardVector().dot(v.sun);
 		if (into < 0.8f || hidden(v.left, v.sun) || hidden(v.ahead, v.sun)) return 0;
 		if (trip == null && mc.level.getBrightness(net.minecraft.world.level.LightLayer.SKY, camera.blockPosition()) < 12) return 0;
-		return (float) Math.pow(MoonPath.smooth(0.86, 1, into), 2.2) * 0.72f * v.sunlight;
+		// A smaller, farther sun (MOONFLIGHT2) blinds only when looked at nearly straight, and less.
+		double size = MoonSettings.SUN.get(), lo = 1 - 0.14 * size;
+		return (float) (Math.pow(MoonPath.smooth(lo, 1, into), 2.2) * 0.72f * v.sunlight * (0.35 + 0.65 * Math.min(1, size)));
 	}
 
 	private static boolean hidden(SpaceView.Globe g, Vector3f sun) {
@@ -417,7 +446,7 @@ public final class MoonClient {
 	/** A slow lean as the moon's edge comes round. */
 	public static float roll(float partial) {
 		if (trip == null) return 0;
-		return (float) (7 * MoonPath.smooth(0.66, 0.76, p) * (1 - MoonPath.smooth(0.8, 0.9, p))) * Feel.tiltScale();
+		return (float) (7 * MoonPath.smooth(SpaceView.FLIP_IN, SpaceView.FLIP_IN + 0.07, p) * (1 - MoonPath.smooth(0.8, 0.9, p))) * Feel.tiltScale();
 	}
 
 	/** Space covers the whole sky: the game's own is not drawn at all. */
