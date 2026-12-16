@@ -396,20 +396,27 @@ public class LabScreen extends Screen {
 		// Each button as wide as its word plus an even share of what is left, so no word is cut.
 		int y = center.bottom() + 3, x = center.x(), pw = 18, n = CLIPS.length + 1, text = 0;
 		int[] ww = new int[n];
-		for (int i = 0; i < n; i++) text += ww[i] = font.width(say(i < CLIPS.length ? "clipbar." + CLIPS[i] : "clipbar.loop")) + 8;
+		Component[] words = new Component[n];
+		for (int i = 0; i < n; i++) text += ww[i] = font.width(words[i] = say(i < CLIPS.length ? "clipbar." + CLIPS[i] : "clipbar.loop")) + 8;
+		if (text > center.w() - pw - 4 * n) {
+			// Too narrow for the words (a big interface size): the first letter of each, the Look group lists them in full.
+			text = 0;
+			for (int i = 0; i < n; i++) text += ww[i] = font.width(words[i] = Component.literal(words[i].getString().substring(0, 1))) + 8;
+		}
 		int spare = Math.max(0, center.w() - pw - 4 * n - text) / n;
+		g.fill(center.x() - 1, y - 2, center.right() + 1, y + 17, RAIL);
 		GunSpec s = gun();
 		TexModel m = s == null ? null : GunModels.of(s).model();
 		for (int i = 0; i < CLIPS.length; i++) {
 			String c = CLIPS[i];
 			boolean has = m != null && (m.seconds(c) > 0 || c.equals("g_idle"));
-			button(g, say("clipbar." + c), x, y, ww[i] + spare, 15, c.equals(clip), has, () -> {
+			button(g, words[i], x, y, ww[i] + spare, 15, c.equals(clip), has, () -> {
 				clip = c;
 				clipAt = System.nanoTime();
 			});
 			x += ww[i] + spare + 4;
 		}
-		button(g, say("clipbar.loop"), x, y, center.right() - x - pw - 4, 15, loop, true, () -> loop = !loop);
+		button(g, words[n - 1], x, y, center.right() - x - pw - 4, 15, loop, true, () -> loop = !loop);
 		button(g, Component.literal(paused ? ">" : "||"), center.right() - pw, y, pw, 15, paused, true, this::togglePause);
 	}
 
