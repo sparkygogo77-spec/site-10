@@ -2,6 +2,22 @@
 	"_readme": "The What's New book (WhatsNew.java). One entry per player-facing change, newest first within each date. Add new entries at the top with every jar. pass: the Blender pass label as written on the review site, or empty. steps: how to get there, one short line each. triggers: ids passed to WhatsNew.done (server) or sent by the client (lab.<row key>.<value> when a Ring Lab row is set); a trailing * matches any id starting with the rest. No triggers = ticked with Mark done only.",
 	"entries": [
 		{
+			"id": "toolkit_saw",
+			"date": "2026-12-16",
+			"pass": "TOOLKIT · Chainsaw, axes and falling trees",
+			"title": "A chainsaw, axes that chop and stick and fly, and trees that fall the way you cut them",
+			"steps": [
+				"Chainsaw (Tools tab): use to pull the cord, a pull or three. It idles; hold use to rev and cut. A log goes in half a second and the tree falls away from you; bodies are chewed (blood, limbs).",
+				"Sneak + use with a Fuel Can in the other hand fills the tank (the bar under it). Sneak + use alone stops it.",
+				"Any axe on a log: each swing is one chop, the next waits for the axe's weight. It bites a notch, sticks, and you wrench it out. Enough chops and the tree falls away from the side you chopped.",
+				"Hold use with an axe and let go: it spins through the air and sticks in wood, or in a body until it falls."
+			],
+			"triggers": [
+				"toolkit.chainsaw_*",
+				"toolkit.axe_*"
+			]
+		},
+		{
 			"id": "gunlab",
 			"date": "2026-12-15",
 			"pass": "GUNLAB · The lab of what you hold",

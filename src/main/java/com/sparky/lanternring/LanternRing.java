@@ -90,6 +90,8 @@ public class LanternRing implements ModInitializer {
 		com.sparky.lanternring.wound.Ballistics.register();
 		// 🩸 BODIES: bodies stay and react, skinning, swords that catch, the dead everywhere.
 		com.sparky.lanternring.body.Bodies.register();
+		// 🪚 TOOLKIT: the chainsaw, axes that chop, stick and fly, and trees that fall.
+		com.sparky.lanternring.toolkit.Toolkit.register();
 		com.sparky.lanternring.gunbench.BenchNet.register();
 		RingSlot.register();
 		SuperJumps.register();

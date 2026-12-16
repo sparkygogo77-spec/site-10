@@ -90,6 +90,8 @@ public class LanternRingClient implements ClientModInitializer {
 		// 🗺 MODVIEW (J, 15 Dec): M shows what you hold or look at in 3D over the world, its facts beside it.
 		com.sparky.lanternring.client.modview.ModelViewClient.register(CATEGORY);
 		TuningClient.register();
+		// 🪚 TOOLKIT: chainsaw, axes, falling trees.
+		com.sparky.lanternring.client.toolkit.ToolkitClient.register();
 		MpShots.register();
 
 		// White Constructs pack: flowing textures that run seamlessly across neighbouring blocks.

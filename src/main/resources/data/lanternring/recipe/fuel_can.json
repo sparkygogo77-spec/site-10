@@ -1,0 +1,17 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "equipment",
+	"pattern": [
+		"II ",
+		"ICI",
+		"III"
+	],
+	"key": {
+		"I": "minecraft:iron_ingot",
+		"C": "#minecraft:coals"
+	},
+	"result": {
+		"id": "lanternring:fuel_can",
+		"count": 1
+	}
+}

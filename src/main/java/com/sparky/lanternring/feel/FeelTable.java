@@ -48,7 +48,9 @@ public final class FeelTable {
 			"beam_charged", "beam_blast", "shockwave", "shockwave_small", "anvil_build", "anvil_land", "deluge_form",
 			"deluge_burst", "deluge_recall", "portal_open", "portal_pass", "golem_call", "blackhole_open", "blackhole_pull",
 			"blackhole_end", "build_set", "ally_form", "ally_hit", "hammer_leap", "hammer_smash", "saw_form",
-			"saw_cut", "tools_take", "tools_back", "ultimate_rise");
+			"saw_cut", "tools_take", "tools_back", "ultimate_rise",
+			// 🪚 TOOLKIT: axes, the chainsaw and falling trees.
+			"axe_chop", "axe_pull", "axe_throw", "tree_fall", "saw_pull", "saw_start", "saw_kick", "saw_bite");
 
 	private final JsonObject root;
 	private final Map<String, Response> events = new HashMap<>();

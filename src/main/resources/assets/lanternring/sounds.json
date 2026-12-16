@@ -221,5 +221,139 @@
       }
     ],
     "subtitle": "subtitles.lanternring.space_breath"
+  },
+  "toolkit.chainsaw_pull": {
+    "sounds": [
+      "lanternring:toolkit/chainsaw_pull_1",
+      "lanternring:toolkit/chainsaw_pull_2",
+      "lanternring:toolkit/chainsaw_pull_3"
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.chainsaw_pull"
+  },
+  "toolkit.chainsaw_start": {
+    "sounds": [
+      "lanternring:toolkit/chainsaw_start"
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.chainsaw_start"
+  },
+  "toolkit.chainsaw_idle": {
+    "sounds": [
+      {
+        "name": "lanternring:toolkit/chainsaw_idle",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.chainsaw_idle"
+  },
+  "toolkit.chainsaw_rev": {
+    "sounds": [
+      {
+        "name": "lanternring:toolkit/chainsaw_rev",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.chainsaw_rev"
+  },
+  "toolkit.chainsaw_cut_wood": {
+    "sounds": [
+      {
+        "name": "lanternring:toolkit/chainsaw_cut_wood",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.chainsaw_cut_wood"
+  },
+  "toolkit.chainsaw_cut_flesh": {
+    "sounds": [
+      "lanternring:toolkit/chainsaw_cut_flesh_1",
+      "lanternring:toolkit/chainsaw_cut_flesh_2"
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.chainsaw_cut_flesh"
+  },
+  "toolkit.chainsaw_stop": {
+    "sounds": [
+      "lanternring:toolkit/chainsaw_stop"
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.chainsaw_stop"
+  },
+  "toolkit.chainsaw_sputter": {
+    "sounds": [
+      "lanternring:toolkit/chainsaw_sputter"
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.chainsaw_sputter"
+  },
+  "toolkit.fuel_pour": {
+    "sounds": [
+      "lanternring:toolkit/fuel_pour"
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.fuel_pour"
+  },
+  "toolkit.axe_whoosh": {
+    "sounds": [
+      "lanternring:toolkit/axe_whoosh_1",
+      "lanternring:toolkit/axe_whoosh_2",
+      "lanternring:toolkit/axe_whoosh_3"
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.axe_whoosh"
+  },
+  "toolkit.axe_chop": {
+    "sounds": [
+      "lanternring:toolkit/axe_chop_1",
+      "lanternring:toolkit/axe_chop_2",
+      "lanternring:toolkit/axe_chop_3",
+      "lanternring:toolkit/axe_chop_4"
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.axe_chop"
+  },
+  "toolkit.axe_bite": {
+    "sounds": [
+      "lanternring:toolkit/axe_bite_1",
+      "lanternring:toolkit/axe_bite_2",
+      "lanternring:toolkit/axe_bite_3"
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.axe_bite"
+  },
+  "toolkit.axe_pull": {
+    "sounds": [
+      "lanternring:toolkit/axe_pull_1",
+      "lanternring:toolkit/axe_pull_2"
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.axe_pull"
+  },
+  "toolkit.axe_spin": {
+    "sounds": [
+      "lanternring:toolkit/axe_spin"
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.axe_spin"
+  },
+  "toolkit.axe_stick": {
+    "sounds": [
+      "lanternring:toolkit/axe_stick"
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.axe_stick"
+  },
+  "toolkit.axe_clank": {
+    "sounds": [
+      "lanternring:toolkit/axe_clank"
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.axe_clank"
+  },
+  "toolkit.tree_creak": {
+    "sounds": [
+      "lanternring:toolkit/tree_creak"
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.tree_creak"
+  },
+  "toolkit.tree_crash": {
+    "sounds": [
+      "lanternring:toolkit/tree_crash"
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.tree_crash"
+  },
+  "toolkit.tree_thud": {
+    "sounds": [
+      "lanternring:toolkit/tree_thud"
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.tree_thud"
   }
 }
