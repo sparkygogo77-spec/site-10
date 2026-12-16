@@ -81,7 +81,7 @@ public final class FiringLane {
 	public static void clear(ServerLevel level, GunBenchBlockEntity b) {
 		for (int i = b.lane.size() - 1; i >= 0; i--) {
 			BlockPos p = b.lane.get(i);
-			if (ours(level.getBlockState(p))) level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+			if (ours(com.sparky.lanternring.block.CarvedBlock.real(level, p, level.getBlockState(p)))) level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
 		}
 		b.lane.clear();
 	}

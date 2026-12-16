@@ -103,6 +103,12 @@ public final class ModRegistry {
 	public static final Block GHOST_MIMIC = block("ghost_mimic", GhostMimicBlock::new, ghost().dynamicShape());
 	public static final BlockEntityType<GhostMimicBlockEntity> GHOST_MIMIC_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
 			LanternRing.id("ghost_mimic"), new BlockEntityType<>(GhostMimicBlockEntity::new, Set.of(GHOST_MIMIC)));
+	/** 🕳 BLOCKHOLES: a block rounds have cut into: its block entity keeps the real block and the sixteenths left. */
+	public static final Block CARVED = block("carved_block", com.sparky.lanternring.block.CarvedBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.STONE).strength(1.5f, 6f).noOcclusion().dynamicShape().isViewBlocking((s, l, p, box) -> false)
+			.isSuffocating(Blocks::never).isRedstoneConductor(Blocks::never));
+	public static final BlockEntityType<com.sparky.lanternring.block.CarvedBlockEntity> CARVED_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			LanternRing.id("carved_block"), new BlockEntityType<>(com.sparky.lanternring.block.CarvedBlockEntity::new, Set.of(CARVED)));
 
 	private static BlockBehaviour.Properties ghost() {
 		return BlockBehaviour.Properties.of()

@@ -23,10 +23,12 @@
 			"com.sparky.lanternring.test.BulletWoundServerTest",
 			"com.sparky.lanternring.test.WoundsAllServerTest",
 			"com.sparky.lanternring.test.GunBenchServerTest",
-			"com.sparky.lanternring.test.GreenPowerServerTest"
+			"com.sparky.lanternring.test.GreenPowerServerTest",
+			"com.sparky.lanternring.test.BlockHolesServerTest"
 		],
 		"fabric-client-gametest": [
 			"com.sparky.lanternring.test.WeighTest",
+			"com.sparky.lanternring.test.BlockHolesShotsTest",
 			"com.sparky.lanternring.test.BodyTableMaker",
 			"com.sparky.lanternring.test.KinoShotTest",
 			"com.sparky.lanternring.test.KinoPlayTest",

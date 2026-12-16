@@ -179,6 +179,7 @@ public class LanternRingClient implements ClientModInitializer {
 		SoulSight.register();
 		RingForgeRenderer.register();
 		GhostMimicRenderer.register();
+		CarvedRenderer.register();
 		ChargeMeter.register();
 		NukeHold.register();
 		WebShooterClient.register();
