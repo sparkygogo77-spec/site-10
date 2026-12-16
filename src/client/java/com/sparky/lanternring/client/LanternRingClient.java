@@ -79,6 +79,8 @@ public class LanternRingClient implements ClientModInitializer {
 				InputConstants.Type.KEYBOARD, InputConstants.KEY_X, CATEGORY));
 		powersKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.lanternring.power_lab",
 				InputConstants.Type.KEYBOARD, InputConstants.KEY_H, CATEGORY));
+		// 🎯 GUNFEEL: Shift is the ring's and the slide's; sneak moves to Ctrl.
+		LanternShift.register(CATEGORY);
 
 		// The coordinator book (J, 2026-12-06): Polio's coordinator panel as a book over the game.
 		// J's in-game tools (MCPANEL2): the toggle, screenshot, freeze and Lab keys live in PanelHost.

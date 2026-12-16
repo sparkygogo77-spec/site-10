@@ -132,7 +132,8 @@ public class BulletWoundServerTest {
 				shoot(p, b, brain.mirror(), FACE, 5);
 				check(h, b.isAlive(), "a shot into the other side than " + brain + " killed it");
 				float lost = b.getMaxHealth() - b.getHealth();
-				check(h, Math.abs(lost - 16) < 0.05, "the other side is set to 8 hearts and took " + lost / 2);
+				// 🎯 GUNFEEL: a pistol's round takes PISTOL_X of the hearts.
+				check(h, Math.abs(lost - 16 * Ballistics.PISTOL_X) < 0.05, "the other side is set to 8 hearts (x" + Ballistics.PISTOL_X + " for a pistol) and took " + lost / 2);
 				b.discard();
 			}
 			HitSettings.SERVER.put("minecraft:husk", (HitProfile) null);
@@ -381,7 +382,7 @@ public class BulletWoundServerTest {
 			check(h, !a.isAlive(), "the brain's side did not kill a round 12 zombie (" + (a.body() == null ? "?" : a.body().hp) + " left, head " + Long.toHexString(Wounds.of(a).head) + ")");
 			double hp = b.body().hp;
 			shoot(p, b, BodyPart.HEAD_RIGHT, FACE, 4);
-			check(h, b.isAlive() && Math.abs(hp - b.body().hp - 80) < 0.5, "the other side took " + (hp - b.body().hp) + " of it, not 80: " + b.getItemBySlot(EquipmentSlot.HEAD) + Wounds.of(b).holes + Long.toHexString(Wounds.of(b).head));
+			check(h, b.isAlive() && Math.abs(hp - b.body().hp - 80 * Ballistics.PISTOL_X) < 0.5, "the other side took " + (hp - b.body().hp) + " of it, not " + 80 * Ballistics.PISTOL_X + ": " + b.getItemBySlot(EquipmentSlot.HEAD) + Wounds.of(b).holes + Long.toHexString(Wounds.of(b).head));
 			check(h, Wounds.of(b).head != 0, "its head is whole");
 			double whole = c.speed;
 			shoot(p, c, BodyPart.SIDE_LEFT, new Vec3(-1, 0, 0), 2);

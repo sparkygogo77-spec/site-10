@@ -22,7 +22,7 @@ public final class GunKick {
 	private static final KickSprings SPRINGS = new KickSprings();
 	private static double last = Double.NaN, shotAt = -99;
 	/** How far the climb still has to lift the aim, and how much of it is there to be let down again. */
-	private static float toClimb, climbed, settle = 0.36f, swayX, swayY;
+	private static float toClimb, climbed, settle = 0.36f;
 	/** Shots still felt, as the server counts them: they open the crosshair. */
 	private static double heat;
 
@@ -38,6 +38,19 @@ public final class GunKick {
 		settle = (float) s.settle;
 		heat = Math.min(GunTuner.HOT, heat + 1);
 		shotAt = now();
+		// 🎯 GUNFEEL (J, 16 Dec): the shot pushes back: walking forward slows a little and the view goes out and back.
+		float push = com.sparky.lanternring.client.LabSettings.get().gunPush.amount();
+		if (p != null && push > 0) {
+			net.minecraft.world.phys.Vec3 v = p.getDeltaMovement(), ahead = p.getLookAngle().multiply(1, 0, 1);
+			if (ahead.lengthSqr() > 1e-4) {
+				ahead = ahead.normalize();
+				double fwd = v.x * ahead.x + v.z * ahead.z;
+				// Only what goes forward is taken: a share by how hard this gun kicks.
+				double cut = fwd > 0 ? fwd * Math.min(0.6, 0.12 * s.kick_deg / 4 * push) : 0;
+				p.setDeltaMovement(v.x - ahead.x * cut, v.y, v.z - ahead.z * cut);
+			}
+		}
+		GunInput.pushed((float) Math.min(1.5, s.kick_deg / 4));
 	}
 
 	/** Each tick the gun cools as on the server. */
@@ -67,7 +80,6 @@ public final class GunKick {
 		}
 		SPRINGS.step(dt);
 		LocalPlayer p = Minecraft.getInstance().player;
-		if (p != null) sway(p, t);
 		if (p == null || toClimb <= 0 && climbed <= 0) return;
 		float up = toClimb * (1 - (float) Math.exp(-dt * 30)), down = t - shotAt > 0.16 ? climbed * (1 - (float) Math.exp(-dt * 2.5 / Math.max(0.1, settle))) : 0;
 		if (toClimb < 0.002f) {
@@ -81,19 +93,8 @@ public final class GunKick {
 		p.xRotO += turn;
 	}
 
-	/** Aiming, the sights swim a little; crouched, half as much. It really turns you, so the round goes where the sight is. */
-	private static void sway(LocalPlayer p, double t) {
-		GunSpec s = GunClient.spec(p.getMainHandItem());
-		float aim = GunInput.aim(1), big = s == null ? 0 : (float) s.sway * aim * 0.14f * (p.isCrouching() ? 0.5f : 1) * (p.getDeltaMovement().horizontalDistance() > 0.05 ? 1.8f : 1);
-		float x = (float) (Math.sin(t * 1.3) + 0.5 * Math.sin(t * 2.9 + 1)) * big, y = (float) (Math.sin(t * 1.9 + 2) + 0.4 * Math.sin(t * 3.7)) * big * 0.7f;
-		if (x == swayX && y == swayY) return;
-		p.setYRot(p.getYRot() + x - swayX);
-		p.yRotO += x - swayX;
-		p.setXRot(Mth.clamp(p.getXRot() + y - swayY, -90, 90));
-		p.xRotO += y - swayY;
-		swayX = x;
-		swayY = y;
-	}
+	/* 🎯 GUNFEEL (J, 16 Dec): the sights used to swim by really turning you; now the aim never moves with any sway. The gun
+	 * model breathes, bobs and leads the mouse instead (GunFirstPerson.sway), and the round goes to the crosshair. */
 
 	/* ---------------- where things are now ---------------- */
 

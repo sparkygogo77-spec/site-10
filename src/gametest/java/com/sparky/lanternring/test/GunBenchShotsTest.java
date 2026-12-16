@@ -109,7 +109,9 @@ public class GunBenchShotsTest implements FabricClientGameTest {
 		ctx.waitTicks(22);
 		shot(ctx, name + "_hand", 1, 854, 480);
 		if (parts.containsKey("light")) ctx.runOnClient(mc -> {
-			if (GunLights.lit() == 0) throw new AssertionError("BENCH the lamp of " + name + " lights nothing");
+			// 🎯 GUNFEEL: the lamp lights blocks only when the Ring Lab's "Gun lamp lights the world" is on (off by default).
+			boolean on = com.sparky.lanternring.client.LabSettings.get().lampLight == com.sparky.lanternring.client.LabSettings.LampLight.ON;
+			if (on == (GunLights.lit() == 0)) throw new AssertionError("BENCH the lamp of " + name + (on ? " lights nothing" : " lights blocks with Lamp light off"));
 		});
 		ctx.getInput().pressKey(k -> k.keyAttack);
 		ctx.waitTicks(2);

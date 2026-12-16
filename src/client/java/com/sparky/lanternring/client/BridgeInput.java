@@ -29,7 +29,7 @@ public final class BridgeInput {
 
 	public static void tick(Minecraft mc) {
 		boolean jump = mc.options.keyJump.isDown();
-		boolean sneak = mc.options.keyShift.isDown();
+		boolean sneak = com.sparky.lanternring.client.LanternShift.down();
 		if (active(mc) && mc.gui.screen() == null && ClientPlayNetworking.canSend(AnvilInputPayload.TYPE)) {
 			// Vanilla drops left-clicks while an item is in use; clear them so none pile up for later.
 			while (mc.options.keyAttack.consumeClick()) {

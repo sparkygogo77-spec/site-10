@@ -2,6 +2,28 @@
 	"_readme": "The What's New book (WhatsNew.java). One entry per player-facing change, newest first within each date. Add new entries at the top with every jar. pass: the Blender pass label as written on the review site, or empty. steps: how to get there, one short line each. triggers: ids passed to WhatsNew.done (server) or sent by the client (lab.<row key>.<value> when a Ring Lab row is set); a trailing * matches any id starting with the rest. No triggers = ticked with Mark done only.",
 	"entries": [
 		{
+			"id": "gunfeel",
+			"date": "2026-12-16",
+			"pass": "GUNFEEL · Your gun",
+			"title": "The laser is a bright dot where you aim, one click is one shot, and Shift is yours again",
+			"steps": [
+				"Hold a gun with a laser (Gun Bench, laser slot): no line, no torch light, just a bright dot of the laser's colour with a soft glow on whatever the crosshair is on. N still turns it off",
+				"Walk, sprint, slide and aim: the gun breathes, bobs and leads your mouse, but the dot and your shots stay dead centre",
+				"Click twice fast: the second click does nothing until the gun is ready. Click again on time to fire",
+				"Sprint: the sights stay down. Slide and right click: they come up 40% into the slide (Ring Lab, Combat: Aim down sights in a slide from)",
+				"Reload while aiming: you stay on the sights",
+				"Shoot walking forward: the shot pushes you back a little and the view out and back (Ring Lab: Shot push)",
+				"Sneak is Ctrl now (sprint moved to Left Alt if it was on Ctrl). Shift slides when you are fast, works the ring as before, and tapped standing still crouches you so you fit under a block and a slab. Tap again to stand",
+				"Ring Lab, Combat: 13 reticles, its colour, gun sway, how fast the sights settle, the lamp lighting the world (off)",
+				"Walk near monsters: your steps are louder and they hear them. A loud gun brings them from far; a silenced one barely does",
+				"Pistols hit about half as hard as before"
+			],
+			"triggers": [
+				"lab.reticle.*",
+				"lab.gun_slide_ads.*"
+			]
+		},
+		{
 			"id": "ring_powers",
 			"date": "2026-12-16",
 			"pass": "RINGLAB · Ring Powers",

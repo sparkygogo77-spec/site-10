@@ -35,6 +35,8 @@ import org.joml.Vector3f;
 public final class WoundRules {
 	/** In the zombies rounds one heart is this many of a zombie's points (40 a chest shot, as the rounds were tuned). */
 	public static final double ROUND_HEART = 10;
+	/** 🎯 GUNFEEL: what share of its hearts the round in flight takes (Ballistics sets it for a pistol's round, then back to 1). */
+	public static double heartsX = 1;
 	private static final ResourceKey<DamageType> BULLET = ResourceKey.create(Registries.DAMAGE_TYPE, LanternRing.id("bullet"));
 	private static final Identifier SPEED = LanternRing.id("wound");
 	private static int holes;
@@ -124,12 +126,12 @@ public final class WoundRules {
 		if (e instanceof Rotwalker z && z.game() != null) {
 			String rule = skull || part == BodyPart.NECK ? "head" : part.leg() ? part.left() ? "leg_l" : "leg_r" : "body";
 			double hp = z.body() == null ? 0 : z.body().hp;
-			z.game().shot(z, shooter, rule, brain ? Math.max(hp, 1) : hearts * ROUND_HEART, false);
+			z.game().shot(z, shooter, rule, brain ? Math.max(hp, 1) : hearts * ROUND_HEART * heartsX, false);
 			if (brain) hearts = hp / ROUND_HEART;
 			killed = !z.isAlive();
 		} else {
 			float before = e.getHealth() + e.getAbsorptionAmount();
-			float amount = brain ? before * 4 + 40 : (float) (hearts * 2);
+			float amount = brain ? before * 4 + 40 : (float) (hearts * 2 * heartsX);
 			if (amount > 0) e.hurtServer(level, src, amount);
 			if (brain) hearts = before / 2;
 			killed = !e.isAlive();

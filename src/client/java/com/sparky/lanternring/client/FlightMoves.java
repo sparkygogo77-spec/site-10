@@ -104,7 +104,7 @@ public final class FlightMoves {
 		boolean halting = hitTick >= 0;
 		// The double-tap's own jump press doesn't count: only a fresh one after it lifts you out.
 		if (!mc.options.keyJump.isDown()) jumpLifted = true;
-		if (!p.getAbilities().flying || p.isInWater() || p.isPassenger() || mc.options.keyShift.isDown() || (jumpLifted && mc.options.keyJump.isDown())
+		if (!p.getAbilities().flying || p.isInWater() || p.isPassenger() || com.sparky.lanternring.client.LanternShift.down() || (jumpLifted && mc.options.keyJump.isDown())
 				|| (!halting && !mc.options.keyUp.isDown())) {
 			endGround(p);
 			return;

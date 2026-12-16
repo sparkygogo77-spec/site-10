@@ -464,6 +464,96 @@ public final class LabSettings {
 		}
 	}
 
+	/** 🎯 GUNFEEL (J, 16 Dec): how far into a slide the sights may come up (share of the slide), or never. */
+	public enum GunSlideAds {
+		A0(0f), A20(0.2f), A40(0.4f), A60(0.6f), A80(0.8f), NEVER(2f);
+
+		private final float from;
+
+		GunSlideAds(float from) {
+			this.from = from;
+		}
+
+		public float from() {
+			return from;
+		}
+	}
+
+	/** 🎯 GUNFEEL: how much the gun itself breathes, bobs and leads the mouse (the aim never moves with it). */
+	public enum GunSway {
+		S0(0f), S50(0.5f), S100(1f), S150(1.5f), S200(2f);
+
+		private final float amount;
+
+		GunSway(float amount) {
+			this.amount = amount;
+		}
+
+		public float amount() {
+			return amount;
+		}
+	}
+
+	/** 🎯 GUNFEEL: down the sights, seconds for the reticle to sit still after a swing of one degree a frame (J: "like 2 ms"). */
+	public enum GunSettle {
+		T2(0.002f), T10(0.01f), T30(0.03f), T80(0.08f);
+
+		private final float seconds;
+
+		GunSettle(float seconds) {
+			this.seconds = seconds;
+		}
+
+		public float seconds() {
+			return seconds;
+		}
+	}
+
+	/** 🎯 GUNFEEL: the shot's push: forward speed lost and the view pushed out and back. */
+	public enum GunPush {
+		OFF(0f), SOFT(0.5f), K1(1f), HEAVY(1.8f);
+
+		private final float amount;
+
+		GunPush(float amount) {
+			this.amount = amount;
+		}
+
+		public float amount() {
+			return amount;
+		}
+	}
+
+	/** 🎯 GUNFEEL: the one crosshair while a gun is in hand (it replaces every other, Lunar's too when its own is off). */
+	public enum Reticle { TICKS, DOT, DOT_RING, CIRCLE, CHEVRON, T_CROSS, BRACKETS, PLUS, DIAMOND, X_CROSS, TRIANGLE, CROSS_DOT, NONE }
+
+	/** 🎯 GUNFEEL: the reticle's colour. */
+	public enum ReticleColour {
+		WHITE(0xFFFFFF), LASER(-1), GREEN(0x30FF60), RED(0xFF3030), CYAN(0x30E8FF), YELLOW(0xFFE040), MAGENTA(0xFF40E0);
+
+		private final int rgb;
+
+		ReticleColour(int rgb) {
+			this.rgb = rgb;
+		}
+
+		/** The colour, or -1 for the laser's own. */
+		public int rgb() {
+			return rgb;
+		}
+	}
+
+	/** 🎯 GUNFEEL: does a gun's lamp light blocks up as a torch does (J: "i dont want it to light things up")? */
+	public enum LampLight { OFF, ON }
+
+	public GunSlideAds gunSlideAds = GunSlideAds.A40;
+	public GunSway gunSway = GunSway.S100;
+	public GunSettle gunSettle = GunSettle.T2;
+	public GunPush gunPush = GunPush.K1;
+	public Reticle reticle = Reticle.DOT_RING;
+	public ReticleColour reticleColour = ReticleColour.LASER;
+	public LampLight lampLight = LampLight.OFF;
+
 	public FeelAll feelAll = FeelAll.ON;
 	public FeelAmount feelFov = FeelAmount.P100;
 	public FeelAmount feelTilt = FeelAmount.P100;
@@ -771,6 +861,13 @@ public final class LabSettings {
 			new Option<>(Group.EFFECTS, "strength", Strength.class, s -> s.strength, (s, v) -> s.strength = v).withPick(Strength.INTENSE).withPreview("push"),
 			new Option<>(Group.EFFECTS, "screen_shake", ScreenShake.class, s -> s.screenShake, (s, v) -> s.screenShake = v).withPick(ScreenShake.SUBTLE).withPreview("blast"),
 			new Option<>(Group.EFFECTS, "soul_sight", SoulSightMode.class, s -> s.soulSight, (s, v) -> s.soulSight = v),
+			new Option<>(Group.COMBAT, "reticle", Reticle.class, s -> s.reticle, (s, v) -> s.reticle = v),
+			new Option<>(Group.COMBAT, "reticle_colour", ReticleColour.class, s -> s.reticleColour, (s, v) -> s.reticleColour = v),
+			new Option<>(Group.COMBAT, "gun_slide_ads", GunSlideAds.class, s -> s.gunSlideAds, (s, v) -> s.gunSlideAds = v),
+			new Option<>(Group.COMBAT, "gun_sway", GunSway.class, s -> s.gunSway, (s, v) -> s.gunSway = v),
+			new Option<>(Group.COMBAT, "gun_settle", GunSettle.class, s -> s.gunSettle, (s, v) -> s.gunSettle = v),
+			new Option<>(Group.COMBAT, "gun_push", GunPush.class, s -> s.gunPush, (s, v) -> s.gunPush = v),
+			new Option<>(Group.COMBAT, "lamp_light", LampLight.class, s -> s.lampLight, (s, v) -> s.lampLight = v),
 			new Option<>(Group.FEEL, "feel_all", FeelAll.class, s -> s.feelAll, (s, v) -> s.feelAll = v),
 			new Option<>(Group.FEEL, "feel_fov", FeelAmount.class, s -> s.feelFov, (s, v) -> s.feelFov = v),
 			new Option<>(Group.FEEL, "feel_tilt", FeelAmount.class, s -> s.feelTilt, (s, v) -> s.feelTilt = v),

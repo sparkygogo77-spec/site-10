@@ -99,6 +99,14 @@ public final class SlideSlamClient {
 		return state == State.SLIDING;
 	}
 
+	/** 🎯 GUNFEEL: ticks slid so far and how long this slide runs on flat ground. */
+	private static int slideTick, slideLength = 1;
+
+	/** 🎯 GUNFEEL: how far through the slide you are, 0 to 1 (1 when not sliding). */
+	public static float slideThrough() {
+		return state == State.SLIDING ? Math.min(1f, slideTick / (float) Math.max(1, slideLength)) : 1f;
+	}
+
 	/** The landing (or slide) pose shown on entity {@code id}, and how far through it is (0-1), or null. */
 	static long[] pose(int id) {
 		return POSES.get(id);
@@ -220,7 +228,7 @@ public final class SlideSlamClient {
 		Vec3 last = moved;
 		moved = lastPos == null ? Vec3.ZERO : pos.subtract(lastPos);
 		lastPos = pos;
-		boolean shift = mc.options.keyShift.isDown();
+		boolean shift = com.sparky.lanternring.client.LanternShift.down();
 		boolean ground = player.onGround();
 		LabSettings lab = LabSettings.get();
 		boolean free = !player.getAbilities().flying && !player.isFallFlying() && !player.isInWater() && !player.isPassenger() && !player.isSpectator()
@@ -271,6 +279,9 @@ public final class SlideSlamClient {
 		dir = flat.lengthSqr() < 1e-4 ? look(player) : flat.normalize();
 		speed = Math.min(SlidePhysics.MOST, at);
 		state = State.SLIDING;
+		slideTick = 0;
+		slideLength = 0;
+		for (double v = speed; !SlidePhysics.ends(v) && slideLength < 400; v = SlidePhysics.step(v, 0)) slideLength++;
 		setPose(player.getId(), Pose.SLIDE, player.level().getGameTime());
 		player.setDeltaMovement(dir.x * speed, player.getDeltaMovement().y, dir.z * speed);
 		slides++;
@@ -315,6 +326,7 @@ public final class SlideSlamClient {
 			return;
 		}
 		speed = SlidePhysics.step(speed, moved.y);
+		slideTick++;
 		if (SlidePhysics.ends(speed)) {
 			end(player);
 			return;
@@ -410,7 +422,7 @@ public final class SlideSlamClient {
 			POSES.remove(player.getId());
 			return;
 		}
-		if (--hold <= 0 || mc.options.keyShift.isDown() && holdPose == Pose.CEILING || player.onGround()) {
+		if (--hold <= 0 || com.sparky.lanternring.client.LanternShift.down() && holdPose == Pose.CEILING || player.onGround()) {
 			state = State.NONE;
 			return;
 		}

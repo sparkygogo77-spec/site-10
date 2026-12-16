@@ -617,7 +617,7 @@ public final class WebShooterClient {
 				if (v.length() > top) v = v.scale(top / v.length());
 			}
 		}
-		boolean reel = air && mc.options.keyShift.isDown();
+		boolean reel = air && com.sparky.lanternring.client.LanternShift.down();
 		for (int h = 0; h < 2; h++) {
 			if (!held(h)) continue;
 			WebRope r = ROPES[h];

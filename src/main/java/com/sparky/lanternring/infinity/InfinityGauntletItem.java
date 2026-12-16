@@ -79,7 +79,7 @@ public class InfinityGauntletItem extends Item {
 			player.sendOverlayMessage(Component.translatable("message.lanternring.gauntlet_empty").withStyle(ChatFormatting.GOLD));
 			return InteractionResult.FAIL;
 		}
-		if (player.isShiftKeyDown()) {
+		if (com.sparky.lanternring.ShiftKey.held(player)) {
 			if (!level.isClientSide()) {
 				int next = Math.floorMod(glove.getOrDefault(Infinity.GAUNTLET_POWER, 0) + 1, powers.size());
 				glove.set(Infinity.GAUNTLET_POWER, next);

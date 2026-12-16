@@ -147,7 +147,7 @@ public class PowerRingItem extends Item {
 		Player user = context.getPlayer();
 		BlockPos pos = context.getClickedPos();
 		var state = context.getLevel().getBlockState(pos);
-		if (user == null || !user.isShiftKeyDown() || !state.is(com.sparky.lanternring.ModRegistry.POWER_BATTERY) || Corps.of(state) != Corps.BLUE) {
+		if (user == null || !com.sparky.lanternring.ShiftKey.held(user) || !state.is(com.sparky.lanternring.ModRegistry.POWER_BATTERY) || Corps.of(state) != Corps.BLUE) {
 			return InteractionResult.PASS;
 		}
 		if (context.getLevel() instanceof ServerLevel level && user instanceof ServerPlayer player) {
@@ -203,13 +203,13 @@ public class PowerRingItem extends Item {
 			// Hold to size an area, let go to clear it; then right-click builds the design showing (see Builds).
 			if (level.isClientSide()) {
 				// Crouching cycles modes (or calls off a build); while one is being chosen the click builds it.
-				if (user.isShiftKeyDown() || ClientHooks.buildBusy.getAsBoolean()) return InteractionResult.SUCCESS;
+				if (com.sparky.lanternring.ShiftKey.held(user) || ClientHooks.buildBusy.getAsBoolean()) return InteractionResult.SUCCESS;
 				user.startUsingItem(hand);
 				return InteractionResult.CONSUME;
 			}
 			if (user instanceof ServerPlayer player) {
-				if (Builds.press(player, stack, user.isShiftKeyDown())) return InteractionResult.SUCCESS;
-				if (user.isShiftKeyDown()) {
+				if (Builds.press(player, stack, com.sparky.lanternring.ShiftKey.held(user))) return InteractionResult.SUCCESS;
+				if (com.sparky.lanternring.ShiftKey.held(user)) {
 					cycleMode(player.level(), user, stack);
 					return InteractionResult.SUCCESS;
 				}
@@ -218,7 +218,7 @@ public class PowerRingItem extends Item {
 			return InteractionResult.CONSUME;
 		}
 
-		if (user.isShiftKeyDown()) {
+		if (com.sparky.lanternring.ShiftKey.held(user)) {
 			if (level instanceof ServerLevel serverLevel) cycleMode(serverLevel, user, stack);
 			return InteractionResult.SUCCESS;
 		}

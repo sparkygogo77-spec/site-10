@@ -254,7 +254,7 @@ public final class Builds {
 		}
 		plan.lastTick = level.getGameTime();
 		BlockPos mark = Anvils.findMark(level, player);
-		boolean crouching = player.isShiftKeyDown();
+		boolean crouching = com.sparky.lanternring.ShiftKey.held(player);
 		if (plan.shape == PAINT) {
 			if (mark != null) paint(plan, mark, crouching);
 		} else {

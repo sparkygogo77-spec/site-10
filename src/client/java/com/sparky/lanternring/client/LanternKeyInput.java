@@ -27,7 +27,7 @@ public final class LanternKeyInput {
 			letGo();
 			return;
 		}
-		boolean crouch = mc.player.isShiftKeyDown();
+		boolean crouch = com.sparky.lanternring.client.LanternShift.down();
 		if (pressed && held < 0) {
 			// With a 1911 in hand, R reloads it at once (the server sees the pistol and reloads).
 			// Crouch + R summons or dismisses the lantern; a plain R never lets it go (J, 2026-10-13).

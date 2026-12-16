@@ -535,7 +535,7 @@ public final class FlierHighway {
 	/** Players crouching on a port pad call a city hawk to fly them where they're looking. */
 	private static void rides(ServerLevel level) {
 		for (ServerPlayer p : level.players()) {
-			if (!p.isShiftKeyDown() || !p.onGround() || p.isPassenger() || p.isSpectator()) {
+			if (!com.sparky.lanternring.ShiftKey.held(p) || !p.onGround() || p.isPassenger() || p.isSpectator()) {
 				CROUCHING.remove(p.getUUID());
 				continue;
 			}

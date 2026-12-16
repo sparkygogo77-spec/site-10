@@ -37,7 +37,7 @@ public class InfinityStoneItem extends Item {
 			return InteractionResult.PASS;
 		}
 		if (player.getCooldowns().isOnCooldown(stack)) return InteractionResult.FAIL;
-		InfinityPower power = power(player.isShiftKeyDown());
+		InfinityPower power = power(com.sparky.lanternring.ShiftKey.held(player));
 		if (!(level instanceof ServerLevel server) || !(player instanceof ServerPlayer serverPlayer)) return InteractionResult.SUCCESS;
 		if (!power.use(server, serverPlayer)) return InteractionResult.FAIL;
 		player.getCooldowns().addCooldown(stack, power.cooldown());

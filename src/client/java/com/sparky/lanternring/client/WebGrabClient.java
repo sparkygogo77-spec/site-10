@@ -123,7 +123,7 @@ public final class WebGrabClient {
 		Minecraft mc = Minecraft.getInstance();
 		if (twice) return false;
 		// WEB3 (WEBGRAB's carry-over): Shift + click in the air is a new line (Shift there reels it), a glob only on the ground.
-		if (mc.options.keyShift.isDown() && !holding(0) && !holding(1) && globsHere(player)) {
+		if (com.sparky.lanternring.client.LanternShift.down() && !holding(0) && !holding(1) && globsHere(player)) {
 			glob(player, h);
 			return true;
 		}
@@ -235,7 +235,7 @@ public final class WebGrabClient {
 		if (blindLeft > 0) blindLeft--;
 		for (int h = 0; h < 2; h++) if (LET_GO_AGE[h] < 99) LET_GO_AGE[h]++;
 		boolean[] down = {mc.options.keyUse.isDown(), mc.options.keyAttack.isDown()};
-		boolean shift = mc.options.keyShift.isDown();
+		boolean shift = com.sparky.lanternring.client.LanternShift.down();
 		for (int h = 0; h < 2; h++) {
 			if (GRABBED[h] < 0) continue;
 			// WEB3: the weight on the line tugs your own body (WEBGRAB's carry-over), harder the heavier it is.

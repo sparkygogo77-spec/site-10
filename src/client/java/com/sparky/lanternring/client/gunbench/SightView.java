@@ -64,7 +64,15 @@ public final class SightView {
 		int gap = Mth.clamp((int) Math.round(Math.tan(Math.toRadians(GunTuner.spread(mc.player, s, aim, GunKick.heat()))) / Math.tan(half) * h / 2), 1, h / 4);
 		int a = (int) (230 * (1 - aim * 2)) << 24;
 		if (a == 0) return;
-		int white = a | 0xFFFFFF, dark = (int) ((a >>> 24) * 0.45f) << 24;
+		// 🎯 GUNFEEL (J, 16 Dec): one crosshair, always dead centre (nothing sways it), in the shape and colour set in the Ring Lab.
+		com.sparky.lanternring.client.LabSettings lab = com.sparky.lanternring.client.LabSettings.get();
+		int rgb = lab.reticleColour.rgb();
+		if (rgb < 0) rgb = laserRgb(mc);
+		if (lab.reticle != com.sparky.lanternring.client.LabSettings.Reticle.TICKS) {
+			reticle(g, lab.reticle, x, y, gap, a | rgb, (int) ((a >>> 24) * 0.45f) << 24);
+			return;
+		}
+		int white = a | rgb, dark = (int) ((a >>> 24) * 0.45f) << 24;
 		g.fill(x - gap - 5, y, x - gap - 1, y + 1, white);
 		g.fill(x + gap + 2, y, x + gap + 6, y + 1, white);
 		g.fill(x, y - gap - 5, x + 1, y - gap - 1, white);
@@ -74,6 +82,105 @@ public final class SightView {
 		g.fill(x + 1, y - gap - 5, x + 2, y - gap - 1, dark);
 		g.fill(x + 1, y + gap + 2, x + 2, y + gap + 6, dark);
 		g.fill(x, y, x + 1, y + 1, white);
+	}
+
+	/** The laser's colour on the gun in hand, white without one. */
+	private static int laserRgb(Minecraft mc) {
+		GunBuild b = GunBuild.of(mc.player.getMainHandItem());
+		com.sparky.lanternring.gunbench.GunParts.Part p = com.sparky.lanternring.gunbench.GunParts.byId(b.parts().getOrDefault("laser", ""));
+		return p == null ? 0xFFFFFF : p.rgb() & 0xFFFFFF;
+	}
+
+	/** One pixel with a dark shadow under and right of it. */
+	private static void px(GuiGraphicsExtractor g, int x0, int y0, int x1, int y1, int c, int dark) {
+		g.fill(x0 + 1, y0 + 1, x1 + 1, y1 + 1, dark);
+		g.fill(x0, y0, x1, y1, c);
+	}
+
+	/** 🎯 GUNFEEL: the other reticles; {@code gap} opens with the rounds' stray as the ticks do. */
+	private static void reticle(GuiGraphicsExtractor g, com.sparky.lanternring.client.LabSettings.Reticle r, int x, int y, int gap, int c, int dark) {
+		switch (r) {
+			case DOT -> px(g, x - 1, y - 1, x + 2, y + 2, c, dark);
+			case DOT_RING -> {
+				px(g, x, y, x + 1, y + 1, c, dark);
+				ring(g, x, y, Math.max(5, gap + 4), c, dark);
+			}
+			case CIRCLE -> ring(g, x, y, Math.max(4, gap + 3), c, dark);
+			case CHEVRON -> {
+				for (int i = 0; i < 5; i++) {
+					px(g, x - i, y + i, x - i + 1, y + i + 1, c, dark);
+					px(g, x + i, y + i, x + i + 1, y + i + 1, c, dark);
+				}
+			}
+			case T_CROSS -> {
+				px(g, x - gap - 6, y, x - gap - 1, y + 1, c, dark);
+				px(g, x + gap + 2, y, x + gap + 7, y + 1, c, dark);
+				px(g, x, y + gap + 2, x + 1, y + gap + 7, c, dark);
+				px(g, x, y, x + 1, y + 1, c, dark);
+			}
+			case BRACKETS -> {
+				int d = Math.max(4, gap + 3);
+				for (int sx = -1; sx <= 1; sx += 2)
+					for (int sy = -1; sy <= 1; sy += 2) {
+						int cx = x + sx * d, cy = y + sy * d;
+						px(g, Math.min(cx, cx - sx * 3), cy, Math.max(cx, cx - sx * 3) + 1, cy + 1, c, dark);
+						px(g, cx, Math.min(cy, cy - sy * 3), cx + 1, Math.max(cy, cy - sy * 3) + 1, c, dark);
+					}
+				px(g, x, y, x + 1, y + 1, c, dark);
+			}
+			case PLUS -> {
+				px(g, x - 2, y, x + 3, y + 1, c, dark);
+				px(g, x, y - 2, x + 1, y + 3, c, dark);
+			}
+			case DIAMOND -> {
+				int d = Math.max(3, gap + 2);
+				for (int i = 0; i <= d; i++) {
+					px(g, x - d + i, y - i, x - d + i + 1, y - i + 1, c, dark);
+					px(g, x + d - i, y - i, x + d - i + 1, y - i + 1, c, dark);
+					px(g, x - d + i, y + i, x - d + i + 1, y + i + 1, c, dark);
+					px(g, x + d - i, y + i, x + d - i + 1, y + i + 1, c, dark);
+				}
+			}
+			case X_CROSS -> {
+				for (int i = gap + 2; i < gap + 6; i++) {
+					px(g, x - i, y - i, x - i + 1, y - i + 1, c, dark);
+					px(g, x + i, y - i, x + i + 1, y - i + 1, c, dark);
+					px(g, x - i, y + i, x - i + 1, y + i + 1, c, dark);
+					px(g, x + i, y + i, x + i + 1, y + i + 1, c, dark);
+				}
+				px(g, x, y, x + 1, y + 1, c, dark);
+			}
+			case TRIANGLE -> {
+				for (int i = 0; i < 5; i++) {
+					px(g, x - i, y + i, x - i + 1, y + i + 1, c, dark);
+					px(g, x + i, y + i, x + i + 1, y + i + 1, c, dark);
+				}
+				px(g, x - 4, y + 4, x + 5, y + 5, c, dark);
+			}
+			case CROSS_DOT -> {
+				px(g, x - gap - 7, y, x - gap - 2, y + 1, c, dark);
+				px(g, x + gap + 3, y, x + gap + 8, y + 1, c, dark);
+				px(g, x, y - gap - 7, x + 1, y - gap - 2, c, dark);
+				px(g, x, y + gap + 3, x + 1, y + gap + 8, c, dark);
+				px(g, x - 1, y - 1, x + 2, y + 2, c, dark);
+			}
+			default -> {
+			}
+		}
+	}
+
+	/** A pixel ring of radius r round x, y. */
+	private static void ring(GuiGraphicsExtractor g, int x, int y, int r, int c, int dark) {
+		int steps = Math.max(16, r * 8);
+		int lx = Integer.MIN_VALUE, ly = 0;
+		for (int i = 0; i < steps; i++) {
+			double t = i * Math.PI * 2 / steps;
+			int px = x + (int) Math.round(Math.cos(t) * r), py = y + (int) Math.round(Math.sin(t) * r);
+			if (px == lx && py == ly) continue;
+			px(g, px, py, px + 1, py + 1, c, dark);
+			lx = px;
+			ly = py;
+		}
 	}
 
 	/** Black all round, a round opening with stepped edges, the tube's rim inside it, the hairs on the spot the round goes to. */

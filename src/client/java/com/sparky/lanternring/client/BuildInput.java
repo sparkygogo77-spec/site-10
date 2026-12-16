@@ -60,7 +60,7 @@ public final class BuildInput {
 		if (!choosing(mc)) return;
 		while (mc.options.keyAttack.consumeClick()) {
 			if (!ClientPlayNetworking.canSend(AnvilInputPayload.TYPE)) continue;
-			ClientPlayNetworking.send(new AnvilInputPayload(mc.player.isShiftKeyDown() ? AnvilInputPayload.BUILD_PREV : AnvilInputPayload.BUILD_NEXT));
+			ClientPlayNetworking.send(new AnvilInputPayload(com.sparky.lanternring.client.LanternShift.down() ? AnvilInputPayload.BUILD_PREV : AnvilInputPayload.BUILD_NEXT));
 		}
 	}
 
@@ -78,7 +78,7 @@ public final class BuildInput {
 			return false;
 		}
 		scrolled += amount;
-		boolean materials = mc.player.isShiftKeyDown();
+		boolean materials = com.sparky.lanternring.client.LanternShift.down();
 		while (Math.abs(scrolled) >= 1) {
 			boolean back = scrolled > 0;
 			scrolled -= back ? 1 : -1;

@@ -360,7 +360,7 @@ public final class SuperJumps {
 	 */
 	private static void prime(ServerPlayer p, Jump jump, boolean falling) {
 		if (!jump.primed) {
-			boolean crouch = falling && p.isShiftKeyDown();
+			boolean crouch = falling && com.sparky.lanternring.ShiftKey.held(p);
 			jump.primeTicks = jump.priming ? jump.primeTicks + 1 : 0;
 			if (!crouch && jump.primeTicks < Math.max(1, RingTuning.SUPER_JUMP_PRIME.ticks())) return;
 			jump.primed = true;

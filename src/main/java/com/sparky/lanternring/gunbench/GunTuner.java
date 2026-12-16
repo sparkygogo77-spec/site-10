@@ -121,6 +121,8 @@ public final class GunTuner {
 
 	/** How far the sights of this body are up, 0 to 1. */
 	public static float aimed(LivingEntity e, GunSpec s) {
+		// 🎯 GUNFEEL (J, 16 Dec): no sights while sprinting.
+		if (e.isSprinting()) return 0;
 		return e.isUsingItem() ? Mth.clamp((float) (e.getTicksUsingItem() / Math.max(1, s.aim_s * 20)), 0, 1) : 0;
 	}
 
@@ -128,8 +130,12 @@ public final class GunTuner {
 	public static double spread(LivingEntity e, GunSpec s, float aim, double heat) {
 		double still = Mth.lerp(aim * aim * (3 - 2 * aim), s.spread_hip, s.spread_aim);
 		double moves = e.getDeltaMovement().horizontalDistance();
-		if (!e.onGround() && !e.isInWater() && !e.isPassenger()) still *= 1.6;
-		else if (moves > 0.08) still *= e.isSprinting() ? 1.5 : 1.2;
+		// 🎯 GUNFEEL (J, 16 Dec: "the laser dot im holding up is that accurate"): a lit laser keeps running, sliding and
+		// jumping from opening the spread much.
+		GunBuild b = GunBuild.of(e.getMainHandItem());
+		double move = b.parts().containsKey("laser") && !b.dark() ? 0.25 : 1;
+		if (!e.onGround() && !e.isInWater() && !e.isPassenger()) still *= 1 + 0.6 * move;
+		else if (moves > 0.08) still *= 1 + (e.isSprinting() ? 0.5 : 0.2) * move;
 		else if (e.isCrouching()) still *= 0.75;
 		return still + heat * s.spread_grow * Mth.lerp(aim, 1, 0.6);
 	}
