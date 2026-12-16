@@ -2,6 +2,22 @@
 	"_readme": "The What's New book (WhatsNew.java). One entry per player-facing change, newest first within each date. Add new entries at the top with every jar. pass: the Blender pass label as written on the review site, or empty. steps: how to get there, one short line each. triggers: ids passed to WhatsNew.done (server) or sent by the client (lab.<row key>.<value> when a Ring Lab row is set); a trailing * matches any id starting with the rest. No triggers = ticked with Mark done only.",
 	"entries": [
 		{
+			"id": "wild_powers",
+			"date": "2026-12-16",
+			"pass": "WILDPOWERS · Rail spike, harpoon, meteor drop, gravity well",
+			"title": "Four wild ones: a rail spike rifle that pins, a chain harpoon, a meteor drop and a gravity well grenade",
+			"steps": [
+				"Combat tab (and on the ground at spawn in a test world): Rail Spike Rifle with spikes, Chain Harpoon, Meteor Core, Gravity Well Grenades.",
+				"Rail rifle: hold use until the third coil lights, let go. Shoot a mob standing in front of a wall or tree: it hangs pinned on the spike. Use on a spike to pull it out.",
+				"Harpoon: use to fire, hold use to reel a mob in (or yourself to a wall). With a mob close, swing your view fast: it flails round you and smashes others. Shift + use lets go.",
+				"Meteor core in hand, jump or fly 6+ blocks up, hold Shift: you dive and crater the ground, flinging what is near.",
+				"Gravity grenade: hold use, let go to throw. Four seconds of pull into a spinning ball, then everything is flung. /wild settings lists every number; /wild set changes one."
+			],
+			"triggers": [
+				"wild.*"
+			]
+		},
+		{
 			"id": "toolkit_saw",
 			"date": "2026-12-16",
 			"pass": "TOOLKIT · Chainsaw, axes and falling trees",

@@ -26,8 +26,10 @@ public abstract class FirstPersonHandsMixin {
 			PoseStack poseStack, SubmitNodeCollector collector, int light, CallbackInfo ci) {
 		// 🪚 The weight of an axe or a chainsaw in your hands (popped again at the end of the draw).
 		com.sparky.lanternring.client.toolkit.ToolFirstPerson.begin(hand, stack, poseStack, partialTick);
+		com.sparky.lanternring.powers.wild.client.WildMotion.begin(hand, stack, poseStack, partialTick);
 		// 🩸 A gun in the main hand, drawn before anything else.
 		if (com.sparky.lanternring.client.wound.GunFirstPerson.render(playerState, hand, equip, stack, poseStack, collector, light, partialTick)) {
+			com.sparky.lanternring.powers.wild.client.WildMotion.end(poseStack);
 			com.sparky.lanternring.client.toolkit.ToolFirstPerson.end(poseStack);
 			ci.cancel();
 			return;
@@ -51,6 +53,7 @@ public abstract class FirstPersonHandsMixin {
 			CorpsTint.restore(before);
 		}
 		if (drawn) {
+			com.sparky.lanternring.powers.wild.client.WildMotion.end(poseStack);
 			com.sparky.lanternring.client.toolkit.ToolFirstPerson.end(poseStack);
 			ci.cancel();
 		}
@@ -60,6 +63,7 @@ public abstract class FirstPersonHandsMixin {
 	private void lanternring$toolPoseEnd(PlayerRenderState playerState, FirstPersonHandsAndItemsRenderState handsState,
 			float partialTick, float xRot, InteractionHand hand, float swing, ItemStack stack, float equip,
 			PoseStack poseStack, SubmitNodeCollector collector, int light, CallbackInfo ci) {
+		com.sparky.lanternring.powers.wild.client.WildMotion.end(poseStack);
 		com.sparky.lanternring.client.toolkit.ToolFirstPerson.end(poseStack);
 	}
 }

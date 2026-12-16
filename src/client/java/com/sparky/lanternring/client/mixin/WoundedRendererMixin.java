@@ -23,6 +23,7 @@ public abstract class WoundedRendererMixin {
 		WoundedModel.extract(e, state, partial);
 		com.sparky.lanternring.client.wound.GunPoses.extract(e, state);
 		com.sparky.lanternring.client.toolkit.ToolPoses.extract(e, state);
+		com.sparky.lanternring.powers.wild.client.WildMotion.extract(e, state);
 	}
 
 	@Inject(method = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V", at = @At("HEAD"))
@@ -35,6 +36,7 @@ public abstract class WoundedRendererMixin {
 		WoundedModel.lieDown(state, stack);
 		com.sparky.lanternring.client.wound.CorpseClient.lie(state, stack);
 		com.sparky.lanternring.client.wound.SwayClient.lean(state, stack);
+		com.sparky.lanternring.powers.wild.client.WildMotion.rotate(state, stack);
 	}
 
 	/** What it holds and wears is hung on its arms as they are bent. */

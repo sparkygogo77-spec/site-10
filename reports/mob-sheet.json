@@ -7033,7 +7033,7 @@
         "known": true
       },
       "traits": {
-        "weight": 77.16375,
+        "weight": 124.54499,
         "speed": 4.0,
         "armour": "",
         "turns": 0.0,
@@ -7098,7 +7098,7 @@
         "known": true
       },
       "traits": {
-        "weight": 91.259995,
+        "weight": 121.67999,
         "speed": 4.0,
         "armour": "",
         "turns": 0.0,
@@ -7163,7 +7163,7 @@
         "known": true
       },
       "traits": {
-        "weight": 1140.4801,
+        "weight": 1520.6401,
         "speed": 4.0,
         "armour": "",
         "turns": 0.0,
@@ -7748,7 +7748,7 @@
         "known": true
       },
       "traits": {
-        "weight": 131.41441,
+        "weight": 84.240005,
         "speed": 4.0,
         "armour": "",
         "turns": 0.0,
@@ -7878,7 +7878,7 @@
         "known": true
       },
       "traits": {
-        "weight": 31.1904,
+        "weight": 41.04,
         "speed": 4.0,
         "armour": "",
         "turns": 0.0,
@@ -7942,7 +7942,7 @@
         "known": true
       },
       "traits": {
-        "weight": 243.00002,
+        "weight": 324.0,
         "speed": 4.0,
         "armour": "",
         "turns": 0.0,
@@ -7955,6 +7955,7 @@
         "thinks": "",
         "leather": [
           1,
+          2,
           2
         ],
         "written": false
@@ -8007,7 +8008,7 @@
         "known": true
       },
       "traits": {
-        "weight": 152.22241,
+        "weight": 225.06,
         "speed": 4.0,
         "armour": "",
         "turns": 0.0,
@@ -8072,7 +8073,7 @@
         "known": true
       },
       "traits": {
-        "weight": 1199.52,
+        "weight": 1213.8,
         "speed": 4.0,
         "armour": "",
         "turns": 0.0,
