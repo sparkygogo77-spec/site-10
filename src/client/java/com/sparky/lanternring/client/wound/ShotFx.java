@@ -105,7 +105,8 @@ public final class ShotFx {
 		// A bolt gun throws its case when the bolt is drawn, the others at once.
 		b.caseIn = gun.rpm_max < 100 ? 16 : 0;
 		BARRELS.add(b);
-		if (b.caseIn == 0) brass(mc, b);
+		// 🔍 VIEWMODEL: a revolver keeps its cases in the cylinder until it is reloaded (cases()).
+		if (b.caseIn == 0 && !keepsCases(gun)) brass(mc, b);
 	}
 
 	static void stop(WoundNet.Stop s) {
@@ -133,7 +134,109 @@ public final class ShotFx {
 		p.brass = true;
 		p.bounce = 0.46f;
 		p.spin = 0.9f;
+		thrown++;
 	}
+
+	/* ---------------- 🔍 VIEWMODEL: a revolver's cases on reload, and the look-over's sounds ---------------- */
+
+	/** Cases thrown out when a shot went off, and cases dropped out of a cylinder on a reload (for tests). */
+	public static int thrown, dropped;
+
+	/** guns.json {@code "ejects": "reload"}: a revolver, whose cases stay in until it is opened. */
+	public static boolean keepsCases(GunSpec gun) {
+		return gun != null && "reload".equals(gun.ejects);
+	}
+
+	/** What each player near was last seen doing with the gun in hand (its clip and when it began), so each start is heard once. */
+	private static final java.util.Map<Integer, Long> SEEN = new java.util.HashMap<>();
+
+	/** Something due a few ticks on: a sound or cases falling, for one player. */
+	private static final class Later {
+		final int who;
+		int in;
+		final Runnable run;
+
+		Later(int who, int in, Runnable run) {
+			this.who = who;
+			this.in = in;
+			this.run = run;
+		}
+	}
+
+	private static final List<Later> LATER = new ArrayList<>();
+
+	/** Each tick: every player near, their gun's clip; a new reload of a revolver drops its spent cases, a new look-over is heard. */
+	private static void watch(Minecraft mc) {
+		for (Iterator<Later> it = LATER.iterator(); it.hasNext(); ) {
+			Later l = it.next();
+			if (l.in-- > 0) continue;
+			it.remove();
+			if (mc.level.getEntity(l.who) instanceof LivingEntity) l.run.run();
+		}
+		for (var p : mc.level.players()) {
+			if (p.distanceToSqr(mc.player) > 48 * 48) continue;
+			var stack = p.getMainHandItem();
+			GunSpec gun = com.sparky.lanternring.client.gunbench.GunClient.spec(stack);
+			if (gun == null) {
+				SEEN.remove(p.getId());
+				continue;
+			}
+			com.sparky.lanternring.zombies.GunAnim a = GunModels.anim(stack);
+			long key = a.start() * 8 + a.clip();
+			Long was = SEEN.put(p.getId(), key);
+			if (was == null || was == key) continue;
+			int ticks = Math.max(1, a.ticks());
+			if (a.clip() == com.sparky.lanternring.zombies.GunAnim.INSPECT) heard(p.getId(), ticks);
+			else if ((a.clip() == com.sparky.lanternring.zombies.GunAnim.RELOAD || a.clip() == com.sparky.lanternring.zombies.GunAnim.RELOAD_EMPTY) && keepsCases(gun)) {
+				// The cylinder swings out about a quarter of the way in and the spent ones slide out under it.
+				int spent = a.clip() == com.sparky.lanternring.zombies.GunAnim.RELOAD_EMPTY ? gun.magazine(false) : Math.max(1, gun.magazine(false) - GunModels.rounds(stack));
+				int id = p.getId();
+				LATER.add(new Later(id, Math.round(ticks * 0.26f), () -> cases(mc, id, spent)));
+			}
+		}
+		SEEN.keySet().removeIf(id -> mc.level.getEntity(id) == null);
+	}
+
+	/** The spent cases of a revolver, slid out of its cylinder: they fall, ring on the floor and lie there. */
+	private static void cases(Minecraft mc, int who, int n) {
+		if (!(mc.level.getEntity(who) instanceof LivingEntity e)) return;
+		Vec3 look = e.getLookAngle(), right = look.cross(new Vec3(0, 1, 0));
+		if (right.lengthSqr() < 1e-4) right = new Vec3(1, 0, 0);
+		right = right.normalize().scale(e.getMainArm() == HumanoidArm.RIGHT ? 1 : -1);
+		Vec3 at = muzzle(e, 0.42f, 0.16f, 0.24f);
+		for (int i = 0; i < n; i++) {
+			double a = i * Math.PI * 2 / Math.max(1, n);
+			Vec3 spot = at.add(right.scale(Math.cos(a) * 0.012)).add(0, Math.sin(a) * 0.012, 0);
+			Vec3 v = new Vec3((R.nextFloat() - 0.5) * 0.03, -0.02 - R.nextFloat() * 0.03, (R.nextFloat() - 0.5) * 0.03).add(look.scale(-0.01)).add(e.getDeltaMovement());
+			Gibs.Piece p = Gibs.chip(spot, v, 0.034f, 0.017f, 0.017f, WoundTex.BRASS, 0xFFFFFFFF, 300);
+			p.brass = true;
+			p.bounce = 0.4f;
+			p.spin = 0.5f;
+			dropped++;
+		}
+		mc.level.playLocalSound(at.x, at.y, at.z, net.minecraft.sounds.SoundEvents.CHAIN_HIT, net.minecraft.sounds.SoundSource.PLAYERS, 0.35f, 1.9f, false);
+	}
+
+	/** The look-over is heard: a hand on the grip, the weight turned in the hand, a click, the weight back. */
+	private static void heard(int who, int ticks) {
+		Object[][] when = {{0f, net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_LEATHER.value(), 0.5f, 1.2f}, {0.22f, net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_IRON.value(), 0.35f, 1.5f},
+				{0.47f, net.minecraft.sounds.SoundEvents.LEVER_CLICK, 0.3f, 1.9f}, {0.6f, net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_CHAIN.value(), 0.35f, 1.3f},
+				{0.86f, net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_IRON.value(), 0.35f, 1.15f}};
+		for (Object[] w : when) {
+			net.minecraft.sounds.SoundEvent sound = (net.minecraft.sounds.SoundEvent) w[1];
+			float volume = (float) w[2], pitch = (float) w[3];
+			LATER.add(new Later(who, Math.round((float) w[0] * ticks), () -> {
+				Minecraft mc = Minecraft.getInstance();
+				if (!(mc.level.getEntity(who) instanceof LivingEntity e)) return;
+				Vec3 at = e.getEyePosition().add(e.getLookAngle().scale(0.4));
+				mc.level.playLocalSound(at.x, at.y, at.z, sound, net.minecraft.sounds.SoundSource.PLAYERS, volume, pitch + (R.nextFloat() - 0.5f) * 0.08f, false);
+				inspectSounds++;
+			}));
+		}
+	}
+
+	/** Look-over sounds played (for tests). */
+	public static int inspectSounds;
 
 	/* ---------------- the light at the muzzle ---------------- */
 
@@ -162,12 +265,15 @@ public final class ShotFx {
 	static void clear() {
 		AIR.clear();
 		BARRELS.clear();
+		SEEN.clear();
+		LATER.clear();
 		lit = null;
 		litIn = null;
 	}
 
 	static void tick(Minecraft mc) {
 		if (lit != null && --litLeft <= 0) dark();
+		if (mc.level != null && mc.player != null) watch(mc);
 		float t = now(mc);
 		AIR.removeIf(r -> t - r.at > 70 || t < r.at - 1 || r.far < Double.MAX_VALUE && (t - r.at) * r.vel.length() > r.far + tail(r) + 2);
 		for (Iterator<Barrel> it = BARRELS.iterator(); it.hasNext(); ) {
@@ -176,7 +282,7 @@ public final class ShotFx {
 				it.remove();
 				continue;
 			}
-			if (b.caseIn > 0 && --b.caseIn == 0) brass(mc, b);
+			if (b.caseIn > 0 && --b.caseIn == 0 && !keepsCases(b.gun)) brass(mc, b);
 			Vec3 at = muzzle(e, GunModels.rifle(b.gun) ? 1.25f : 1.0f, 0.22f, 0.12f);
 			if (b.left >= 16) {
 				// The puff the shot pushes out.

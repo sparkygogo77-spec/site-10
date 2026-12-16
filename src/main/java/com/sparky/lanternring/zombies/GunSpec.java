@@ -17,6 +17,8 @@ public final class GunSpec extends ZombieNumbers.Weapon implements Cloneable {
 	public double pitch = 1, flash = 1, smoke = 1, light_reach = 24, light_wide = 40, laser_reach = 48;
 	/** How it fires now: HitSettings.SINGLE, BURST or AUTO (only set on a gun as {@link com.sparky.lanternring.gunbench.GunTuner} works it out). */
 	public int mode;
+	/** 🔍 VIEWMODEL: when its spent cases come out: "fire" (thrown out each shot) or "reload" (a revolver: they stay in the cylinder until it is opened). */
+	public String ejects = "fire";
 
 	public GunSpec copy() {
 		try {

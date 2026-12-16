@@ -8,6 +8,7 @@ import com.sparky.lanternring.client.MarkupScreen;
 import com.sparky.lanternring.client.RingLabScreen;
 import com.sparky.lanternring.client.gunbench.BenchScreen;
 import com.sparky.lanternring.client.gunbench.GunClient;
+import com.sparky.lanternring.client.gunbench.ViewModel;
 import com.sparky.lanternring.client.gunbench.GunDraw;
 import com.sparky.lanternring.client.modview.ModelViewScreen;
 import com.sparky.lanternring.client.modview.Subject;
@@ -66,6 +67,7 @@ public class LabScreen extends Screen {
 	public enum Group {
 		LOOK("look", ".........", "..#####..", ".#.....#.", "#..###..#", "#..#.#..#", "#..###..#", ".#.....#.", "..#####..", "........."),
 		RING("ring", "...###...", "..#####..", ".##...##.", ".#.....#.", ".#.....#.", ".##...##.", "..#####..", "...###...", "........."),
+		VIEW("view", "##.....##", "#.......#", ".........", "....#....", "...###...", "....#....", ".........", "#.......#", "##.....##"),
 		RETICLE("reticle", "....#....", "....#....", "..#####..", "..#...#..", "###.#.###", "..#...#..", "..#####..", "....#....", "....#...."),
 		BARREL("barrel", ".........", ".........", "########.", "#......##", "########.", "......#..", ".........", ".........", "........."),
 		CAMO("camo", "##..###..", "##..###.#", "..##...##", "..##.##..", "###..##..", "###....##", "...###.##", "#..###...", "#......##"),
@@ -89,6 +91,7 @@ public class LabScreen extends Screen {
 
 	static {
 		for (String s : new String[] {"on", "design", "color", "size", "thickness", "gap", "opacity", "glow", "outline", "dynamic", "hide_aiming", "without_gun"}) SETTINGS.put("reticle." + s, Group.RETICLE);
+		for (String s : new String[] {"size", "hand", "fov", "place"}) SETTINGS.put("view." + s, Group.VIEW);
 		SETTINGS.put("gun.barrel", Group.BARREL);
 		SETTINGS.put("gun.camo", Group.CAMO);
 		for (String s : GunParts.SLOTS) if (!s.equals("barrel")) SETTINGS.put("gun.part." + s, Group.PARTS);
@@ -165,7 +168,7 @@ public class LabScreen extends Screen {
 
 	private List<Group> groups() {
 		String kind = special(stack);
-		if ("gun".equals(kind)) return List.of(Group.LOOK, Group.RETICLE, Group.BARREL, Group.CAMO, Group.PARTS, Group.VERSIONS, Group.AUDIT, Group.DRAW, Group.MARKS);
+		if ("gun".equals(kind)) return List.of(Group.LOOK, Group.VIEW, Group.RETICLE, Group.BARREL, Group.CAMO, Group.PARTS, Group.VERSIONS, Group.AUDIT, Group.DRAW, Group.MARKS);
 		if ("ring".equals(kind)) return List.of(Group.LOOK, Group.RING, Group.RETICLE, Group.AUDIT, Group.DRAW, Group.MARKS);
 		return List.of(Group.LOOK, Group.RETICLE, Group.AUDIT, Group.DRAW, Group.MARKS);
 	}
@@ -260,6 +263,7 @@ public class LabScreen extends Screen {
 		y = switch (group) {
 			case LOOK -> look(g, y);
 			case RING -> ring(g, y);
+			case VIEW -> view(g, y);
 			case RETICLE -> reticle(g, y);
 			case BARREL -> barrel(g, y);
 			case CAMO -> camo(g, y);
@@ -598,6 +602,48 @@ public class LabScreen extends Screen {
 	private void change(Runnable r) {
 		r.run();
 		Reticle.save();
+	}
+
+	/** Whether this lab already told the What's New book a View setting was changed (once per lab, not every slider step). */
+	private boolean toldView;
+
+	/**
+	 * 🔍 VIEWMODEL: how this gun sits in first person, for this player: its size, the hand's size, its own field of view (apart
+	 * from the world's, so Quake Pro does not stretch it) and where it is held. U moves it round the places in game too.
+	 */
+	private int view(GuiGraphicsExtractor g, int y) {
+		GunSpec gun = GunClient.spec(stack);
+		if (gun == null) return y;
+		ViewModel.Settings v = ViewModel.get(gun.id);
+		y = heading(g, say("group.view"), y);
+		y = words(g, say("view.words"), y, GREY);
+		y = slider(g, "view.size", say("set.view.size"), v.size, ViewModel.SIZE_MIN, ViewModel.SIZE_MAX, "%.2fx", y, x -> viewChange(() -> v.size = Math.round(x * 20) / 20f));
+		y = slider(g, "view.hand", say("set.view.hand"), v.hand, ViewModel.HAND_MIN, ViewModel.HAND_MAX, "%.2fx", y, x -> viewChange(() -> v.hand = Math.round(x * 20) / 20f));
+		y = slider(g, "view.fov", say("set.view.fov"), v.fov, ViewModel.FOV_MIN, ViewModel.FOV_MAX, "%.0f°", y, x -> viewChange(() -> v.fov = Math.round(x)));
+		y = row(g, "view.place", say("set.view.place"), say("view.place." + v.place), y, () -> viewChange(() -> v.place = ViewModel.Place.of(v.place).next(-1).id),
+				() -> viewChange(() -> v.place = ViewModel.Place.of(v.place).next(1).id));
+		int x = panel.x() + 6, w = (panel.w() - 12 - 8) / 3;
+		for (int i = 0; i < ViewModel.Place.values().length; i++) {
+			ViewModel.Place p = ViewModel.Place.values()[i];
+			button(g, say("view.place." + p.id), x + i * (w + 4), y, w, 15, p.id.equals(v.place), true, () -> viewChange(() -> v.place = p.id));
+		}
+		y += 19;
+		button(g, say("view.reset"), x, y, panel.w() - 12, 15, false, true, () -> {
+			ViewModel.reset(gun.id);
+			status = say("view.reset_done").getString();
+		});
+		y += 19;
+		y = words(g, say("view.keys"), y, DIM);
+		return y;
+	}
+
+	private void viewChange(Runnable r) {
+		r.run();
+		ViewModel.save();
+		if (!toldView) {
+			toldView = true;
+			com.sparky.lanternring.client.WhatsNewClient.tell("viewmodel.lab");
+		}
 	}
 
 	/** The parts of one slot, round and round. */

@@ -36,6 +36,18 @@ public abstract class CameraMixin {
 	@Shadow
 	public abstract net.minecraft.world.entity.Entity entity();
 
+	/**
+	 * 🔍 VIEWMODEL: the gun in hand is drawn with its own field of view (gun lab, View), apart from the world's: the game draws
+	 * hands at 70 degrees whatever the world's is, and this swaps the 70 for the one set for that gun, keeping the game's own
+	 * squeeze under water or when dying.
+	 */
+	@org.spongepowered.asm.mixin.injection.Inject(method = "calculateHudFov", at = @At("RETURN"), cancellable = true)
+	private void lanternring$gunFov(float partial, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Float> cir) {
+		Float own = com.sparky.lanternring.client.gunbench.ViewModel.heldFov();
+		if (own != null) cir.setReturnValue(cir.getReturnValueF() * own / net.minecraft.client.Camera.BASE_HUD_FOV);
+		com.sparky.lanternring.client.gunbench.ViewModel.drawnFov = cir.getReturnValueF();
+	}
+
 	/** 🌙 MOONFLIGHT: the view drifts toward the moon before the camera reads it. */
 	@Inject(method = "alignWithEntity", at = @At("HEAD"))
 	private void lanternring$moonGuide(float partialTicks, CallbackInfo ci) {

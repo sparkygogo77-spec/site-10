@@ -2,6 +2,22 @@
 	"_readme": "The What's New book (WhatsNew.java). One entry per player-facing change, newest first within each date. Add new entries at the top with every jar. pass: the Blender pass label as written on the review site, or empty. steps: how to get there, one short line each. triggers: ids passed to WhatsNew.done (server) or sent by the client (lab.<row key>.<value> when a Ring Lab row is set); a trailing * matches any id starting with the rest. No triggers = ticked with Mark done only.",
 	"entries": [
 		{
+			"id": "viewmodel",
+			"date": "2026-12-16",
+			"pass": "VIEWMODEL · Your gun in first person",
+			"title": "A bigger gun and a smaller hand, three places to hold it, size sliders, the gun's own field of view and a look-over key",
+			"steps": [
+				"Every gun is drawn bigger in first person and the hand smaller.",
+				"B with a gun in hand, View: Gun size, Hand size, Gun field of view and Held at (centre, right corner, low). Saved per gun, for you.",
+				"U in game moves the gun round the three places; it slides there. Aiming still brings the sights to the middle, level.",
+				"I looks the gun over (turned to show both sides), with its sounds; everyone near hears it.",
+				"The magnum keeps its cases in the cylinder when it fires; they fall out when you reload."
+			],
+			"triggers": [
+				"viewmodel.*"
+			]
+		},
+		{
 			"id": "toolkit_saw",
 			"date": "2026-12-16",
 			"pass": "TOOLKIT · Chainsaw, axes and falling trees",

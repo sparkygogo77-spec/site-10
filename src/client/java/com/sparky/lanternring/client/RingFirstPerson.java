@@ -419,7 +419,7 @@ public final class RingFirstPerson {
 	}
 
 	/** As above, the arm drawn {@code scale} times its size about the fist. */
-	static void aimArm(PoseStack poseStack, ModelPart armPart, boolean right, boolean slim, float swing, float equip,
+	public static void aimArm(PoseStack poseStack, ModelPart armPart, boolean right, boolean slim, float swing, float equip,
 			Vector3f fistAt, Vector3f elbowAt, Vector3f backDir, float scale) {
 		float f = right ? 1f : -1f;
 		// A punch: the fist darts forward and in, then comes back.
