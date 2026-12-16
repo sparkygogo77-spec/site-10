@@ -48,7 +48,7 @@ public class BossShotsTest implements FabricClientGameTest {
 			});
 			int n = 0;
 			for (BossPlan plan : Bosses.PLANS) {
-				if (System.getenv("LR_BOSS") != null && !System.getenv("LR_BOSS").equals(plan.key())) continue;
+				if (System.getenv("LR_BOSS") != null && !System.getenv("LR_BOSS").contains(plan.key())) continue;
 				int cx = o.getX() + 500 * ++n, cz = o.getZ(), fy = o.getY();
 				int r = (int) Math.min(70, plan.radius() + 6);
 				s.runCommand("forceload add " + (cx - r) + " " + (cz - r) + " " + (cx + r) + " " + (cz + r));
@@ -97,7 +97,7 @@ public class BossShotsTest implements FabricClientGameTest {
 					ctx.waitTicks(m.windup() / 2 + 10);
 				}
 				// the last boss's arena is where the downed picture is taken
-				if (n == Bosses.PLANS.size() || System.getenv("LR_BOSS") != null) {
+				if (plan.key().equals("dragon")) {
 					s.runOnServer(server -> {
 						ServerPlayer p = player(server);
 						BossFight f = Bosses.fight(boss[0]);

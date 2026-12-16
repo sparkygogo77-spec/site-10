@@ -2231,6 +2231,7 @@
 	"boss.lanternring.solo.on": "Boss solo mode on: wards and grabs give way to one player.",
 	"boss.lanternring.solo.off": "Boss solo mode off: bosses need two.",
 	"boss.lanternring.hud.holder": "%s holds its eye",
+	"boss.lanternring.hud.holder.you": "You hold its eye: let your friend strike its back",
 	"boss.lanternring.hud.weak": "Its back is open!",
 	"boss.lanternring.hud.seals": "Seals %s/2 · %s%%",
 	"boss.lanternring.hud.rings": "Full rings %s/%s · %s%%",

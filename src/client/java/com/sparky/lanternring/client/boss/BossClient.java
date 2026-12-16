@@ -228,7 +228,7 @@ public final class BossClient {
 		if (s.grabbed() >= 0) out.add(Component.translatable("boss.lanternring.hud.grabbed", name(mc, s.grabbed())));
 		if (s.lock() == 1) out.add(Component.translatable("boss.lanternring.hud.seals", Integer.bitCount(s.seals() & 3), s.sealProgress()));
 		if (s.lock() == 2) out.add(Component.translatable("boss.lanternring.hud.rings", s.ringHave(), s.ringNeed(), s.ringProgress()));
-		if (s.holder() >= 0) out.add(Component.translatable("boss.lanternring.hud.holder", name(mc, s.holder())));
+		if (s.holder() >= 0) out.add(mc.player != null && s.holder() == mc.player.getId() ? Component.translatable("boss.lanternring.hud.holder.you") : Component.translatable("boss.lanternring.hud.holder", name(mc, s.holder())));
 		if (s.weak() && mc.player != null && s.holder() != mc.player.getId()) out.add(Component.translatable("boss.lanternring.hud.weak"));
 		return out;
 	}
