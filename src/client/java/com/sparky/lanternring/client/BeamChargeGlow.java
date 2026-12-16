@@ -318,6 +318,8 @@ public final class BeamChargeGlow {
 		// The heart: solid white-hot light, a few cubes turned against each other so it reads round.
 		ModelPart knot = PARTS.computeIfAbsent("knot", k2 -> part(-1f, -1f, -1f, 2f, 2f, 2f, 0.25f));
 		float core = (firstPerson ? 1.6f + 1.4f * Math.min(s, 1.3f) : 1.8f + 2.8f * s) * throb;
+		// 💚 RINGLAB: with the grooves on, the face shows only them (note 56); the light escapes round it instead.
+		if (grooves()) core = 0f;
 		int corpsRgb = CorpsTint.current().rgb;
 		RenderType heart = RenderTypes.entityTranslucentEmissive(SUN_CORE);
 		for (int i = 0; i < 3; i++) {
@@ -366,6 +368,10 @@ public final class BeamChargeGlow {
 			}
 		}
 		poseStack.popPose();
+	}
+
+	private static boolean grooves() {
+		return LabSettings.get().chargeRings != LabSettings.ChargeRings.OFF;
 	}
 
 	/** 💚 RINGLAB: the grooves' rings, inner to outer, and how many blocks each holds. */
@@ -451,8 +457,9 @@ public final class BeamChargeGlow {
 		ModelPart ray = PARTS.computeIfAbsent("ray", k -> part(-0.25f, -0.25f, 0f, 0.5f, 0.5f, 1f, 0f));
 		ModelPart knot = PARTS.computeIfAbsent("knot", k -> part(-1f, -1f, -1f, 2f, 2f, 2f, 0.25f));
 
-		// The dark heart: light goes in and doesn't come out.
-		float heart = (firstPerson ? 0.55f : 0.7f) + 0.15f * strength;
+		// The dark heart: light goes in and doesn't come out. Not with the grooves on (J, note 56: the grooves lighting up
+		// "is all thats done to the face"): it would hide the inner rings.
+		float heart = grooves() ? 0f : (firstPerson ? 0.55f : 0.7f) + 0.15f * strength;
 		poseStack.pushPose();
 		poseStack.rotateDegrees(com.mojang.math.Axis.YP, time * 2f);
 		poseStack.scale(heart, heart, heart);
