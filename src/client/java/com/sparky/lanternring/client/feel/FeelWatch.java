@@ -25,6 +25,9 @@ public final class FeelWatch implements FeelEvents {
 	private static double peakY = Double.NaN;
 	private static float lastHealth = -1;
 	private static int strokeTimer;
+	/** Each big beast's last state (its roar and strike are felt as they start). */
+	private static final Map<Integer, Integer> STATES = new HashMap<>();
+
 	/** Each tall creature's last footfall beat. */
 	private static final Map<Integer, Long> BEATS = new HashMap<>();
 
@@ -142,18 +145,33 @@ public final class FeelWatch implements FeelEvents {
 		float minH = Feel.num("footfall.min_height", 2.6f), fullH = Feel.num("footfall.full_height", 6f);
 		double radius = Feel.num("footfall.radius", 28f);
 		Map<Integer, Long> seen = new HashMap<>();
-		for (LivingEntity e : mc.level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(radius))) {
+		Map<Integer, Integer> states = new HashMap<>();
+		// MODPOLISH: the reach grows with height (a 120-block Cthulhu is felt from far off; a 3-block bear only close by)
+		for (LivingEntity e : mc.level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(radius * 5))) {
 			if (e == p || e.getBbHeight() < minH || !e.isAlive()) continue;
+			double reach = radius * Math.max(1, Math.sqrt(e.getBbHeight() / fullH));
+			if (e.distanceTo(p) > reach) continue;
+			// a big creature's roar or strike: the screen takes it, as on the moon
+			if (e instanceof com.sparky.lanternring.mob.Beast b) {
+				int st = b.state(), was = STATES.getOrDefault(e.getId(), -1);
+				states.put(e.getId(), st);
+				if (st != was && (st == com.sparky.lanternring.mob.Beast.SPECIAL || st == com.sparky.lanternring.mob.Beast.ATTACK) && e.getBbHeight() >= fullH) {
+					float r = FeelMath.footfall(e.distanceTo(p), reach, e.getBbHeight(), minH, fullH);
+					if (r > 0.02f) Feel.post(st == com.sparky.lanternring.mob.Beast.SPECIAL ? "moon_roar" : "moon_slam", r, e.position());
+				}
+			}
 			long beat = beat(e);
 			Long last = BEATS.get(e.getId());
 			seen.put(e.getId(), beat);
 			if (last == null || beat <= last || beat - last > 2 || !e.onGround()) continue;
-			float s = FeelMath.footfall(e.distanceTo(p), radius, e.getBbHeight(), minH, fullH);
+			float s = FeelMath.footfall(e.distanceTo(p), reach, e.getBbHeight(), minH, fullH);
 			if (s > 0.02f) Feel.post("footfall", s, e.position());
 			if (e.isInWater()) WaterRings.splash(e, 1f);
 		}
 		BEATS.clear();
 		BEATS.putAll(seen);
+		STATES.clear();
+		STATES.putAll(states);
 	}
 
 	/**
