@@ -107,6 +107,8 @@ public final class Ballistics {
 			if (!h.isEmpty()) d = Math.min(d, h.get(0).in().distanceTo(eye));
 		}
 		Vec3 barrel = d < 2.2 ? eye.add(look.scale(0.2)) : barrel(p, eye, look);
+		// 🩸 BODIES: the dead hear it from far off.
+		com.sparky.lanternring.body.Hordes.heard(p);
 		fire(level, p, gun, upgraded, damageX, barrel, stray(level.getRandom(), eye.add(look.scale(Math.max(d, 0.8))).subtract(barrel).normalize(), spread));
 	}
 
@@ -146,7 +148,8 @@ public final class Ballistics {
 	}
 
 	private static boolean target(Entity x) {
-		return x instanceof LivingEntity l ? l.isAlive() && !x.isSpectator() : x instanceof com.sparky.lanternring.carriage.HopeCarriage && !x.isRemoved();
+		// 🩸 BODIES: a body that stays still takes rounds.
+		return x instanceof LivingEntity l ? (l.isAlive() || com.sparky.lanternring.body.Corpses.is(l)) && !x.isSpectator() : x instanceof com.sparky.lanternring.carriage.HopeCarriage && !x.isRemoved();
 	}
 
 	private static void tick(MinecraftServer server) {

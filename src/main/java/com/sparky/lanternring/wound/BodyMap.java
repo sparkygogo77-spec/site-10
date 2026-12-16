@@ -66,6 +66,9 @@ public final class BodyMap {
 		// A dragon is drawn the way it flew a moment ago, and the wrong way round.
 		if (e instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon d) return new Matrix4f().rotateY(-d.flightHistory.get(7).yRot() * Mth.DEG_TO_RAD);
 		Matrix4f m = new Matrix4f().rotateY((180 - (e instanceof LivingEntity l && !(e instanceof com.sparky.lanternring.ally.DragonConstruct) ? l.yBodyRot : e.getYRot())) * Mth.DEG_TO_RAD);
+		// 🩸 BODIES: a body that stays lies as it fell, on both sides alike.
+		com.sparky.lanternring.body.CorpseState dead = e instanceof LivingEntity l && l.isDeadOrDying() ? com.sparky.lanternring.body.CorpseState.of(e) : null;
+		if (dead != null && !(e instanceof Rotwalker)) return com.sparky.lanternring.body.CorpseState.lying(m, dead, e.getType().getDimensions().width() * (e instanceof LivingEntity l2 ? l2.getScale() : 1), 1);
 		if (!ownCrawl && Wounds.of(e).drags() && shape(e) == Shape.PERSON) lieDown(m);
 		return m;
 	}
@@ -207,15 +210,15 @@ public final class BodyMap {
 	}
 
 	/** Where along a limb its lower half and its end begin (0 at the top, 1 at the end). */
-	public static final float ELBOW = 0.46f, WRIST = 0.78f;
+	public static final float ELBOW = 0.46f, WRIST = 0.78f, SHOULDER = 0.07f;
 
 	/** How much of a limb is left (0..1 from the top). */
 	public static float left(Wounds w, int limb) {
 		return switch (limb) {
-			case ARM_L -> w.off(BodyPart.LOWER_ARM_LEFT) ? ELBOW : w.off(BodyPart.HAND_LEFT) ? WRIST : 1;
-			case ARM_R -> w.off(BodyPart.LOWER_ARM_RIGHT) ? ELBOW : w.off(BodyPart.HAND_RIGHT) ? WRIST : 1;
-			case LEG_L -> w.off(BodyPart.LOWER_LEG_LEFT) ? ELBOW : w.off(BodyPart.FOOT_LEFT) ? WRIST : 1;
-			case LEG_R -> w.off(BodyPart.LOWER_LEG_RIGHT) ? ELBOW : w.off(BodyPart.FOOT_RIGHT) ? WRIST : 1;
+			case ARM_L -> w.off(BodyPart.UPPER_ARM_LEFT) ? SHOULDER : w.off(BodyPart.LOWER_ARM_LEFT) ? ELBOW : w.off(BodyPart.HAND_LEFT) ? WRIST : 1;
+			case ARM_R -> w.off(BodyPart.UPPER_ARM_RIGHT) ? SHOULDER : w.off(BodyPart.LOWER_ARM_RIGHT) ? ELBOW : w.off(BodyPart.HAND_RIGHT) ? WRIST : 1;
+			case LEG_L -> w.off(BodyPart.UPPER_LEG_LEFT) ? SHOULDER : w.off(BodyPart.LOWER_LEG_LEFT) ? ELBOW : w.off(BodyPart.FOOT_LEFT) ? WRIST : 1;
+			case LEG_R -> w.off(BodyPart.UPPER_LEG_RIGHT) ? SHOULDER : w.off(BodyPart.LOWER_LEG_RIGHT) ? ELBOW : w.off(BodyPart.FOOT_RIGHT) ? WRIST : 1;
 			default -> 1;
 		};
 	}

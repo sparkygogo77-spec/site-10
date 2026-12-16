@@ -19,7 +19,9 @@
 		"WorldDimensionsMixin",
 		"WebbedBowArmMixin",
 		"WebbedMouthMixin",
-		"WebbedSightMixin"
+		"WebbedSightMixin",
+		"CorpseKeepMixin",
+		"CorpseSolidMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

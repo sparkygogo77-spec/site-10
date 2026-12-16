@@ -54,6 +54,7 @@ public final class WoundClient {
 		Gibs.clear();
 		Holes.clear();
 		Drops.clear();
+		CorpseClient.clear();
 		ShotFx.clear();
 	}
 
@@ -75,6 +76,7 @@ public final class WoundClient {
 		Gibs.tick(mc.level);
 		Holes.tick(mc.level);
 		Drops.tick(mc);
+		CorpseClient.tick(mc);
 		ShotFx.tick(mc);
 	}
 }
