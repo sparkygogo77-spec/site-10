@@ -303,7 +303,7 @@
    "id": "barrel_threaded",
    "slot": "barrel",
    "on": [ "pistol", "rifle" ],
-   "change": { "aim_time": "x0.98" }
+   "change": { "aim_time": "x0.95" }
   },
    {
    "id": "barrel_long",

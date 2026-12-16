@@ -80,7 +80,8 @@ public class GunBenchServerTest {
 				check(h, moved, g.id + ": " + id + " changes nothing");
 				check(h, n(p) > 0, id + " says no number");
 			}
-			check(h, real >= 2, g.id + " has only " + real + " parts for its " + slot);
+			// 🔀 MERGEALL9: GUNLAB's magnum is a revolver: a cylinder, no magazine to swap.
+			check(h, real >= 2 || (g.id.equals("magnum") && slot.equals("mag")), g.id + " has only " + real + " parts for its " + slot);
 		}
 		System.out.println("[bench] " + tried + " parts tried on " + Guns.all());
 		h.succeed();
@@ -101,7 +102,8 @@ public class GunBenchServerTest {
 					if (p == null) continue;
 					check(h, Rig.get("part_" + id).n > 0, "no model of " + id);
 					GunParts.Mount m = GunParts.mount(g.id, p, false);
-					check(h, m.at() != null || g.id.equals(Guns.M1911), id + " has no place on " + g.id);
+					// 🔀 MERGEALL9: GUNLAB's barrels go on the tip of the gun's own barrel (GunDraw.tip), not a fitted place.
+					check(h, m.at() != null || g.id.equals(Guns.M1911) || slot.equals("barrel"), id + " has no place on " + g.id);
 					if (p.hides != null) check(h, names.contains(p.hides), g.id + " has no " + p.hides);
 				}
 			}
