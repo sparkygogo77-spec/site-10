@@ -105,7 +105,8 @@ final class BlueRescue {
 		}
 	}
 
-	private static final Map<BlockPos, Site> SITES = new HashMap<>();
+	/** 🌐 MPSYNC: keyed by dimension and position, so two lanterns at the same x/y/z in two dimensions never share one. */
+	private static final Map<net.minecraft.core.GlobalPos, Site> SITES = new HashMap<>();
 	/** Tag on everyone the squad has lifted: they never take fall damage afterwards (J: no fall damage bubbles). */
 	private static final String LIFTED = "lanternring.blue_lifted";
 	/** Players lifted in, and the game time until which they take no fall damage. */
@@ -126,15 +127,15 @@ final class BlueRescue {
 						|| PLAYERS_SAFE.getOrDefault(entity.getUUID(), Long.MIN_VALUE) >= entity.level().getGameTime())));
 	}
 
-	static Site site(BlockPos lantern) {
-		return SITES.computeIfAbsent(lantern, Site::new);
+	static Site site(ServerLevel level, BlockPos lantern) {
+		return SITES.computeIfAbsent(net.minecraft.core.GlobalPos.of(level.dimension(), lantern.immutable()), k -> new Site(lantern.immutable()));
 	}
 
 	/** Whether this villager is carrying someone in (it finishes before it fights). */
 	static boolean carrying(CorpsVillager v) {
 		BlockPos post = v.squadPost();
 		if (post == null) return false;
-		Site s = SITES.get(post);
+		Site s = SITES.get(net.minecraft.core.GlobalPos.of(v.level().dimension(), post));
 		Carry c = s == null ? null : s.carrying.get(v.getUUID());
 		return c != null && c.stage != Stage.FETCH;
 	}
@@ -264,7 +265,7 @@ final class BlueRescue {
 	 * free to go. The squad stays on guard; the next monster attack starts a new rescue.
 	 */
 	static boolean release(ServerLevel level, BlockPos lantern, net.minecraft.world.entity.player.Player by) {
-		Site s = SITES.get(lantern);
+		Site s = SITES.get(net.minecraft.core.GlobalPos.of(level.dimension(), lantern));
 		if (s == null || s.centre == null || s.released) return false;
 		s.released = true;
 		openDome(level, s);

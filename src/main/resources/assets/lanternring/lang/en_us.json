@@ -250,6 +250,7 @@
 	"updates.lanternring.check": "Save & check",
 	"updates.lanternring.download": "Download",
 	"screen.lanternring.tuning": "Ring Lab: Durations",
+	"tuning.lanternring.not_yours": "Only the world's owner or an operator can change the ring's durations on this server.",
 	"tuning.lanternring.hint": "Seconds. Type a value or use - and +. Changed values are green.",
 	"tuning.lanternring.footer": "Applies in singleplayer. Servers read config/lanternring-tuning.json",
 	"tuning.lanternring.reset": "Reset all",

@@ -95,7 +95,8 @@ public final class FlyingFlurries {
 	}
 
 	private static final Map<UUID, Flurry> FLURRIES = new HashMap<>();
-	private static final Map<Integer, Flight> FLIGHTS = new HashMap<>();
+	/** 🌐 MPSYNC: keyed by the body's UUID, not its entity number, which another world can hand out again. */
+	private static final Map<java.util.UUID, Flight> FLIGHTS = new HashMap<>();
 	/** Targets that regained control: no fall damage until this tick, so they land on their feet. */
 	private static final Map<LivingEntity, Integer> SOFT = new HashMap<>();
 
@@ -111,6 +112,12 @@ public final class FlyingFlurries {
 			Flurry f = FLURRIES.remove(handler.player.getUUID());
 			if (f != null && f.hadGravity) f.target.setNoGravity(false);
 		});
+		// 🌐 MPSYNC: nothing of one world's flurries follows into the next world opened in this game.
+		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(s -> {
+			FLURRIES.clear();
+			FLIGHTS.clear();
+			SOFT.clear();
+		});
 	}
 
 	/** Whether this player is in a flying flurry's string right now. */
@@ -121,7 +128,7 @@ public final class FlyingFlurries {
 	/** A melee hit: starts the string if they're ring-flying and the target is free. */
 	static void start(ServerPlayer p, LivingEntity target) {
 		if (!p.getAbilities().flying || p.isSpectator() || CombatMoves.chargedRing(p).isEmpty()) return;
-		if (FLURRIES.containsKey(p.getUUID()) || FLIGHTS.containsKey(target.getId()) || target instanceof Player || !target.isAlive()
+		if (FLURRIES.containsKey(p.getUUID()) || FLIGHTS.containsKey(target.getUUID()) || target instanceof Player || !target.isAlive()
 				|| CombatMoves.spared(target, p)) return;
 		for (Flurry other : FLURRIES.values()) if (other.target == target) return;
 		Corps corps = Corps.of(CombatMoves.chargedRing(p));
@@ -162,7 +169,7 @@ public final class FlyingFlurries {
 		}
 		Vec3 vel = p.getLookAngle().scale(LAUNCH_SPEED);
 		Flight flight = new Flight(f.level, f.target, p, f.corps, vel, f.hadGravity);
-		FLIGHTS.put(f.target.getId(), flight);
+		FLIGHTS.put(f.target.getUUID(), flight);
 		Corps before = Corps.enter(f.corps);
 		try {
 			CombatMoves.send(f.level, Kind.FLURRY_LAUNCH, flight.pos, flight.pos.add(vel), (float) LAUNCH_SPEED, 0, p, f.target.getId());
@@ -323,6 +330,6 @@ public final class FlyingFlurries {
 
 	/** Whether this entity is flying from a backfist right now. */
 	public static boolean launched(Entity e) {
-		return FLIGHTS.containsKey(e.getId());
+		return FLIGHTS.containsKey(e.getUUID());
 	}
 }

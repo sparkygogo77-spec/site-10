@@ -77,7 +77,8 @@ public final class BlueSquad {
 	/** Villagers whose attack was looked into lately (game time), so a fight doesn't scan for lanterns every hit. */
 	private static final java.util.Map<java.util.UUID, Long> ALARMED = new java.util.HashMap<>();
 	/** When each lantern last sent a squad out (game time). */
-	private static final java.util.Map<BlockPos, Long> CALLED = new java.util.HashMap<>();
+	/** 🌐 MPSYNC: keyed by dimension and position, so two lanterns at the same x/y/z in two dimensions never share one. */
+	private static final java.util.Map<net.minecraft.core.GlobalPos, Long> CALLED = new java.util.HashMap<>();
 	/** How often one villager's attack is looked into, in ticks. */
 	private static final int ALARM_EVERY = 100;
 
@@ -124,7 +125,7 @@ public final class BlueSquad {
 		if (ALARMED.size() > 512) ALARMED.values().removeIf(t -> now - t > ALARM_EVERY);
 		BlockPos lantern = nearestBlueLantern(level, victim.blockPosition(), (int) CLEAR_RADIUS);
 		if (lantern == null || squadOut(level, lantern)) return;
-		Long called = CALLED.get(lantern);
+		Long called = CALLED.get(net.minecraft.core.GlobalPos.of(level.dimension(), lantern));
 		if (called != null && now - called < RingTuning.BLUE_SQUAD_REST.ticks()) return;
 		callOut(level, lantern);
 	}
@@ -156,7 +157,7 @@ public final class BlueSquad {
 	/** Calls a rescue squad out of the Blue lantern at {@code lantern}: they fly out one by one. */
 	public static void callOut(ServerLevel level, BlockPos lantern) {
 		long now = level.getGameTime();
-		CALLED.put(lantern.immutable(), now);
+		CALLED.put(net.minecraft.core.GlobalPos.of(level.dimension(), lantern.immutable()), now);
 		for (int i = 0; i < SQUAD.length; i++) PENDING.add(new Pending(level, lantern.immutable(), SQUAD[i], i, now + (long) i * STAGGER));
 		level.playSound(null, lantern, SoundEvents.BEACON_POWER_SELECT, SoundSource.NEUTRAL, 2f, 0.8f);
 		for (ServerPlayer p : level.players()) {
@@ -226,7 +227,7 @@ public final class BlueSquad {
 			threat = nearestThreat(level, c, v.position());
 			v.setSquadFocus(threat);
 		}
-		BlueRescue.Site site = BlueRescue.site(post);
+		BlueRescue.Site site = BlueRescue.site(level, post);
 		BlueRescue.tickSite(level, site, threat != null);
 		switch (v.squadRole()) {
 			case FLYER -> {

@@ -68,7 +68,8 @@ final class BlueClearing {
 		boolean done;
 	}
 
-	private static final Map<BlockPos, Job> JOBS = new HashMap<>();
+	/** 🌐 MPSYNC: keyed by dimension and position, so two lanterns at the same x/y/z in two dimensions never share one. */
+	private static final Map<net.minecraft.core.GlobalPos, Job> JOBS = new HashMap<>();
 
 	private BlueClearing() {
 	}
@@ -80,7 +81,7 @@ final class BlueClearing {
 	/** Every tick of a quiet rescue spot. */
 	static void tick(ServerLevel level, BlockPos lantern, BlockPos centre, long quietFor) {
 		if (quietFor < START_AFTER) return;
-		Job job = JOBS.computeIfAbsent(lantern, k -> new Job());
+		Job job = JOBS.computeIfAbsent(net.minecraft.core.GlobalPos.of(level.dimension(), lantern.immutable()), k -> new Job());
 		long now = level.getGameTime();
 		if (job.lift == null) {
 			if (job.done && now % 200 != 0) return;

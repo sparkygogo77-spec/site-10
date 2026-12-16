@@ -39,7 +39,8 @@ public final class Wonders {
 
 	private static final List<Act> ACTS = new ArrayList<>();
 	private static final List<Integer> AGES = new ArrayList<>();
-	private static final Set<Integer> LIVE = new HashSet<>();
+	/** 🌐 MPSYNC: by UUID, not entity number. */
+	private static final Set<java.util.UUID> LIVE = new HashSet<>();
 	/** For tests: how many of each have been done. */
 	public static int waves, whales, mends;
 
@@ -59,7 +60,7 @@ public final class Wonders {
 		});
 		// A world saved half way through one keeps no pieces of it.
 		ServerEntityEvents.ENTITY_LOAD.register((e, level) -> {
-			if (e instanceof Display && e.entityTags().contains(TAG) && !LIVE.contains(e.getId())) e.discard();
+			if (e instanceof Display && e.entityTags().contains(TAG) && !LIVE.contains(e.getUUID())) e.discard();
 		});
 		ServerLifecycleEvents.SERVER_STOPPING.register(s -> {
 			ACTS.forEach(Act::end);
@@ -77,7 +78,7 @@ public final class Wonders {
 	private static Display.BlockDisplay block(ServerLevel level, BlockState s, Vec3 at, int glide) {
 		Display.BlockDisplay d = EntityTypes.BLOCK_DISPLAY.create(level, EntitySpawnReason.TRIGGERED);
 		d.addTag(TAG);
-		LIVE.add(d.getId());
+		LIVE.add(d.getUUID());
 		d.setBlockState(s);
 		d.setPosRotInterpolationDuration(glide);
 		d.setViewRange(3f);
@@ -87,7 +88,7 @@ public final class Wonders {
 	}
 
 	private static void drop(Entity e) {
-		LIVE.remove(e.getId());
+		LIVE.remove(e.getUUID());
 		e.discard();
 	}
 

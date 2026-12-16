@@ -72,7 +72,10 @@ public final class SlideSlam {
 		Reactions.register();
 		PayloadTypeRegistry.serverboundPlay().register(SlideSlamPayload.TYPE, SlideSlamPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(SlideSlamPayload.TYPE, SlideSlamPayload.CODEC);
-		ServerPlayNetworking.registerGlobalReceiver(SlideSlamPayload.TYPE, (payload, context) -> handle(context.player(), payload));
+		ServerPlayNetworking.registerGlobalReceiver(SlideSlamPayload.TYPE, (payload, context) -> {
+			com.sparky.lanternring.MoveGrace.give(context.player());
+			handle(context.player(), payload);
+		});
 		ServerTickEvents.END_SERVER_TICK.register(SlideSlam::tick);
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> SOFT_LEFT.remove(handler.player.getUUID()));
 	}

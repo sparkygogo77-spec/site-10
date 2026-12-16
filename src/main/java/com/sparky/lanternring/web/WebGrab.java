@@ -150,7 +150,10 @@ public final class WebGrab {
 	public static void register() {
 		PayloadTypeRegistry.serverboundPlay().register(WebGrabPayload.TYPE, WebGrabPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(WebGrabPayload.TYPE, WebGrabPayload.CODEC);
-		ServerPlayNetworking.registerGlobalReceiver(WebGrabPayload.TYPE, (p, context) -> handle(context.player(), p));
+		ServerPlayNetworking.registerGlobalReceiver(WebGrabPayload.TYPE, (p, context) -> {
+			com.sparky.lanternring.MoveGrace.give(context.player());
+			handle(context.player(), p);
+		});
 		ServerTickEvents.END_SERVER_TICK.register(WebGrab::tick);
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
 			Grab[] g = HELD.remove(handler.player.getUUID());
