@@ -59,7 +59,7 @@ public final class MeleeFirstPerson {
 	static float knife(LocalPlayer p, float t) {
 		MeleeState s = MeleeState.of(p);
 		float k = -1;
-		if (s.move() == MeleeState.KNIFE || s.move() == MeleeState.KNIFE_BACK) k = s.through(t);
+		if (s.move() == MeleeState.KNIFE || s.move() == MeleeState.KNIFE_BACK) k = SwingArcs.pinKnife >= 0 ? SwingArcs.pinKnife : s.through(t);
 		float own = (t - localKnife) / Melee.KNIFE_TICKS;
 		if (own >= 0 && own <= 1) k = Math.max(k, own);
 		return k;
@@ -100,8 +100,19 @@ public final class MeleeFirstPerson {
 			pose.rotateDegrees(Axis.ZP, 20f * f * in);
 			return;
 		}
+		// Every sword move turns about the hand that holds it (where the game draws the item), not the eye: turned about the
+		// eye, the blade swung clean out of view.
+		pose.translate(HAND_X * f, HAND_Y, HAND_Z);
+		swordMoves(p, s, t, f, partial, pose);
+		pose.translate(-HAND_X * f, -HAND_Y, -HAND_Z);
+	}
+
+	/** Where the game draws a held item in first person (its arm's own offset), the pivot for the sword moves. */
+	private static final float HAND_X = 0.56f, HAND_Y = -0.52f, HAND_Z = -0.72f;
+
+	private static void swordMoves(LocalPlayer p, MeleeState s, float t, float f, float partial, PoseStack pose) {
 		// The swing: its pattern's move, by the game's own swing timing.
-		float sw = p.getSwingAnimation(partial);
+		float sw = SwingArcs.swing(p, partial);
 		if (sw > 0) {
 			float[] m = SwingArcs.first(s.pattern(t), sw);
 			pose.translate(m[0] * f, m[1], m[2]);
@@ -134,8 +145,8 @@ public final class MeleeFirstPerson {
 				case MeleeState.STAGGER -> {
 					// Reeling: the blade thrown wide and low, coming back slowly.
 					float k = smooth(through / 0.15f) * (1 - smooth((through - 0.4f) / 0.6f));
-					pose.translate(0.2f * f * k, -0.3f * k, 0.15f * k);
-					pose.rotateDegrees(Axis.XP, -35f * k);
+					pose.translate(0.16f * f * k, -0.12f * k, 0.08f * k);
+					pose.rotateDegrees(Axis.XP, -20f * k);
 					pose.rotateDegrees(Axis.ZP, -25f * f * k);
 				}
 				default -> {

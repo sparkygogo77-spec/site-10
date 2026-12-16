@@ -17,9 +17,9 @@ public final class SwingArcs {
 	 */
 	private static final float[][][] FIRST = {
 			// Right to left: pulled out to the right, blade laid over flat, then cut across to the left.
-			{{0.2f, 0.1f, 0.06f, 8, 40, -55}, {-0.62f, -0.06f, -0.22f, -12, -58, -95}, {-0.5f, -0.2f, -0.08f, -20, -40, -80}},
+			{{0.2f, 0.1f, 0.06f, 8, 40, -55}, {-0.55f, 0.02f, -0.18f, -10, -25, -80}, {-0.48f, -0.14f, -0.08f, -18, -20, -70}},
 			// Left to right: a backhand from across the body.
-			{{-0.48f, 0.06f, -0.04f, 10, -45, -112}, {0.36f, -0.08f, -0.24f, -14, 55, -70}, {0.3f, -0.2f, -0.1f, -20, 40, -60}},
+			{{-0.44f, 0.16f, -0.06f, 10, -30, -90}, {0.36f, -0.08f, -0.24f, -14, 55, -70}, {0.3f, -0.2f, -0.1f, -20, 40, -60}},
 			// Overhead: up and back over the shoulder, then straight down through.
 			{{-0.08f, 0.34f, 0.18f, 58, -10, -14}, {-0.12f, -0.3f, -0.3f, -76, -6, -10}, {-0.1f, -0.34f, -0.14f, -60, 0, -6}}};
 
@@ -31,7 +31,15 @@ public final class SwingArcs {
 			{{-1.5f, -0.95f, -0.25f, -0.4f, 0}, {-1.6f, 0.8f, 0.3f, 0.36f, 0.05f}, {-1.05f, 0.6f, 0.15f, 0.25f, 0.05f}},
 			{{-2.95f, -0.12f, 0.05f, 0.05f, -0.12f}, {-0.55f, -0.12f, 0, 0, 0.28f}, {-0.35f, -0.1f, 0, 0, 0.2f}}};
 
+	/** Test pictures only: every swing (and the quick knife) held at this point, 0-1; below 0, the game's own timing. */
+	public static float pin = -1, pinKnife = -1;
+
 	private SwingArcs() {
+	}
+
+	/** How far through its swing a player is: the game's own swing, or the pin. */
+	public static float swing(net.minecraft.world.entity.LivingEntity e, float partial) {
+		return pin >= 0 ? pin : e.getSwingAnimation(partial);
 	}
 
 	private static float smooth(float x) {

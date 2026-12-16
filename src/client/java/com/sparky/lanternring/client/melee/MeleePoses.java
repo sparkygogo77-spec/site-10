@@ -47,7 +47,7 @@ public final class MeleePoses {
 		}
 		float t = p.level().getGameTime() + partial;
 		boolean right = p.getMainArm() == HumanoidArm.RIGHT;
-		fs.setData(KEY, new Arms(s, t, p.getSwingAnimation(partial), sword, gun, right));
+		fs.setData(KEY, new Arms(s, t, SwingArcs.swing(p, partial), sword, gun, right));
 		// The quick knife is drawn in the free hand while it stabs.
 		if (gun && knifing(s, t) >= 0) {
 			var hand = right ? state.leftHandItemState : state.rightHandItemState;
@@ -56,7 +56,7 @@ public final class MeleePoses {
 	}
 
 	private static float knifing(MeleeState s, float t) {
-		return s.move() == MeleeState.KNIFE || s.move() == MeleeState.KNIFE_BACK ? s.through(t) : -1;
+		return s.move() == MeleeState.KNIFE || s.move() == MeleeState.KNIFE_BACK ? (SwingArcs.pinKnife >= 0 ? SwingArcs.pinKnife : s.through(t)) : -1;
 	}
 
 	public static void pose(PlayerModel m, AvatarRenderState state) {

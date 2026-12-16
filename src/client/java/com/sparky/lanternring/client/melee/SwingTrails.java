@@ -48,7 +48,7 @@ public final class SwingTrails {
 		List<Slab> slabs = new ArrayList<>();
 		for (Player p : mc.level.players()) {
 			if (!p.getMainHandItem().is(ItemTags.SWORDS) || p.isInvisible()) continue;
-			float sw = p.getSwingAnimation(partial);
+			float sw = SwingArcs.swing(p, partial);
 			float cut = SwingArcs.cut(sw);
 			if (sw <= 0 || cut <= 0.02f) continue;
 			boolean own = p == mc.player && firstPerson;

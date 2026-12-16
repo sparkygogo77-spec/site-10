@@ -202,7 +202,8 @@
 			"com.sparky.lanternring.test.Bodies2ShotsTest",
 			"com.sparky.lanternring.test.BoneyardShotsTest",
 			"com.sparky.lanternring.test.ToolkitShotsTest",
-			"com.sparky.lanternring.test.DrinksShotsTest"
+			"com.sparky.lanternring.test.DrinksShotsTest",
+			"com.sparky.lanternring.test.MeleeShotsTest"
 		]
 	},
 	"mixins": [

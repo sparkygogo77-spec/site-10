@@ -307,6 +307,34 @@ public final class MpScenarios {
 			check("vending: the drink came out for b", got, "");
 			check("vending: the machine is free again", !vm[0].busy(), "slot " + vm[0].vendSlot() + " t " + (level.getGameTime() - vm[0].vendStart()) + " same " + (level.getBlockEntity(machine) == vm[0]) +  " ticking " + level.shouldTickBlocksAt(machine) + " block " + level.getBlockState(machine) + " be " + level.getBlockEntity(machine) + " a in " + a.level().dimension() + " at " + a.blockPosition() + " b at " + b.blockPosition());
 		});
+		// 🗡 SWORDARMS: a swings a sword at b (b is sent a's swing pattern and takes the hit), then b guards in time and a's
+		// next blow is parried, sending a reeling.
+		float[] bHealth = new float[1];
+		at(670, "melee", () -> {
+			a.teleportTo(level, o.x, o.y, o.z + 20, java.util.Set.of(), 0, 0, true);
+			b.teleportTo(level, o.x, o.y, o.z + 22.2, java.util.Set.of(), 180, 0, true);
+			for (ServerPlayer p : List.of(a, b)) p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
+		});
+		at(674, "melee", () -> {
+			bHealth[0] = b.getHealth();
+			com.sparky.lanternring.melee.Melee.landed(a, b);
+			b.hurtServer(level, level.damageSources().playerAttack(a), 3);
+		});
+		at(676, "melee", () -> {
+			int move = com.sparky.lanternring.melee.MeleeState.of(a).move();
+			check("melee: a's swing pattern is set", move >= com.sparky.lanternring.melee.MeleeState.SWING_RL && move <= com.sparky.lanternring.melee.MeleeState.OVERHEAD, "move " + move);
+			check("melee: b is sent a's swing", sees(b, a), "");
+			check("melee: b took the hit", b.getHealth() < bHealth[0], "health " + bHealth[0] + " -> " + b.getHealth());
+			shot("melee_swing");
+		});
+		at(684, "melee", () -> com.sparky.lanternring.melee.Melee.guard(b, true));
+		at(686, "melee", () -> b.hurtServer(level, level.damageSources().playerAttack(a), 3));
+		at(688, "melee", () -> {
+			check("melee: b's guard parried", com.sparky.lanternring.melee.MeleeState.of(b).move() == com.sparky.lanternring.melee.MeleeState.PARRY, "b move " + com.sparky.lanternring.melee.MeleeState.of(b).move());
+			check("melee: a reels off the parry", com.sparky.lanternring.melee.Melee.reeling(a), "a move " + com.sparky.lanternring.melee.MeleeState.of(a).move());
+			shot("melee_parry");
+		});
+		at(694, "melee", () -> com.sparky.lanternring.melee.Melee.guard(b, false));
 		// 6. One leaves in the middle of a power: a lasso and a beam out, then a is dropped; the server and b carry on.
 		at(700, "drop", () -> {
 			for (ServerPlayer p : List.of(a, b)) {
