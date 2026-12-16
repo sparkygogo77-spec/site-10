@@ -94,6 +94,8 @@ public class LanternRingClient implements ClientModInitializer {
 		TuningClient.register();
 		// 🪚 TOOLKIT: chainsaw, axes, falling trees.
 		com.sparky.lanternring.client.toolkit.ToolkitClient.register();
+		// 🗡 SWORDARMS: the quick knife key, guard input, swing trails.
+		com.sparky.lanternring.client.melee.MeleeClient.register(CATEGORY);
 		MpShots.register();
 
 		// White Constructs pack: flowing textures that run seamlessly across neighbouring blocks.

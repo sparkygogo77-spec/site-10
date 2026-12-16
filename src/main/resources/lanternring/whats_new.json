@@ -2,6 +2,22 @@
 	"_readme": "The What's New book (WhatsNew.java). One entry per player-facing change, newest first within each date. Add new entries at the top with every jar. pass: the Blender pass label as written on the review site, or empty. steps: how to get there, one short line each. triggers: ids passed to WhatsNew.done (server) or sent by the client (lab.<row key>.<value> when a Ring Lab row is set); a trailing * matches any id starting with the rest. No triggers = ticked with Mark done only.",
 	"entries": [
 		{
+			"id": "swordarms",
+			"date": "2026-12-16",
+			"pass": "SWORDARMS · Swords and knives you feel",
+			"title": "Sword swings you see in first person and others see too, guard and parry, a quick knife, kneeling to skin",
+			"steps": [
+				"Hit something with a sword: the arm swings right to left, then left to right, then down from overhead, the way the body is thrown, with a solid trail and a hit sound by what it went into.",
+				"Hold use with a sword to guard. Raise it just as a blow comes and it parries: no damage, and the attacker reels.",
+				"With a gun in hand press Y (Controls: Quick knife): a fast stab, far stronger from behind; the gun comes back up on your aim.",
+				"Use a blade on a dead animal: you kneel beside it and the knife arm works in strokes.",
+				"/melee lists every number (swing speed, reach, knife damage, guard window...); /melee <name> <value> sets one for everyone."
+			],
+			"triggers": [
+				"melee.*"
+			]
+		},
+		{
 			"id": "toolkit_saw",
 			"date": "2026-12-16",
 			"pass": "TOOLKIT · Chainsaw, axes and falling trees",

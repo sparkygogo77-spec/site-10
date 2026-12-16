@@ -53,7 +53,9 @@ public final class FeelTable {
 			"speed_on", "speed_off", "speed_feel", "speed_top", "speed_hit", "speed_bump", "speed_wall", "speed_wall_top", "speed_skid",
 			"speed_skid_end", "speed_water", "speed_slow_in", "speed_slow_out",
 			// 🪚 TOOLKIT: axes, the chainsaw and falling trees.
-			"axe_chop", "axe_pull", "axe_throw", "tree_fall", "saw_pull", "saw_start", "saw_kick", "saw_bite");
+			"axe_chop", "axe_pull", "axe_throw", "tree_fall", "saw_pull", "saw_start", "saw_kick", "saw_bite",
+			// 🗡 SWORDARMS: swords, the quick knife, guard and parry.
+			"sword_hit", "sword_hit_heavy", "knife_stab", "sword_parry", "sword_block", "sword_stagger");
 
 	private final JsonObject root;
 	private final Map<String, Response> events = new HashMap<>();

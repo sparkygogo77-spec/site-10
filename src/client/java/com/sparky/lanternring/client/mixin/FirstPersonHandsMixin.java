@@ -16,6 +16,7 @@ import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(FirstPersonHandsAndItemsRenderer.class)
@@ -24,11 +25,14 @@ public abstract class FirstPersonHandsMixin {
 	private void lanternring$ringAndLantern(PlayerRenderState playerState, FirstPersonHandsAndItemsRenderState handsState,
 			float partialTick, float xRot, InteractionHand hand, float swing, ItemStack stack, float equip,
 			PoseStack poseStack, SubmitNodeCollector collector, int light, CallbackInfo ci) {
+		// 🗡 Sword patterns, guard, kneeling and the quick knife (popped again at the end of the draw).
+		com.sparky.lanternring.client.melee.MeleeFirstPerson.begin(playerState, hand, stack, poseStack, collector, light, partialTick);
 		// 🪚 The weight of an axe or a chainsaw in your hands (popped again at the end of the draw).
 		com.sparky.lanternring.client.toolkit.ToolFirstPerson.begin(hand, stack, poseStack, partialTick);
 		// 🩸 A gun in the main hand, drawn before anything else.
 		if (com.sparky.lanternring.client.wound.GunFirstPerson.render(playerState, hand, equip, stack, poseStack, collector, light, partialTick)) {
 			com.sparky.lanternring.client.toolkit.ToolFirstPerson.end(poseStack);
+			com.sparky.lanternring.client.melee.MeleeFirstPerson.end(poseStack);
 			ci.cancel();
 			return;
 		}
@@ -52,6 +56,7 @@ public abstract class FirstPersonHandsMixin {
 		}
 		if (drawn) {
 			com.sparky.lanternring.client.toolkit.ToolFirstPerson.end(poseStack);
+			com.sparky.lanternring.client.melee.MeleeFirstPerson.end(poseStack);
 			ci.cancel();
 		}
 	}
@@ -61,5 +66,14 @@ public abstract class FirstPersonHandsMixin {
 			float partialTick, float xRot, InteractionHand hand, float swing, ItemStack stack, float equip,
 			PoseStack poseStack, SubmitNodeCollector collector, int light, CallbackInfo ci) {
 		com.sparky.lanternring.client.toolkit.ToolFirstPerson.end(poseStack);
+		com.sparky.lanternring.client.melee.MeleeFirstPerson.end(poseStack);
+	}
+
+	/** 🗡 A sword's swing is drawn by MeleeFirstPerson (its pattern's move), so the game's own jab is left out. */
+	@ModifyVariable(method = "submitArmWithItem", at = @At("HEAD"), argsOnly = true, ordinal = 2)
+	private float lanternring$swordSwing(float swing, PlayerRenderState playerState, FirstPersonHandsAndItemsRenderState handsState,
+			float partialTick, float xRot, InteractionHand hand, float swingArg, ItemStack stack, float equip,
+			PoseStack poseStack, SubmitNodeCollector collector, int light) {
+		return com.sparky.lanternring.client.melee.MeleeFirstPerson.swing(hand, stack, swing);
 	}
 }
