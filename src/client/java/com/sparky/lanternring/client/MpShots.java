@@ -35,6 +35,14 @@ public final class MpShots {
 						com.sparky.lanternring.LanternRing.LOGGER.warn("[mp2] picture not saved: {}", e.toString());
 					}
 				}));
+			} else if (text.startsWith("[mplab] ")) {
+				// 🔬 LABFIX: the server's lab scene: open B or H the way the keys do, or shut it.
+				String which = text.substring(8);
+				mc.execute(() -> {
+					if (which.equals("b")) com.sparky.lanternring.client.gunlab.LabScreen.open(mc);
+					else if (which.equals("h")) PowerLabScreen.open(mc);
+					else mc.setScreenAndShow(null);
+				});
 			} else if (text.equals("[mpdone]")) {
 				mc.execute(mc::stop);
 			}

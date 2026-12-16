@@ -129,6 +129,14 @@ public class LabScreen extends Screen {
 	private String preview;
 	private String status = "";
 	private int panelHigh;
+	/** 🔬 LABFIX: Space freezes the gun (its clip and its sway); drawing a note works on the frozen frame. */
+	private boolean paused;
+	private long pausedAt;
+	/** The gun sways round its side view instead of turning its back to him (J's picture: from behind it read as a stack of boxes). */
+	private boolean swaying = true;
+	private float swayT;
+	/** The bottom rows the hotbar keeps: nothing of the lab is drawn there. */
+	static final int HOTBAR = 26, TOP = 34;
 
 	public LabScreen() {
 		super(Component.translatable("lab.lanternring.title"));
@@ -228,7 +236,7 @@ public class LabScreen extends Screen {
 	}
 
 	private void layout() {
-		int top = 22, foot = 14, rail = railW(), pw = Mth.clamp(width * 36 / 100, 180, 300);
+		int top = TOP, foot = HOTBAR, rail = railW(), pw = Mth.clamp(width * 36 / 100, 180, 300);
 		panel = new Box(width - pw - 4, top, pw, height - top - foot - 4);
 		center = new Box(rail + 8, top, width - rail - pw - 16, height - top - foot - 4 - (special(stack) != null && "gun".equals(special(stack)) ? 20 : 0));
 	}
@@ -237,9 +245,15 @@ public class LabScreen extends Screen {
 
 	@Override
 	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float partial) {
-		// The world stays in sight behind; a soft shade under the thing so it reads against the sky.
+		// 🔬 LABFIX: a lit studio behind the thing, never the dark world (J's Five-seveN was lost against a night sky).
 		g.fill(0, 0, width, height, 0x50000000);
-		g.fillGradient(center.x(), center.y(), center.right(), center.bottom(), 0x22000000, 0x70000000);
+		g.fillGradient(center.x(), center.y(), center.right(), center.bottom(), 0xFF6B7584, 0xFF2C323C);
+		int fy = center.y() + center.h() * 3 / 4, cx = center.x() + center.w() / 2;
+		for (int r = 0; r < 6; r++) {
+			int hw = center.w() * (6 - r) / 14, hh = 2 + r;
+			g.fill(cx - hw, fy - hh / 2, cx + hw, fy + hh / 2 + 1, 0x14000000);
+		}
+		g.outline(center.x(), center.y(), center.w(), center.h(), LINE);
 	}
 
 	@Override
@@ -275,14 +289,15 @@ public class LabScreen extends Screen {
 			int s = SCROLL.getOrDefault(group, 0), bar = Math.max(12, panel.h() * panel.h() / panelHigh), at = panel.y() + (panel.h() - bar) * s / Math.max(1, panelHigh - panel.h());
 			g.fill(panel.right() - 3, at, panel.right() - 1, at + bar, DIM);
 		}
-		g.text(font, say("foot"), 6, height - 12, DIM, false);
-		// Hovered rows say what they are in the foot's place when the panel has a word for them.
 		super.extractRenderState(g, mouseX, mouseY, partial);
 	}
 
 	private void header(GuiGraphicsExtractor g) {
 		g.fill(0, 0, width, 18, RAIL);
 		g.fill(0, 18, width, 19, LINE);
+		// 🔬 LABFIX: one plain "How to use" line at the top.
+		g.fill(0, 19, width, TOP - 2, 0xF0101820);
+		g.text(font, font.plainSubstrByWidth(say(paused ? "how_paused" : "how").getString(), width - 12), 6, 22, paused ? AMBER : GREY, false);
 		g.item(stack, 4, 1);
 		Component name = stack.getHoverName();
 		g.text(font, say("of", name), 24, 5, INK, false);
@@ -303,8 +318,8 @@ public class LabScreen extends Screen {
 	}
 
 	private void rail(GuiGraphicsExtractor g, int mx, int my) {
-		int w = railW(), y = 24;
-		g.fill(0, 19, w + 4, height, RAIL);
+		int w = railW(), y = TOP + 4;
+		g.fill(0, TOP - 2, w + 4, height - HOTBAR, RAIL);
 		for (Group gr : groups()) {
 			boolean on = gr == group, over = mx >= 2 && mx < w + 2 && my >= y && my < y + 20;
 			g.fill(2, y, w + 2, y + 20, on ? 0xFF22402E : over ? 0xFF1B2230 : 0x00000000);
@@ -336,7 +351,12 @@ public class LabScreen extends Screen {
 		if (s != null) {
 			GunBuild b = build();
 			float[] x = GunDraw.bounds(s, b);
-			view.place(v, new Vector3f((x[0] + x[3]) / 2, (x[1] + x[4]) / 2, (x[2] + x[5]) / 2), 0.5f * new Vector3f(x[3] - x[0], x[4] - x[1], x[5] - x[2]).length(), dt);
+			if (swaying) {
+				view.spins = false;
+				if (!paused) swayT += dt;
+				view.yaw = -35 + 30 * Mth.sin(swayT * 0.5f);
+			}
+			view.place(v, new Vector3f((x[0] + x[3]) / 2, (x[1] + x[4]) / 2, (x[2] + x[5]) / 2), 0.5f * new Vector3f(x[3] - x[0], x[4] - x[1], x[5] - x[2]).length(), paused ? 0 : dt);
 			Rig.Play play = play(s);
 			view.draw(g, (pose, out) -> GunDraw.submit(pose, out, s, b, play, false, null, 0xF000F0, OverlayTexture.NO_OVERLAY), Lighting.Entry.ENTITY_IN_UI);
 			if (preview != null) {
@@ -346,16 +366,18 @@ public class LabScreen extends Screen {
 			}
 			return;
 		}
+		if (paused) view.spins = false;
 		ItemStackRenderState item = new ItemStackRenderState();
 		minecraft.getItemModelResolver().updateForTopItem(item, stack, ItemDisplayContext.FIXED, minecraft.level, minecraft.player, 0);
 		AABB box = item.getModelBoundingBox();
-		view.place(v, box.getCenter().toVector3f(), 0.5f * (float) Math.sqrt(box.getXsize() * box.getXsize() + box.getYsize() * box.getYsize() + box.getZsize() * box.getZsize()), dt);
+		view.place(v, box.getCenter().toVector3f(), 0.5f * (float) Math.sqrt(box.getXsize() * box.getXsize() + box.getYsize() * box.getYsize() + box.getZsize() * box.getZsize()), paused ? 0 : dt);
 		view.draw(g, (pose, out) -> item.submit(pose, out, 0xF000F0, OverlayTexture.NO_OVERLAY, 0), item.usesBlockLight() ? Lighting.Entry.ITEMS_3D : Lighting.Entry.ITEMS_FLAT);
 	}
 
 	private Rig.Play play(GunSpec s) {
 		TexModel m = GunModels.of(s).model();
-		float len = m.seconds(clip), t = (System.nanoTime() - clipAt) / 1e9f;
+		float len = m.seconds(clip), t = ((paused ? pausedAt : System.nanoTime()) - clipAt) / 1e9f;
+		if (paused) return Rig.Play.of(clip, clip.equals("g_idle") ? t : Math.min(t, Math.max(0, len)), clip.equals("g_idle"));
 		if (len <= 0 || clip.equals("g_idle")) return Rig.Play.of("g_idle", t, true);
 		if (t > len + 0.4f) {
 			if (!loop) {
@@ -370,7 +392,7 @@ public class LabScreen extends Screen {
 
 	/** Under the gun: its moves, to watch as often as he likes. */
 	private void clipBar(GuiGraphicsExtractor g) {
-		int y = center.bottom() + 3, x = center.x(), w = (center.w() - 4 * (CLIPS.length)) / (CLIPS.length + 1);
+		int y = center.bottom() + 3, x = center.x(), w = (center.w() - 4 * (CLIPS.length + 1)) / (CLIPS.length + 2);
 		GunSpec s = gun();
 		TexModel m = s == null ? null : GunModels.of(s).model();
 		for (String c : CLIPS) {
@@ -381,7 +403,9 @@ public class LabScreen extends Screen {
 			});
 			x += w + 4;
 		}
-		button(g, say(loop ? "loop_on" : "loop_off"), x, y, center.right() - x, 15, loop, true, () -> loop = !loop);
+		int lw = (center.right() - x - 4) / 2;
+		button(g, say(loop ? "loop_on" : "loop_off"), x, y, lw, 15, loop, true, () -> loop = !loop);
+		button(g, say(paused ? "play" : "pause"), x + lw + 4, y, center.right() - x - lw - 4, 15, paused, true, this::togglePause);
 	}
 
 	/* ---------------- controls ---------------- */
@@ -515,10 +539,12 @@ public class LabScreen extends Screen {
 		}
 		y += 4;
 		button(g, say("turn_reset"), panel.x() + 6, y, panel.w() - 12, 15, false, true, () -> {
-			view.yaw = 210;
-			view.pitch = 14;
+			view.yaw = -35;
+			view.pitch = 12;
 			view.toward = 1;
-			view.spins = true;
+			swayT = 0;
+			swaying = true;
+			view.spins = special(stack) == null;
 		});
 		return y + 18;
 	}
@@ -780,7 +806,7 @@ public class LabScreen extends Screen {
 		button(g, say("draw.go"), panel.x() + 6, y, panel.w() - 26, 18, false, true, () -> {
 			GunSpec s = GunClient.spec(stack);
 			GunLooks.Version v = s == null ? null : GunLooks.version(s.id, s.model);
-			noteAbout = " · B lab: " + stack.getHoverName().getString() + (v == null ? "" : " (" + v.name + ")") + ", " + say("group." + group.id).getString();
+			noteAbout = " · B lab: " + stack.getHoverName().getString() + (v == null ? "" : " (" + v.name + ")") + ", " + say("group." + group.id).getString() + (paused ? ", paused" : "");
 			onClose();
 			MarkupScreen.open(minecraft, true);
 		});
@@ -849,6 +875,7 @@ public class LabScreen extends Screen {
 		}
 		if (turning) {
 			view.spins = false;
+			swaying = false;
 			view.yaw += (float) dx * 0.9f;
 			view.pitch = Mth.clamp(view.pitch + (float) dy * 0.7f, -85, 85);
 			return true;
@@ -886,6 +913,10 @@ public class LabScreen extends Screen {
 			onClose();
 			return true;
 		}
+		if (event.key() == InputConstants.KEY_SPACE) {
+			togglePause();
+			return true;
+		}
 		List<Group> gs = groups();
 		if (event.key() == InputConstants.KEY_DOWN || event.key() == InputConstants.KEY_UP) {
 			int at = gs.indexOf(group);
@@ -893,6 +924,19 @@ public class LabScreen extends Screen {
 			return true;
 		}
 		return super.keyPressed(event);
+	}
+
+	/** Space or the Pause key: the gun holds still where it is; again and it goes on from there. */
+	private void togglePause() {
+		long now = System.nanoTime();
+		if (paused) clipAt += now - pausedAt;
+		else pausedAt = now;
+		paused = !paused;
+		if (paused) view.spins = false;
+	}
+
+	public boolean paused() {
+		return paused;
 	}
 
 	@Override

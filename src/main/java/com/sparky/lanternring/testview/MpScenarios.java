@@ -200,25 +200,52 @@ public final class MpScenarios {
 		});
 		at(300, "moon", () -> check("moon: nobody was kicked on the way", !a.hasDisconnected() && !b.hasDisconnected(), ""));
 
+		// 🔬 LABFIX: the labs on a server, for every player: both hold a gun and open B, then the ring and H; a gives his gun a
+		// camo from the lab and the server keeps it.
+		at(320, "labs", () -> {
+			a.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, Guns.stack("five_seven"));
+			b.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, Guns.stack("deagle"));
+		});
+		at(326, "labs", () -> {
+			for (ServerPlayer p : List.of(a, b)) p.sendSystemMessage(Component.literal("[mplab] b"));
+		});
+		at(334, "labs", () -> {
+			com.sparky.lanternring.gunbench.BenchNet.act(a, new com.sparky.lanternring.gunbench.BenchNet.Act(net.minecraft.core.BlockPos.ZERO, true, "look:" + com.sparky.lanternring.gunbench.GunLooks.CAMO, "tiger"));
+			shot("lab_b");
+		});
+		at(340, "labs", () -> {
+			String camo = com.sparky.lanternring.gunbench.GunBuild.of(a.getMainHandItem()).parts().getOrDefault(com.sparky.lanternring.gunbench.GunLooks.CAMO, "");
+			check("labs: a's camo from the B lab stays on his gun on the server", camo.equals("tiger"), "camo " + camo);
+			for (ServerPlayer p : List.of(a, b)) {
+				p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(com.sparky.lanternring.ModRegistry.POWER_RING));
+				p.sendSystemMessage(Component.literal("[mplab] h"));
+			}
+		});
+		at(350, "labs", () -> shot("lab_h"));
+		at(356, "labs", () -> {
+			for (ServerPlayer p : List.of(a, b)) p.sendSystemMessage(Component.literal("[mplab] shut"));
+			check("labs: nobody was kicked", !a.hasDisconnected() && !b.hasDisconnected(), "");
+		});
+
 		// 5. One leaves in the middle of a power: a lasso and a beam out, then a is dropped; the server and b carry on.
-		at(320, "drop", () -> {
+		at(380, "drop", () -> {
 			for (ServerPlayer p : List.of(a, b)) {
 				if (MoonTrips.travelling(p)) p.teleportTo(level, o.x, o.y, o.z, java.util.Set.of(), 0, 0, true);
 			}
 		});
-		at(340, "drop", () -> {
+		at(400, "drop", () -> {
 			RingPowers.activate(RingMode.WALL, level, a);
 			RingPowers.beam(level, a, true);
 			MoveGrace.give(a);
 			a.connection.disconnect(Component.literal("MPSYNC: dropped in the middle of a power"));
 		});
-		at(380, "drop", () -> {
+		at(440, "drop", () -> {
 			check("drop: b is still on", !b.hasDisconnected(), "");
 			check("drop: a's move grace is gone", !MoveGrace.active(a), "");
 			check("drop: the server still ticks", server.isRunning(), "");
 			shot("after_drop");
 		});
-		at(400, "end", () -> {
+		at(460, "end", () -> {
 		});
 	}
 
