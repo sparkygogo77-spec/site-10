@@ -20,7 +20,10 @@
 		"PlayerStepMixin",
 		"WebbedBowArmMixin",
 		"WebbedMouthMixin",
-		"WebbedSightMixin"
+		"WebbedSightMixin",
+		"LiquidBlockSpeedMixin",
+		"ServerLevelSpeedMixin",
+		"PlayerSpeedMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

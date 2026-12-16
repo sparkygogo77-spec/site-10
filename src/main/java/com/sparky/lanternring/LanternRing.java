@@ -83,6 +83,8 @@ public class LanternRing implements ModInitializer {
 		com.sparky.lanternring.gunbench.BenchNet.register();
 		RingSlot.register();
 		SuperJumps.register();
+		// ⚡ SUPERSPEED: super speed on a key (the run is the client's; hits, step, chunks ahead and the slowed world here).
+		com.sparky.lanternring.speed.SuperSpeed.register();
 		OmegaBeams.register();
 		com.sparky.lanternring.item.SwordSweeps.register();
 		RamBarrier.register();

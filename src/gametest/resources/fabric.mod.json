@@ -36,6 +36,7 @@
 			"com.sparky.lanternring.test.WoundsAllShotsTest",
 			"com.sparky.lanternring.test.GunBenchShotsTest",
 			"com.sparky.lanternring.test.GunFeelTest",
+			"com.sparky.lanternring.test.SuperSpeedTest",
 			"com.sparky.lanternring.test.GunBenchScreenTest",
 			"com.sparky.lanternring.test.HitboxScreenTest",
 			"com.sparky.lanternring.test.ChargeArmTest",

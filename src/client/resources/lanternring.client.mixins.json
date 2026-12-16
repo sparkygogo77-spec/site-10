@@ -35,7 +35,10 @@
 		"WoundedRendererMixin",
 		"EnderDragonRendererMixin",
 		"AvatarHandMixin",
-		"GuiGraphicsAccessor"
+		"GuiGraphicsAccessor",
+		"ClientLevelSpeedMixin",
+		"EntityRenderDispatcherSpeedMixin",
+		"SoundEngineSpeedMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

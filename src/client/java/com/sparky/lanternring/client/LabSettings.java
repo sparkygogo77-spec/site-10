@@ -296,6 +296,8 @@ public final class LabSettings {
 			return boost;
 		}
 	}
+	/** ⚡ SUPERSPEED (J, 16 Dec): super speed's feel, switched live (Shift + the super speed key): its numbers are on the Super speed page. */
+	public enum SpeedFeel { SMOOTH, LIGHTNING, TIME_SLOW }
 	/** J's Blender picks for the super jump (2026-10-13): the ring arm on the way down (D1A at the ground, D1B ahead, D1C down and out). */
 	public enum SuperFallArm { D1A, D1B, D1C }
 	/** The landing: E1 three-point landing, E2 the wide slam. */
@@ -566,6 +568,7 @@ public final class LabSettings {
 	public ScreenShake screenShake = ScreenShake.NORMAL;
 	public RamHole ramHole = RamHole.DENT;
 	public SuperSprint superSprint = SuperSprint.FAST;
+	public SpeedFeel speedFeel = SpeedFeel.LIGHTNING;
 	public SuperFallArm superFallArm = SuperFallArm.D1A;
 	public SuperLanding superLanding = SuperLanding.E1;
 	public SuperWall superWall = SuperWall.W2;
@@ -747,6 +750,7 @@ public final class LabSettings {
 	public static final List<Option<?>> OPTIONS = List.of(
 			// Movement: sprint, super jump, take-off, landing, ground flight
 			new Option<>(Group.MOVEMENT, "super_sprint", SuperSprint.class, s -> s.superSprint, (s, v) -> s.superSprint = v),
+			new Option<>(Group.MOVEMENT, "speed_feel", SpeedFeel.class, s -> s.speedFeel, (s, v) -> s.speedFeel = v),
 			new Option<>(Group.MOVEMENT, "sprint_carry", SprintCarry.class, s -> s.sprintCarry, (s, v) -> s.sprintCarry = v).withPick(SprintCarry.S5B),
 			new Option<>(Group.MOVEMENT, "takeoff", Takeoff.class, s -> s.takeoff, (s, v) -> s.takeoff = v),
 			new Option<>(Group.MOVEMENT, "takeoff_stand", TakeoffStand.class, s -> s.takeoffStand, (s, v) -> s.takeoffStand = v).withPick(TakeoffStand.S2B),

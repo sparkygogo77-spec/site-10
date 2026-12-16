@@ -58,6 +58,8 @@ public abstract class CameraMixin {
 			double drop = com.sparky.lanternring.client.SlideSlamClient.cameraDrop(partialTicks);
 			if (drop != 0) setPosition(position().add(0, drop, 0));
 			slideRoll = com.sparky.lanternring.client.SlideSlamClient.cameraRoll(partialTicks) * (detached ? 0.5f : 1f);
+			// ⚡ SUPERSPEED: a lean into turns at speed, and the skid's tilt.
+			slideRoll += com.sparky.lanternring.client.SuperSpeedClient.roll(partialTicks) * (detached ? 0.5f : 1f) * com.sparky.lanternring.client.feel.Feel.tiltScale();
 		}
 		// 🌬 FEEL: every event's nod, roll and shake (half in third person), and the third-person camera trailing the speed.
 		float feelPitch = 0f, feelYaw = 0f, feelRoll = 0f;

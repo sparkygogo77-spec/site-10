@@ -144,6 +144,9 @@ public class RingLabScreen extends Screen {
 				WhatsNewClient.giveBook();
 				status = Component.translatable("lab.lanternring.whats_new.given").withStyle(ChatFormatting.GREEN);
 			}).bounds(width / 2 - 75, y + 120, 150, 20).build());
+			// ⚡ SUPERSPEED: every super speed number as a slider.
+			addRenderableWidget(Button.builder(Component.translatable("lab.lanternring.super_speed"),
+					b -> minecraft.setScreenAndShow(new SuperSpeedScreen(this))).bounds(width / 2 - 75, y + 144, 150, 20).build());
 		}
 
 		for (int i = scroll; i < Math.min(rows.size(), scroll + shownRows); i++) {
