@@ -92,6 +92,8 @@ public class LanternRingClient implements ClientModInitializer {
 		// 🗺 MODVIEW (J, 15 Dec): M shows what you hold or look at in 3D over the world, its facts beside it.
 		com.sparky.lanternring.client.modview.ModelViewClient.register(CATEGORY);
 		TuningClient.register();
+		// 🪚 TOOLKIT: chainsaw, axes, falling trees.
+		com.sparky.lanternring.client.toolkit.ToolkitClient.register();
 		MpShots.register();
 
 		// White Constructs pack: flowing textures that run seamlessly across neighbouring blocks.
@@ -223,6 +225,8 @@ public class LanternRingClient implements ClientModInitializer {
 		OmegaFx.register();
 		// 🩸 BULLETWOUND: shots, wounds, holes and what flies off.
 		com.sparky.lanternring.client.wound.WoundClient.register();
+		// 🥤 TOOLKIT: the vending machine's coils, drinks, buttons and bin.
+		com.sparky.lanternring.client.drinks.DrinksClient.register();
 
 		ClientHooks.batteryAmbient = LabFx::batteryAmbient;
 		ClientHooks.constructAmbient = LabFx::constructAmbient;

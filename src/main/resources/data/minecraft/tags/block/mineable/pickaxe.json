@@ -2,6 +2,7 @@
 	"replace": false,
 	"values": [
 		"lanternring:power_battery",
+		"lanternring:vending_machine",
 		"lanternring:ring_forge",
 		"lanternring:great_battery",
 		"lanternring:lava_font",

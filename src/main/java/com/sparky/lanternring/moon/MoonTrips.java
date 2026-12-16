@@ -363,6 +363,12 @@ public final class MoonTrips {
 		p.onUpdateAbilities();
 	}
 
+	/** Ends a trip under way where the body is now (the two-player test run moves both on to other scenes). */
+	public static void cancel(ServerPlayer p) {
+		Trip t = trip(p);
+		if (t != null) end(MoonSave.get(p.level().getServer()), p, t);
+	}
+
 	private static void end(MoonSave save, ServerPlayer p, Trip t) {
 		save.trips.remove(p.getUUID());
 		PACE.remove(p.getUUID());

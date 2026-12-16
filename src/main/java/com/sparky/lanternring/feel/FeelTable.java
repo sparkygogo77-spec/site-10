@@ -51,7 +51,9 @@ public final class FeelTable {
 			"saw_cut", "tools_take", "tools_back", "ultimate_rise",
 			// ⚡ SUPERSPEED (client SuperSpeedClient, SpeedLooks).
 			"speed_on", "speed_off", "speed_feel", "speed_top", "speed_hit", "speed_bump", "speed_wall", "speed_wall_top", "speed_skid",
-			"speed_skid_end", "speed_water", "speed_slow_in", "speed_slow_out");
+			"speed_skid_end", "speed_water", "speed_slow_in", "speed_slow_out",
+			// 🪚 TOOLKIT: axes, the chainsaw and falling trees.
+			"axe_chop", "axe_pull", "axe_throw", "tree_fall", "saw_pull", "saw_start", "saw_kick", "saw_bite");
 
 	private final JsonObject root;
 	private final Map<String, Response> events = new HashMap<>();

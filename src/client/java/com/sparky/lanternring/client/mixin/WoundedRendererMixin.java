@@ -22,6 +22,7 @@ public abstract class WoundedRendererMixin {
 		com.sparky.lanternring.client.wound.SwayClient.extract(e, state, partial);
 		WoundedModel.extract(e, state, partial);
 		com.sparky.lanternring.client.wound.GunPoses.extract(e, state);
+		com.sparky.lanternring.client.toolkit.ToolPoses.extract(e, state);
 	}
 
 	@Inject(method = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V", at = @At("HEAD"))

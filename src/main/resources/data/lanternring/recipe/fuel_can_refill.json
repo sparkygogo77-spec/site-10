@@ -1,0 +1,13 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "equipment",
+	"ingredients": [
+		"lanternring:fuel_can",
+		"#minecraft:coals",
+		"#minecraft:coals"
+	],
+	"result": {
+		"id": "lanternring:fuel_can",
+		"count": 1
+	}
+}

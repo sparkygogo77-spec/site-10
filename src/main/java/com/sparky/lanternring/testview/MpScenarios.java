@@ -14,6 +14,12 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import com.sparky.lanternring.toolkit.AxeChops;
+import com.sparky.lanternring.toolkit.ChainsawItem;
+import com.sparky.lanternring.toolkit.FallingTree;
+import com.sparky.lanternring.toolkit.ThrownAxe;
+import com.sparky.lanternring.toolkit.Toolkit;
+import com.sparky.lanternring.toolkit.TreeFell;
 import java.util.Map;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
@@ -200,25 +206,126 @@ public final class MpScenarios {
 		});
 		at(300, "moon", () -> check("moon: nobody was kicked on the way", !a.hasDisconnected() && !b.hasDisconnected(), ""));
 
-		// 5. One leaves in the middle of a power: a lasso and a beam out, then a is dropped; the server and b carry on.
-		at(320, "drop", () -> {
+		// 5. 🪚 TOOLKIT: a chops a tree down (b watches from the side), throws an axe into the stump's wall, then revs a chainsaw.
+		BlockPos stump = base.offset(0, 0, 18), cut = stump.above();
+		FallingTree[] fell = new FallingTree[1];
+		boolean[] bSawFall = new boolean[1], shotFall = new boolean[1];
+		ThrownAxe[] thrown = new ThrownAxe[1];
+		at(320, "toolkit", () -> {
+			for (ServerPlayer p : List.of(a, b)) {
+				MoonTrips.cancel(p);
+				p.getAbilities().flying = false;
+				p.onUpdateAbilities();
+			}
+			for (int y = 0; y <= 6; y++) level.setBlock(stump.above(y), Blocks.OAK_LOG.defaultBlockState(), 2);
+			for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) for (int y = 4; y <= 7; y++) {
+				BlockPos q = stump.offset(dx, y, dz);
+				if (level.getBlockState(q).isAir() && Math.abs(dx) + Math.abs(dz) + (y == 7 ? 2 : 0) <= 3) level.setBlock(q, Blocks.OAK_LEAVES.defaultBlockState(), 2);
+			}
+			for (int x = -2; x <= 2; x++) for (int y = 0; y < 3; y++) level.setBlock(stump.offset(x, y, -10), Blocks.OAK_PLANKS.defaultBlockState(), 2);
+			a.teleportTo(level, cut.getX() + 0.5, stump.getY(), cut.getZ() + 1.8, java.util.Set.of(), 180, 20, true);
+			b.teleportTo(level, cut.getX() + 9.5, stump.getY(), cut.getZ() - 3.5, java.util.Set.of(), 90, 5, true);
+			a.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.IRON_AXE));
+		});
+		for (int k = 0; k <= 13; k++) {
+			at(340 + k * 12, "toolkit", () -> {
+				if (fell[0] == null && TreeFell.isLog(level, cut)) AxeChops.chop(a, cut, net.minecraft.core.Direction.SOUTH);
+			});
+		}
+		for (int t = 341; t <= 520; t++) {
+			at(t, "toolkit", () -> {
+				if (fell[0] == null) {
+					List<FallingTree> f = level.getEntitiesOfClass(FallingTree.class, new net.minecraft.world.phys.AABB(cut).inflate(12));
+					if (!f.isEmpty()) fell[0] = f.get(0);
+				}
+				if (fell[0] != null && !fell[0].isRemoved()) bSawFall[0] |= sees(b, fell[0]);
+				if (fell[0] != null && !shotFall[0] && fell[0].age(0) >= 16) {
+					shotFall[0] = true;
+					shot("toolkit_tree_fall");
+				}
+			});
+		}
+		at(522, "toolkit", () -> {
+			check("toolkit: a chopped the tree down", fell[0] != null, "logs standing at the cut: " + TreeFell.isLog(level, cut));
+			check("toolkit: b saw it fall", bSawFall[0], "");
+			check("toolkit: it fell away from the chops (north)", fell[0] != null && Math.abs(Math.abs(fell[0].way()) - 180) < 25, fell[0] == null ? "" : fell[0].way() + "°");
+			a.teleportTo(level, cut.getX() + 0.5, stump.getY(), cut.getZ() - 2.5, java.util.Set.of(), 180, 0, true);
+			thrown[0] = new ThrownAxe(level, a, new ItemStack(net.minecraft.world.item.Items.IRON_AXE));
+			thrown[0].setPos(a.getX(), a.getEyeY() - 0.2, a.getZ() - 0.6);
+			thrown[0].shoot(0, 0.02, -1, 1.6f, 0);
+			level.addFreshEntity(thrown[0]);
+		});
+		at(526, "toolkit", () -> check("toolkit: b sees a's thrown axe", sees(b, thrown[0]), ""));
+		at(550, "toolkit", () -> {
+			check("toolkit: the axe stuck in the planks", thrown[0].bitIn(), "at " + thrown[0].blockPosition());
+			shot("toolkit_axe_stuck");
+			ItemStack saw = new ItemStack(Toolkit.CHAINSAW);
+			saw.set(Toolkit.SAW_FUEL, ChainsawItem.TANK);
+			ChainsawItem.set(saw, ChainsawItem.IDLE);
+			a.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, saw);
+		});
+		// Held use, as the server runs it each tick (a real client cancels a use the server forces on it: its key is not down).
+		for (int k = 1; k <= 15; k++) {
+			int held = k;
+			at(559 + k, "toolkit", () -> a.getMainHandItem().getItem().onUseTick(level, a, a.getMainHandItem(), 72000 - held));
+		}
+		at(575, "toolkit", () -> {
+			// Held use this tick too: the saw drops back to idle each tick no use is held, so look right after the use tick.
+			a.getMainHandItem().getItem().onUseTick(level, a, a.getMainHandItem(), 72000 - 16);
+			int st = ChainsawItem.state(a.getMainHandItem());
+			check("toolkit: a's chainsaw revs on the server", st >= ChainsawItem.REV, "state " + st);
+			check("toolkit: b still sees a", sees(b, a), "");
+			shot("toolkit_chainsaw");
+		});
+		at(590, "toolkit", () -> {
+			ChainsawItem.stop(level, a, a.getMainHandItem(), false);
+		});
+
+		// 5b. 🥤 Vending: b buys a drink with a coin; a stands by and is sent the machine's sale (its chunk's updates).
+		BlockPos machine = base.offset(0, 0, 26);
+		com.sparky.lanternring.drinks.VendingMachineBlockEntity[] vm = new com.sparky.lanternring.drinks.VendingMachineBlockEntity[1];
+		int[] stockBefore = new int[1];
+		at(596, "vending", () -> {
+			vm[0] = com.sparky.lanternring.drinks.VendingMachineBlock.place(level, machine, net.minecraft.core.Direction.SOUTH);
+			b.teleportTo(level, machine.getX() + 0.5, machine.getY(), machine.getZ() + 2.2, java.util.Set.of(), 180, 15, true);
+			a.teleportTo(level, machine.getX() + 3.5, machine.getY(), machine.getZ() + 3.5, java.util.Set.of(), 135, 10, true);
+			check("vending: the machine was placed", vm[0] != null, "");
+		});
+		at(600, "vending", () -> {
+			stockBefore[0] = vm[0].stock(0);
+			b.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(com.sparky.lanternring.drinks.Drinks.COIN, 2));
+			vm[0].select(b, 0);
+			check("vending: b paid with a coin", vm[0].pay(b, net.minecraft.world.InteractionHand.MAIN_HAND), "busy " + vm[0].busy() + ", stock " + stockBefore[0]);
+			check("vending: a is sent the machine's updates", level.getChunkSource().chunkMap.getPlayers(new net.minecraft.world.level.ChunkPos(machine.getX() >> 4, machine.getZ() >> 4), false).contains(a), "");
+		});
+		at(615, "vending", () -> shot("toolkit_vending"));
+		at(665, "vending", () -> {
+			check("vending: one coin taken", b.getMainHandItem().getCount() == 1, "coins left " + b.getMainHandItem().getCount());
+			check("vending: one drink fewer in the coil", vm[0].stock(0) == stockBefore[0] - 1, vm[0].stock(0) + " of " + stockBefore[0]);
+			boolean got = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(machine).inflate(6), e -> e.getItem().getItem() instanceof com.sparky.lanternring.drinks.DrinkItem).size() > 0;
+			for (int i = 0; i < b.getInventory().getContainerSize(); i++) got |= b.getInventory().getItem(i).getItem() instanceof com.sparky.lanternring.drinks.DrinkItem;
+			check("vending: the drink came out for b", got, "");
+			check("vending: the machine is free again", !vm[0].busy(), "slot " + vm[0].vendSlot() + " t " + (level.getGameTime() - vm[0].vendStart()) + " same " + (level.getBlockEntity(machine) == vm[0]) +  " ticking " + level.shouldTickBlocksAt(machine) + " block " + level.getBlockState(machine) + " be " + level.getBlockEntity(machine) + " a in " + a.level().dimension() + " at " + a.blockPosition() + " b at " + b.blockPosition());
+		});
+		// 6. One leaves in the middle of a power: a lasso and a beam out, then a is dropped; the server and b carry on.
+		at(700, "drop", () -> {
 			for (ServerPlayer p : List.of(a, b)) {
 				if (MoonTrips.travelling(p)) p.teleportTo(level, o.x, o.y, o.z, java.util.Set.of(), 0, 0, true);
 			}
 		});
-		at(340, "drop", () -> {
+		at(720, "drop", () -> {
 			RingPowers.activate(RingMode.WALL, level, a);
 			RingPowers.beam(level, a, true);
 			MoveGrace.give(a);
 			a.connection.disconnect(Component.literal("MPSYNC: dropped in the middle of a power"));
 		});
-		at(380, "drop", () -> {
+		at(760, "drop", () -> {
 			check("drop: b is still on", !b.hasDisconnected(), "");
 			check("drop: a's move grace is gone", !MoveGrace.active(a), "");
 			check("drop: the server still ticks", server.isRunning(), "");
 			shot("after_drop");
 		});
-		at(400, "end", () -> {
+		at(780, "end", () -> {
 		});
 	}
 

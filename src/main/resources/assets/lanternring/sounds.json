@@ -45,7 +45,20 @@
     "subtitle": "subtitles.lanternring.gun_shot"
   },
   "gun_crack_magnum": {
-    "sounds": [{"name": "lanternring:gun/magnum_1", "attenuation_distance": 120}, {"name": "lanternring:gun/magnum_2", "attenuation_distance": 120}, {"name": "lanternring:gun/magnum_3", "attenuation_distance": 120}],
+    "sounds": [
+      {
+        "name": "lanternring:gun/magnum_1",
+        "attenuation_distance": 120
+      },
+      {
+        "name": "lanternring:gun/magnum_2",
+        "attenuation_distance": 120
+      },
+      {
+        "name": "lanternring:gun/magnum_3",
+        "attenuation_distance": 120
+      }
+    ],
     "subtitle": "subtitles.lanternring.gun_shot"
   },
   "gun_crack_boom": {
@@ -230,5 +243,287 @@
       }
     ],
     "subtitle": "subtitles.lanternring.mob.spider_hurt"
+  },
+  "toolkit.chainsaw_pull": {
+    "sounds": [
+      "lanternring:toolkit/chainsaw_pull_1",
+      "lanternring:toolkit/chainsaw_pull_2",
+      "lanternring:toolkit/chainsaw_pull_3"
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.chainsaw_pull"
+  },
+  "toolkit.chainsaw_start": {
+    "sounds": [
+      "lanternring:toolkit/chainsaw_start"
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.chainsaw_start"
+  },
+  "toolkit.chainsaw_idle": {
+    "sounds": [
+      {
+        "name": "lanternring:toolkit/chainsaw_idle",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.chainsaw_idle"
+  },
+  "toolkit.chainsaw_rev": {
+    "sounds": [
+      {
+        "name": "lanternring:toolkit/chainsaw_rev",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.chainsaw_rev"
+  },
+  "toolkit.chainsaw_cut_wood": {
+    "sounds": [
+      {
+        "name": "lanternring:toolkit/chainsaw_cut_wood",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.chainsaw_cut_wood"
+  },
+  "toolkit.chainsaw_cut_flesh": {
+    "sounds": [
+      "lanternring:toolkit/chainsaw_cut_flesh_1",
+      "lanternring:toolkit/chainsaw_cut_flesh_2"
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.chainsaw_cut_flesh"
+  },
+  "toolkit.chainsaw_stop": {
+    "sounds": [
+      "lanternring:toolkit/chainsaw_stop"
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.chainsaw_stop"
+  },
+  "toolkit.chainsaw_sputter": {
+    "sounds": [
+      "lanternring:toolkit/chainsaw_sputter"
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.chainsaw_sputter"
+  },
+  "toolkit.fuel_pour": {
+    "sounds": [
+      "lanternring:toolkit/fuel_pour"
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.fuel_pour"
+  },
+  "toolkit.axe_whoosh": {
+    "sounds": [
+      "lanternring:toolkit/axe_whoosh_1",
+      "lanternring:toolkit/axe_whoosh_2",
+      "lanternring:toolkit/axe_whoosh_3"
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.axe_whoosh"
+  },
+  "toolkit.axe_chop": {
+    "sounds": [
+      "lanternring:toolkit/axe_chop_1",
+      "lanternring:toolkit/axe_chop_2",
+      "lanternring:toolkit/axe_chop_3",
+      "lanternring:toolkit/axe_chop_4"
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.axe_chop"
+  },
+  "toolkit.axe_bite": {
+    "sounds": [
+      "lanternring:toolkit/axe_bite_1",
+      "lanternring:toolkit/axe_bite_2",
+      "lanternring:toolkit/axe_bite_3"
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.axe_bite"
+  },
+  "toolkit.axe_pull": {
+    "sounds": [
+      "lanternring:toolkit/axe_pull_1",
+      "lanternring:toolkit/axe_pull_2"
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.axe_pull"
+  },
+  "toolkit.axe_spin": {
+    "sounds": [
+      "lanternring:toolkit/axe_spin"
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.axe_spin"
+  },
+  "toolkit.axe_stick": {
+    "sounds": [
+      "lanternring:toolkit/axe_stick"
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.axe_stick"
+  },
+  "toolkit.axe_clank": {
+    "sounds": [
+      "lanternring:toolkit/axe_clank"
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.axe_clank"
+  },
+  "toolkit.tree_creak": {
+    "sounds": [
+      "lanternring:toolkit/tree_creak"
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.tree_creak"
+  },
+  "toolkit.tree_crash": {
+    "sounds": [
+      "lanternring:toolkit/tree_crash"
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.tree_crash"
+  },
+  "toolkit.tree_thud": {
+    "sounds": [
+      "lanternring:toolkit/tree_thud"
+    ],
+    "subtitle": "subtitles.lanternring.toolkit.tree_thud"
+  },
+  "drink_open_can": {
+    "sounds": [
+      {
+        "name": "lanternring:drinks/open_can_1"
+      },
+      {
+        "name": "lanternring:drinks/open_can_2"
+      }
+    ],
+    "subtitle": "subtitles.lanternring.drink_open_can"
+  },
+  "drink_open_cap": {
+    "sounds": [
+      {
+        "name": "lanternring:drinks/open_cap_1"
+      },
+      {
+        "name": "lanternring:drinks/open_cap_2"
+      }
+    ],
+    "subtitle": "subtitles.lanternring.drink_open_cap"
+  },
+  "drink_open_screw": {
+    "sounds": [
+      {
+        "name": "lanternring:drinks/open_screw_1"
+      },
+      {
+        "name": "lanternring:drinks/open_screw_2"
+      }
+    ],
+    "subtitle": "subtitles.lanternring.drink_open_screw"
+  },
+  "drink_open_vial": {
+    "sounds": [
+      {
+        "name": "lanternring:drinks/open_vial_1"
+      },
+      {
+        "name": "lanternring:drinks/open_vial_2"
+      }
+    ],
+    "subtitle": "subtitles.lanternring.drink_open_vial"
+  },
+  "drink_open_cork": {
+    "sounds": [
+      {
+        "name": "lanternring:drinks/open_cork_1"
+      },
+      {
+        "name": "lanternring:drinks/open_cork_2"
+      }
+    ],
+    "subtitle": "subtitles.lanternring.drink_open_cork"
+  },
+  "drink_open_canteen": {
+    "sounds": [
+      {
+        "name": "lanternring:drinks/open_canteen_1"
+      },
+      {
+        "name": "lanternring:drinks/open_canteen_2"
+      }
+    ],
+    "subtitle": "subtitles.lanternring.drink_open_canteen"
+  },
+  "drink_gulp": {
+    "sounds": [
+      {
+        "name": "lanternring:drinks/gulp_1"
+      },
+      {
+        "name": "lanternring:drinks/gulp_2"
+      },
+      {
+        "name": "lanternring:drinks/gulp_3"
+      }
+    ],
+    "subtitle": "subtitles.lanternring.drink_gulp"
+  },
+  "vend_coin": {
+    "sounds": [
+      {
+        "name": "lanternring:drinks/coin_1"
+      },
+      {
+        "name": "lanternring:drinks/coin_2"
+      }
+    ],
+    "subtitle": "subtitles.lanternring.vend_coin"
+  },
+  "vend_beep": {
+    "sounds": [
+      {
+        "name": "lanternring:drinks/beep_1"
+      },
+      {
+        "name": "lanternring:drinks/beep_2"
+      },
+      {
+        "name": "lanternring:drinks/beep_3"
+      }
+    ],
+    "subtitle": "subtitles.lanternring.vend_beep"
+  },
+  "vend_refuse": {
+    "sounds": [
+      {
+        "name": "lanternring:drinks/refuse"
+      }
+    ],
+    "subtitle": "subtitles.lanternring.vend_refuse"
+  },
+  "vend_whirr": {
+    "sounds": [
+      {
+        "name": "lanternring:drinks/whirr"
+      }
+    ],
+    "subtitle": "subtitles.lanternring.vend_whirr"
+  },
+  "vend_clunk": {
+    "sounds": [
+      {
+        "name": "lanternring:drinks/clunk_1"
+      },
+      {
+        "name": "lanternring:drinks/clunk_2"
+      }
+    ],
+    "subtitle": "subtitles.lanternring.vend_clunk"
+  },
+  "vend_thud": {
+    "sounds": [
+      {
+        "name": "lanternring:drinks/thud"
+      }
+    ],
+    "subtitle": "subtitles.lanternring.vend_thud"
+  },
+  "vend_deposit": {
+    "sounds": [
+      {
+        "name": "lanternring:drinks/deposit"
+      }
+    ],
+    "subtitle": "subtitles.lanternring.vend_deposit"
   }
 }

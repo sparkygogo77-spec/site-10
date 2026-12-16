@@ -2,6 +2,40 @@
 	"_readme": "The What's New book (WhatsNew.java). One entry per player-facing change, newest first within each date. Add new entries at the top with every jar. pass: the Blender pass label as written on the review site, or empty. steps: how to get there, one short line each. triggers: ids passed to WhatsNew.done (server) or sent by the client (lab.<row key>.<value> when a Ring Lab row is set); a trailing * matches any id starting with the rest. No triggers = ticked with Mark done only.",
 	"entries": [
 		{
+			"id": "toolkit_saw",
+			"date": "2026-12-16",
+			"pass": "TOOLKIT · Chainsaw, axes and falling trees",
+			"title": "A chainsaw, axes that chop and stick and fly, and trees that fall the way you cut them",
+			"steps": [
+				"Chainsaw (Tools tab): use to pull the cord, a pull or three. It idles; hold use to rev and cut. A log goes in half a second and the tree falls away from you; bodies are chewed (blood, limbs).",
+				"Sneak + use with a Fuel Can in the other hand fills the tank (the bar under it). Sneak + use alone stops it.",
+				"Any axe on a log: each swing is one chop, the next waits for the axe's weight. It bites a notch, sticks, and you wrench it out. Enough chops and the tree falls away from the side you chopped.",
+				"Hold use with an axe and let go: it spins through the air and sticks in wood, or in a body until it falls."
+			],
+			"triggers": [
+				"toolkit.chainsaw_*",
+				"toolkit.axe_*"
+			]
+		},
+		{
+			"id": "toolkit_drinks",
+			"date": "2026-12-16",
+			"pass": "TOOLKIT · Drinks and vending",
+			"title": "Vending machines and six new drinks, each in its own bottle",
+			"steps": [
+				"Six drinks, each its own bottle and its own effect: Fizz Can (Speed II), Longneck (Strength), Hip Flask (Fire Resistance + Resistance), Glow Vial (Night Vision, you glow), Bulb Flask (Regeneration II), Moon Canteen (Jump Boost II + Slow Falling)",
+				"Hold right click to drink: each opens with its own sound (can crack and fizz, cap pop, screw cap, cork...) and leaves its empty bottle",
+				"Find vending machines beside shops, in the market hall and by the well in towns, and in the moon base house (it has the Moon Canteen ready)",
+				"Press a button on the machine (or tap a drink behind the glass), then right click with a Vending Coin or an emerald: the coil turns, the drink drops and is pushed out to you",
+				"Coins: craft a gold nugget and a copper ingot into 4. Craft a machine from iron, glass, an emerald and redstone",
+				"Machines run out and refill slowly; give an empty bottle back to refill its coil by one"
+			],
+			"triggers": [
+				"toolkit.vending",
+				"toolkit.drink"
+			]
+		},
+		{
 			"id": "boneyard",
 			"date": "2026-12-16",
 			"pass": "BONEYARD · Giant skeletons and six new places",
