@@ -213,7 +213,7 @@ public final class MpScenarios {
 		ThrownAxe[] thrown = new ThrownAxe[1];
 		at(320, "toolkit", () -> {
 			for (ServerPlayer p : List.of(a, b)) {
-				if (MoonTrips.travelling(p)) p.teleportTo(level, o.x, o.y, o.z, java.util.Set.of(), 0, 0, true);
+				MoonTrips.cancel(p);
 				p.getAbilities().flying = false;
 				p.onUpdateAbilities();
 			}
@@ -281,25 +281,51 @@ public final class MpScenarios {
 			ChainsawItem.stop(level, a, a.getMainHandItem(), false);
 		});
 
+		// 5b. 🥤 Vending: b buys a drink with a coin; a stands by and is sent the machine's sale (its chunk's updates).
+		BlockPos machine = base.offset(0, 0, 26);
+		com.sparky.lanternring.drinks.VendingMachineBlockEntity[] vm = new com.sparky.lanternring.drinks.VendingMachineBlockEntity[1];
+		int[] stockBefore = new int[1];
+		at(596, "vending", () -> {
+			vm[0] = com.sparky.lanternring.drinks.VendingMachineBlock.place(level, machine, net.minecraft.core.Direction.SOUTH);
+			b.teleportTo(level, machine.getX() + 0.5, machine.getY(), machine.getZ() + 2.2, java.util.Set.of(), 180, 15, true);
+			a.teleportTo(level, machine.getX() + 3.5, machine.getY(), machine.getZ() + 3.5, java.util.Set.of(), 135, 10, true);
+			check("vending: the machine was placed", vm[0] != null, "");
+		});
+		at(600, "vending", () -> {
+			stockBefore[0] = vm[0].stock(0);
+			b.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(com.sparky.lanternring.drinks.Drinks.COIN, 2));
+			vm[0].select(b, 0);
+			check("vending: b paid with a coin", vm[0].pay(b, net.minecraft.world.InteractionHand.MAIN_HAND), "busy " + vm[0].busy() + ", stock " + stockBefore[0]);
+			check("vending: a is sent the machine's updates", level.getChunkSource().chunkMap.getPlayers(new net.minecraft.world.level.ChunkPos(machine.getX() >> 4, machine.getZ() >> 4), false).contains(a), "");
+		});
+		at(615, "vending", () -> shot("toolkit_vending"));
+		at(665, "vending", () -> {
+			check("vending: one coin taken", b.getMainHandItem().getCount() == 1, "coins left " + b.getMainHandItem().getCount());
+			check("vending: one drink fewer in the coil", vm[0].stock(0) == stockBefore[0] - 1, vm[0].stock(0) + " of " + stockBefore[0]);
+			boolean got = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(machine).inflate(6), e -> e.getItem().getItem() instanceof com.sparky.lanternring.drinks.DrinkItem).size() > 0;
+			for (int i = 0; i < b.getInventory().getContainerSize(); i++) got |= b.getInventory().getItem(i).getItem() instanceof com.sparky.lanternring.drinks.DrinkItem;
+			check("vending: the drink came out for b", got, "");
+			check("vending: the machine is free again", !vm[0].busy(), "slot " + vm[0].vendSlot() + " t " + (level.getGameTime() - vm[0].vendStart()) + " same " + (level.getBlockEntity(machine) == vm[0]) +  " ticking " + level.shouldTickBlocksAt(machine) + " block " + level.getBlockState(machine) + " be " + level.getBlockEntity(machine) + " a in " + a.level().dimension() + " at " + a.blockPosition() + " b at " + b.blockPosition());
+		});
 		// 6. One leaves in the middle of a power: a lasso and a beam out, then a is dropped; the server and b carry on.
-		at(620, "drop", () -> {
+		at(700, "drop", () -> {
 			for (ServerPlayer p : List.of(a, b)) {
 				if (MoonTrips.travelling(p)) p.teleportTo(level, o.x, o.y, o.z, java.util.Set.of(), 0, 0, true);
 			}
 		});
-		at(640, "drop", () -> {
+		at(720, "drop", () -> {
 			RingPowers.activate(RingMode.WALL, level, a);
 			RingPowers.beam(level, a, true);
 			MoveGrace.give(a);
 			a.connection.disconnect(Component.literal("MPSYNC: dropped in the middle of a power"));
 		});
-		at(680, "drop", () -> {
+		at(760, "drop", () -> {
 			check("drop: b is still on", !b.hasDisconnected(), "");
 			check("drop: a's move grace is gone", !MoveGrace.active(a), "");
 			check("drop: the server still ticks", server.isRunning(), "");
 			shot("after_drop");
 		});
-		at(700, "end", () -> {
+		at(780, "end", () -> {
 		});
 	}
 
