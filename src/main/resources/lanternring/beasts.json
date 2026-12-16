@@ -139,7 +139,7 @@
 
   "cthulhu": {
     "rating": "7 (B The mountain that walked, tied with A The idol); J set its size 1.70x on 14 Dec. cthulhu_r1_B.glb",
-    "looks": ["cube:cthulhu"], "size": [22, 120, 100],
+    "looks": ["cube:cthulhu"], "size": [44, 120, 100],
     "health": 3000, "armour": 20, "toughness": 12, "attack": 40, "reach": 26, "knockback": 3,
     "speed": 0.24, "run": 1.4, "walkBps": 6, "runBps": 14, "weight": 9000000,
     "home": "both", "hostile": true, "boss": true, "flee": 0,

@@ -89,6 +89,31 @@ public class Beast extends PathfinderMob {
 	public int slot = -1, fromSlot = -1;
 	public float clipTime, prevClipTime, fromTime, fade;
 
+	/**
+	 * The big ones loaded on the server. A lookup by area finds a creature by where its feet are, so a round into
+	 * Cthulhu's head, 100 blocks above them, or the far end of a T-rex found nothing (WoundsAll, 15 Dec): rounds and
+	 * blows check these as well.
+	 */
+	private static final java.util.Set<Beast> GIANTS = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+
+	/** The big creatures loaded in this level whose bodies may reach far from their feet. */
+	public static List<Beast> giants(Level level) {
+		synchronized (GIANTS) {
+			return GIANTS.stream().filter(b -> b.level() == level && !b.isRemoved()).toList();
+		}
+	}
+
+	/** Joining a level (on the server) puts a big one on the list; leaving takes it off. */
+	@Override
+	public void setLevelCallback(net.minecraft.world.level.entity.EntityInLevelCallback callback) {
+		super.setLevelCallback(callback);
+		if (level().isClientSide() || (kind.height < 8 && kind.width < 8)) return;
+		synchronized (GIANTS) {
+			if (callback == net.minecraft.world.level.entity.EntityInLevelCallback.NULL) GIANTS.remove(this);
+			else GIANTS.add(this);
+		}
+	}
+
 	public Beast(EntityType<? extends Beast> type, Level level) {
 		super(type, level);
 		kind = Beasts.kindOf(type);
@@ -322,7 +347,9 @@ public class Beast extends PathfinderMob {
 	@Override
 	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
 		if (kind.boss && gazed != null && source.getEntity() instanceof ServerPlayer p && p.getUUID().equals(gazed)) {
-			boolean company = near(level, 96).stream().anyMatch(o -> o != p);
+			// anyone else alive and playing within 96 blocks (sideways: it is 120 tall) counts as company
+			boolean company = level.players().stream().anyMatch(o -> o != p && o.isAlive() && !o.isSpectator()
+					&& Mth.square(o.getX() - getX()) + Mth.square(o.getZ() - getZ()) < 96 * 96);
 			amount *= company ? 0.15f : 0.6f;
 		}
 		return super.hurtServer(level, source, amount);
@@ -417,6 +444,9 @@ public class Beast extends PathfinderMob {
 
 	@Override
 	public void remove(RemovalReason reason) {
+		synchronized (GIANTS) {
+			GIANTS.remove(this);
+		}
 		if (bar != null) bar.removeAllPlayers();
 		super.remove(reason);
 	}
