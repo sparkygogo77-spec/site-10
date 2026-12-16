@@ -263,9 +263,9 @@ public final class Ballistics {
 	/** Into a block: a hole, the sound of what it is made of, and out again behind when it is thin. */
 	private static Vec3 block(Bullet b, BlockHitResult h, Vec3 dir) {
 		BlockPos pos = h.getBlockPos();
-		BlockState s = b.level.getBlockState(pos);
+		BlockState s = b.level.getBlockState(pos), real = com.sparky.lanternring.block.CarvedBlock.real(b.level, pos, s);
 		Vec3 in = h.getLocation();
-		BlockKind kind = BlockKind.of(s);
+		BlockKind kind = BlockKind.of(real);
 		// Between the boards of a window and through bars, as before.
 		if (ZmWindowBlock.is(s) || s.getBlock() instanceof IronBarsBlock && kind == BlockKind.METAL) return in.add(dir.scale(0.55));
 		float power = (float) Math.min(2.2, 0.5 + b.left);
@@ -276,8 +276,11 @@ public final class Ballistics {
 		Vec3 out = through ? back.getLocation() : in.add(dir.scale(0.05));
 		double cost = Math.max(0.02, out.distanceTo(in)) * kind.stops;
 		boolean holes = HitSettings.SERVER.blockHoles, breaks = false;
-		sound(b.level, kind, s, in);
+		sound(b.level, kind, real, in);
 		if (s.getBlock() instanceof com.sparky.lanternring.gunbench.TargetBlock) com.sparky.lanternring.gunbench.TargetBlock.hit(b.level, b.shooter, pos, s, h.getDirection(), in, b.gun, b.damageX, b.flown + in.distanceTo(b.pos));
+		// 🕳 BLOCKHOLES: a real hole, cut out of the block (not in a zombies game, whose maps stay as built).
+		if (holes && (b.shooter == null || ZombieGame.of(b.shooter) == null && b.level.mayInteract(b.shooter, pos)) && BlockChips.carvable(b.level, pos, s, real))
+			return carve(b, pos, kind, in, dir);
 		float hard = s.getDestroySpeed(b.level, pos);
 		if (kind == BlockKind.GLASS && holes && hard >= 0 && hard < 1 && (b.shooter == null || b.level.mayInteract(b.shooter, pos))) {
 			GlobalPos key = GlobalPos.of(b.level.dimension(), pos);
@@ -294,6 +297,38 @@ public final class Ballistics {
 		b.left -= cost;
 		if (!breaks && holes && through) WoundNet.around(b.level, out, 72, new WoundNet.Hole(pos, back.getDirection().get3DDataValue(), out, dir, kind.ordinal(), power, true));
 		return out.add(dir.scale(0.004));
+	}
+
+	/**
+	 * 🕳 BLOCKHOLES: into a block that cuts. Its force against the block's strength says how deep the bore goes: all the way
+	 * (on, with less force, out of a crater behind) or into it and no further. Only what is still there costs force, so a round
+	 * down a hole already cut goes on as if through air.
+	 */
+	private static Vec3 carve(Bullet b, BlockPos pos, BlockKind kind, Vec3 in, Vec3 dir) {
+		ChipGrid grid = BlockChips.grid(b.level, pos);
+		if (grid == null) grid = ChipGrid.full();
+		Vec3 local = in.subtract(Vec3.atLowerCornerOf(pos));
+		double leave = BlockChips.leave(local, dir), stops = Math.max(0.05, kind.stops);
+		double[] w = grid.walk(local.x, local.y, local.z, dir.x, dir.y, dir.z, leave, b.left / stops);
+		double cost = w[0] * stops;
+		boolean through = cost < b.left;
+		BlockChips.Size z = BlockChips.size(b.gun, kind);
+		Vec3 end = in.add(dir.scale(through ? leave : Math.max(0, w[1])));
+		// The bore, then the crater it blows where it goes in (it takes an edge off when it hits near one).
+		// A round that stops in it rounds the bottom of its bore off where it stopped, no deeper.
+		BlockChips.cut(b.level, b.shooter, in, through ? end : in.add(dir.scale(Math.max(0, end.distanceTo(in) - z.r() * 0.8))), z.r(), z.cell());
+		BlockChips.cut(b.level, b.shooter, in.subtract(dir.scale(z.r() * 0.3)), in.add(dir.scale(z.r() * 0.6)), z.crater(), z.cell());
+		if (!through) {
+			stop(b, end);
+			return end;
+		}
+		// Out the back, a crater a little wider than the bore.
+		if (w[0] > 0) {
+			Vec3 out = in.add(dir.scale(w[2]));
+			BlockChips.cut(b.level, b.shooter, out.subtract(dir.scale(z.r())), out, z.r() * 1.35, z.cell());
+		}
+		b.left -= cost;
+		return in.add(dir.scale(leave + 0.004));
 	}
 
 	private static void sound(ServerLevel level, BlockKind kind, BlockState s, Vec3 at) {
