@@ -148,7 +148,8 @@ public class WebShooterTest implements FabricClientGameTest {
 			ctx.runOnClient(mc -> zips[0] = WebShooterClient.zipsArrived);
 			ctx.getInput().pressKey(o2 -> o2.keyAttack);
 			ctx.waitTicks(1);
-			ctx.getInput().pressKey(o2 -> o2.keyAttack);
+			// WEBSWING2: the second click is held for the zip to go on.
+			ctx.getInput().holdKey(o2 -> o2.keyAttack);
 			boolean[] zip = new boolean[1];
 			ctx.waitTicks(2);
 			ctx.runOnClient(mc -> zip[0] = WebShooterClient.lastMode == WebShooterClient.Mode.ZIP);
@@ -159,6 +160,7 @@ public class WebShooterTest implements FabricClientGameTest {
 				zips[0] = WebShooterClient.zipsArrived - zips[0];
 			});
 			System.out.println("[WebShooterTest] double-click zip: a zip " + zip[0] + ", arrived " + zips[0] + ", x " + zx[0]);
+			ctx.getInput().releaseKey(o2 -> o2.keyAttack);
 			if (!zip[0] || zips[0] < 1 || zx[0] > -9) throw new AssertionError("[WebShooterTest] double-click did not zip to the wall");
 			ctx.waitTicks(20);
 

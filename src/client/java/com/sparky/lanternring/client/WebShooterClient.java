@@ -85,6 +85,17 @@ public final class WebShooterClient {
 	/** How many lines and first-person arms were last drawn (tests). */
 	public static int drawnLines, drawnArms;
 	private static int haulTicks;
+	/**
+	 * WEBSWING2: the hand a zip perched with and whether its button is still down (held, you stay on the wall; let go,
+	 * you drop and can shoot again at once); jump-swing's light-gravity ticks left; what the body meant to move this
+	 * tick (the speed after beforeMove) and where it last stood clear of every block; ticks since the web last moved you.
+	 */
+	private static int perchHand = -1, floatTicks, webTicks = 99;
+	private static boolean perchHeld;
+	private static Vec3 meant = Vec3.ZERO, safePos;
+	/** Tests: jump-swings given, web moves stopped by a hit, ticks pulled back out of a block, the last jump-swing's height plan. */
+	public static int jumpSwings, hitsStopped, unclipped;
+	public static double lastJumpHeight;
 	/** Other players' lines, by entity id: {right anchor, left anchor}. */
 	private static final Int2ObjectMap<Vec3[]> REMOTE = new Int2ObjectOpenHashMap<>();
 	/** Where each first-person fist was last drawn, in view space at hand-view scale. */
@@ -123,6 +134,11 @@ public final class WebShooterClient {
 		hauling = false;
 		boostReady = false;
 		perch = 0;
+		perchHand = -1;
+		perchHeld = false;
+		floatTicks = 0;
+		webTicks = 99;
+		safePos = null;
 		charging = flung = false;
 		tension = TIGHT[0] = TIGHT[1] = 0;
 		PULL_LEFT[0] = PULL_LEFT[1] = 0;
@@ -327,8 +343,15 @@ public final class WebShooterClient {
 			int presses = Math.max(CLICKS[h], down[h] && !WAS[h] ? 1 : 0);
 			CLICKS[h] = 0;
 			for (int k = 0; k < Math.min(presses, 2); k++) press(player, h);
-			// A swing is held with the button; a zip or a slam goes on till it arrives.
-			if (!down[h] && ROPES[h] != null && MODE[h] == Mode.SWING) drop(h);
+			// A swing is held with the button, and so is a zip (WEBSWING2, J 15 Dec: "the 2nd click i should have to hold in
+			// order to continue on the line because once i let go i want to be able to instantly swing somewhere else");
+			// a slam goes on till it lands.
+			if (!down[h] && ROPES[h] != null && MODE[h] != Mode.SLAM) drop(h);
+			// A zip's perch lasts while its button is held; let go and you drop off the wall.
+			if (perch > 0 && perchHand == h) {
+				perchHeld = down[h];
+				if (!down[h]) perch = 0;
+			}
 			WAS[h] = down[h];
 			Vec3 at = hand(player, h);
 			WebRope r = ROPES[h];
@@ -352,11 +375,34 @@ public final class WebShooterClient {
 		boolean jump = mc.options.keyJump.isDown();
 		boolean jumpPress = jumpClicks > 0 || jump && !wasJump;
 		jumpClicks = 0;
-		if (jumpPress && boostReady && !player.onGround() && !player.getAbilities().flying) boost(player);
+		int swingLine = latest() >= 0 && MODE[latest()] == Mode.SWING ? latest() : -1;
+		if (jumpPress && swingLine >= 0 && player.onGround() && !player.getAbilities().flying) jumpSwing(player, swingLine);
+		else if (jumpPress && boostReady && !player.onGround() && !player.getAbilities().flying) boost(player);
 		wasJump = jump;
 		if (player.onGround() && !held(0) && !held(1)) boostReady = false;
 		hauling = latest() >= 0 && MODE[latest()] != Mode.SWING;
 		haulTicks = hauling ? haulTicks + 1 : 0;
+		meant = player.getDeltaMovement();
+	}
+
+	/**
+	 * WEBSWING2, Space on the ground with a swing line out: no plain jump but a swing off the ground, boosted up high
+	 * enough to clear what stands round you and on toward the anchor, gravity lighter for a moment so the arc carries.
+	 */
+	private static void jumpSwing(LocalPlayer player, int h) {
+		WebRope r = ROPES[h];
+		Vec3 feet = player.position();
+		double[] near = WebRope.nearbyHeights(player.level(), feet, r.pivot());
+		double height = WebRope.jumpHeight(near, r.pivot().y - feet.y);
+		lastJumpHeight = height;
+		// The line pays out to where you are, so it pulls from here, not from where you stood when it stuck.
+		r.free = Math.max(r.free, hand(player, h).distanceTo(r.pivot()));
+		player.setOnGround(false);
+		player.setDeltaMovement(WebRope.jumpSwing(feet, r.pivot(), height));
+		floatTicks = WebRope.JUMP_FLOAT;
+		boostReady = true;
+		player.playSound(SoundEvents.WOOL_PLACE, 0.7f, 1.3f);
+		jumpSwings++;
 	}
 
 	/** Space mid-swing: let go of the lines and rise, more the faster you swing; one a swing. */
@@ -382,7 +428,8 @@ public final class WebShooterClient {
 
 	private static void press(LocalPlayer player, int h) {
 		boolean twice = clock - PRESSED[h] <= WebRope.DOUBLE_CLICK;
-		PRESSED[h] = clock;
+		// A third quick click starts afresh (a new swing), not another double.
+		PRESSED[h] = twice ? -99 : clock;
 		SHOT_AGE[h] = 0;
 		// WEBGRAB's hook (Pass 443): Shift + click is a glob, a click on something loose grabs it.
 		if (WebGrabClient.press(player, h, twice)) return;
@@ -455,12 +502,51 @@ public final class WebShooterClient {
 
 	/** LocalPlayer.aiStep, after the game moved the player: the line's own air, the pull, the wraps and the rope. */
 	public static void afterMove(LocalPlayer player) {
+		boolean web = flung || held(0) || held(1) || perch > 0 || floatTicks > 0 || hauling;
+		webTicks = web ? 0 : Math.min(99, webTicks + 1);
+		boolean hit = false;
+		if (webTicks < 10 && safePos != null && player.position().distanceToSqr(safePos) < 100) {
+			// WEBSWING2 (J, 15 Dec: "the momentum keeps going even if it hit something itll just kind of glitch me through"):
+			// never end a web move inside a block: back to where you last stood clear, stopped.
+			if (!player.level().noCollision(player, player.getBoundingBox().deflate(1e-3))
+					&& player.level().noCollision(player, player.getDimensions(player.getPose()).makeBoundingBox(safePos).deflate(1e-3))) {
+				player.setPos(safePos.x, safePos.y, safePos.z);
+				player.setDeltaMovement(Vec3.ZERO);
+				flung = false;
+				unclipped++;
+				hit = true;
+			} else {
+				// A wall, ceiling or floor stops the web's speed along it (the fling, the slingshot off a line, a zip):
+				// what the body was stopped on is taken away, and a fling ends there.
+				Vec3 movedNow = player.position().subtract(safePos);
+				Vec3 kept = WebRope.stopBlocked(meant, movedNow, player.getDeltaMovement());
+				boolean stopped = WebRope.blocked(meant.x, movedNow.x) || WebRope.blocked(meant.z, movedNow.z)
+						|| WebRope.blocked(meant.y, movedNow.y) && meant.y > 0;
+				if (stopped || player.horizontalCollision || player.verticalCollision && !player.onGround()) {
+					if (flung || meant.length() > 0.6) hitsStopped++;
+					flung = false;
+					hit = true;
+				}
+				player.setDeltaMovement(kept);
+			}
+		}
+		afterMoveInner(player, hit);
+		if (player.level().noCollision(player, player.getBoundingBox().deflate(1e-3))) safePos = player.position();
+	}
+
+	private static void afterMoveInner(LocalPlayer player, boolean hit) {
 		Vec3 moved = player.position().subtract(lastPos);
 		lastPos = player.position();
+		if (floatTicks > 0) {
+			// After a jump-swing gravity is lighter for a moment, while the line is held (it lets go of the ground).
+			floatTicks--;
+			if (!held(0) && !held(1) || player.onGround() && floatTicks < WebRope.JUMP_FLOAT - 2) floatTicks = 0;
+			else player.setDeltaMovement(player.getDeltaMovement().add(0, 0.08 * 0.98 * (1 - WebRope.JUMP_WEIGHT), 0));
+		}
 		if (flung) {
 			// A fling flies its planned arc to the letter (a brief flying moment) till you land, hit something or shoot again;
 			// the game's own air would cut it short (measured: 45 past the wall, not 82).
-			if (player.onGround() || player.horizontalCollision || player.isInWater() || held(0) || held(1) || player.getAbilities().flying) flung = false;
+			if (hit || player.onGround() || player.horizontalCollision || player.isInWater() || held(0) || held(1) || player.getAbilities().flying) flung = false;
 			else {
 				flingSide *= WebRope.DRAG;
 				flingUp = (flingUp - 0.08) * 0.98;
@@ -469,8 +555,8 @@ public final class WebShooterClient {
 			}
 		}
 		if (perch > 0) {
-			// A zip arrived: held on the surface a moment.
-			perch--;
+			// A zip arrived: held on the surface while its button is (WEBSWING2), else a moment.
+			if (!perchHeld) perch--;
 			player.setDeltaMovement(Vec3.ZERO);
 			player.resetFallDistance();
 			return;
@@ -497,7 +583,10 @@ public final class WebShooterClient {
 			charging = true;
 			tension = 0;
 		}
-		if (h0 >= 0 && !charging) {
+		// WEBSWING2 (J, 15 Dec: "if im on the ground it shouldnt start swinging me"): standing on the ground a swing line
+		// neither pulls nor holds you; it pays out as you walk. Space swings you off (jumpSwing).
+		boolean grounded = h0 >= 0 && MODE[h0] == Mode.SWING && player.onGround() && floatTicks == 0;
+		if (h0 >= 0 && !charging && !grounded) {
 			WebRope r = ROPES[h0];
 			Mode m = MODE[h0];
 			pulling++;
@@ -511,6 +600,8 @@ public final class WebShooterClient {
 					drop(h0);
 					if (m == Mode.ZIP) {
 						perch = WebRope.PERCH;
+						perchHand = h0;
+						perchHeld = true;
 						v = Vec3.ZERO;
 						zipsArrived++;
 					}
@@ -544,7 +635,7 @@ public final class WebShooterClient {
 				continue;
 			}
 			TIGHT[h] = 0;
-			if (h != h0) {
+			if (h != h0 || grounded) {
 				// The older line pays out while the newer one pulls (it is still drawn, and pulls again once that goes).
 				r.free = Math.max(r.free, at.distanceTo(r.pivot()));
 				continue;
