@@ -1,0 +1,36 @@
+{
+	"type": "lanternring:giant_skeleton",
+	"biomes": "#lanternring:has_structure/boneyard_skeleton",
+	"step": "surface_structures",
+	"terrain_adaptation": "none",
+	"spawn_overrides": {
+		"monster": {
+			"bounding_box": "piece",
+			"spawns": [
+				{
+					"type": "lanternring:bone_picker",
+					"weight": 40,
+					"count": {
+						"type": "minecraft:uniform",
+						"min_inclusive": 2,
+						"max_inclusive": 3
+					}
+				},
+				{
+					"type": "lanternring:ossuary_lurker",
+					"weight": 25,
+					"count": {
+						"type": "minecraft:uniform",
+						"min_inclusive": 1,
+						"max_inclusive": 2
+					}
+				},
+				{
+					"type": "minecraft:skeleton",
+					"weight": 15,
+					"count": 2
+				}
+			]
+		}
+	}
+}

@@ -74,7 +74,10 @@
 "lanternring:pig_construct": {"plan":"quad","stuff":"light","flinch":0.8,"brain":false},
 "lanternring:brood_spider lanternring:spiderling": {"plan":"spider","stuff":"light","moods":"turn","hide":0.5,"flinch":0.3,"brain":false},
 "lanternring:dread_runner": {"plan":"giant","stuff":"light","moods":"turn","hide":1.2,"flinch":0.1,"brain":false},
-"lanternring:hope_carriage": {"plan":"thing","stuff":"wood","flinch":0,"brain":false,"limbs":{"front_l front_r":"arm","rear_l rear_r":"leg"}},
+"lanternring:bone_picker": {"plan":"bird","stuff":"flesh","blood":"red","moods":"flee pack yelp","hide":0.2,"flinch":1.3},
+"lanternring:ossuary_lurker": {"plan":"spider","stuff":"bone","blood":"none","moods":"turn","hide":0.6,"flinch":0.6},
+"lanternring:marrow_hoarder": {"plan":"giant","stuff":"bone","blood":"5A1A12","moods":"turn","hide":2.0,"flinch":0.1},
+"lanternring:hope_carriage":{"plan":"thing","stuff":"wood","flinch":0,"brain":false,"limbs":{"front_l front_r":"arm","rear_l rear_r":"leg"}},
 
 "_to_come": "The Builder's creatures that are not in the game yet.",
 "*tyranno *trex *t_rex *rex": {"plan":"giant","blood":"red","moods":"turn","hide":2,"flinch":0.05},

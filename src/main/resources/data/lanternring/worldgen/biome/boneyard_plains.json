@@ -1,0 +1,211 @@
+{
+	"attributes": {
+		"minecraft:gameplay/natural_mob_spawns": {
+			"argument": {
+				"spawn_costs": {},
+				"spawns_by_category": {
+					"ambient": [
+						{
+							"type": "minecraft:bat",
+							"count": 8,
+							"weight": 10
+						}
+					],
+					"creature": [
+						{
+							"type": "minecraft:rabbit",
+							"weight": 6,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 2,
+								"max_inclusive": 3
+							}
+						},
+						{
+							"type": "minecraft:horse",
+							"weight": 2,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 2,
+								"max_inclusive": 4
+							}
+						}
+					],
+					"monster": [
+						{
+							"type": "lanternring:bone_picker",
+							"weight": 70,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 2,
+								"max_inclusive": 4
+							}
+						},
+						{
+							"type": "minecraft:husk",
+							"weight": 50,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 2,
+								"max_inclusive": 4
+							}
+						},
+						{
+							"type": "minecraft:skeleton",
+							"weight": 80,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 2,
+								"max_inclusive": 4
+							}
+						},
+						{
+							"type": "minecraft:zombie",
+							"weight": 40,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 2,
+								"max_inclusive": 4
+							}
+						},
+						{
+							"type": "minecraft:spider",
+							"weight": 50,
+							"count": {
+								"type": "minecraft:uniform",
+								"min_inclusive": 1,
+								"max_inclusive": 2
+							}
+						}
+					],
+					"underground_water_creature": [
+						{
+							"type": "minecraft:glow_squid",
+							"count": {
+								"type": "minecraft:uniform",
+								"max_inclusive": 6,
+								"min_inclusive": 4
+							},
+							"weight": 10
+						}
+					]
+				}
+			},
+			"modifier": "overlay"
+		},
+		"minecraft:gameplay/snow_golem_melts": true,
+		"minecraft:visual/sky_color": "#c9c2a4",
+		"minecraft:visual/fog_color": "#e4dcc0",
+		"minecraft:visual/ambient_particles": {
+			"argument": [
+				{
+					"particle": {
+						"type": "minecraft:white_ash"
+					},
+					"probability": 0.0025
+				}
+			],
+			"modifier": "append"
+		},
+		"minecraft:audio/ambient_sounds": {
+			"additions": {
+				"sound": "minecraft:ambient.soul_sand_valley.additions",
+				"tick_chance": 0.0035
+			},
+			"mood": {
+				"block_search_extent": 8,
+				"offset": 2.0,
+				"sound": "minecraft:ambient.soul_sand_valley.mood",
+				"tick_delay": 6000
+			}
+		},
+		"minecraft:audio/background_music": {
+			"default": {
+				"max_delay": 24000,
+				"min_delay": 12000,
+				"sound": "minecraft:music.overworld.desert"
+			}
+		},
+		"minecraft:gameplay/creature_world_gen_spawn_probability": 0.05
+	},
+	"carvers": [
+		"minecraft:cave",
+		"minecraft:cave_extra_underground",
+		"minecraft:canyon"
+	],
+	"downfall": 0.0,
+	"effects": {
+		"water_color": "#5f8f8a",
+		"grass_color": "#c8bb86",
+		"foliage_color": "#a89a66",
+		"dry_foliage_color": "#b9a27a"
+	},
+	"features": [
+		[],
+		[
+			"minecraft:lake_lava_underground",
+			"minecraft:lake_lava_surface"
+		],
+		[
+			"minecraft:amethyst_geode",
+			"lanternring:bone_arch",
+			"lanternring:bone_litter",
+			"lanternring:boneyard_bones"
+		],
+		[
+			"minecraft:monster_room",
+			"minecraft:monster_room_deep"
+		],
+		[],
+		[],
+		[
+			"minecraft:ore_dirt",
+			"minecraft:ore_gravel",
+			"minecraft:ore_granite_upper",
+			"minecraft:ore_granite_lower",
+			"minecraft:ore_diorite_upper",
+			"minecraft:ore_diorite_lower",
+			"minecraft:ore_andesite_upper",
+			"minecraft:ore_andesite_lower",
+			"minecraft:ore_tuff",
+			"minecraft:ore_coal_upper",
+			"minecraft:ore_coal_lower",
+			"minecraft:ore_iron_upper",
+			"minecraft:ore_iron_middle",
+			"minecraft:ore_iron_small",
+			"minecraft:ore_gold",
+			"minecraft:ore_gold_lower",
+			"minecraft:ore_redstone",
+			"minecraft:ore_redstone_lower",
+			"minecraft:ore_diamond",
+			"minecraft:ore_diamond_medium",
+			"minecraft:ore_diamond_large",
+			"minecraft:ore_diamond_buried",
+			"minecraft:ore_lapis",
+			"minecraft:ore_lapis_buried",
+			"minecraft:ore_copper",
+			"minecraft:underwater_magma",
+			"minecraft:disk_sand",
+			"minecraft:disk_clay",
+			"minecraft:disk_gravel"
+		],
+		[],
+		[
+			"minecraft:spring_water",
+			"minecraft:spring_lava"
+		],
+		[
+			"minecraft:glow_lichen",
+			"minecraft:brown_mushroom_normal",
+			"minecraft:red_mushroom_normal",
+			"minecraft:patch_sugar_cane",
+			"minecraft:patch_firefly_bush_near_water",
+			"lanternring:bone_grass"
+		],
+		[
+			"minecraft:freeze_top_layer"
+		]
+	],
+	"has_precipitation": false,
+	"temperature": 1.4
+}

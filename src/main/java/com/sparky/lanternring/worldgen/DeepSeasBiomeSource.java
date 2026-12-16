@@ -37,8 +37,16 @@ public final class DeepSeasBiomeSource extends BiomeSource {
 	public static final ResourceKey<Biome> BASALT = key("basalt_coast");
 	public static final ResourceKey<Biome> GLOW_MARSH = key("glow_marsh");
 	public static final ResourceKey<Biome> BAOBAB = key("baobab_savanna");
+	// BONEYARD (16 Dec): six new places. Basalt coast, twilight sea, abyss and glow marsh went (J's ratings); their files stay so
+	// old worlds still load, but no new land gets them.
+	public static final ResourceKey<Biome> BONEYARD = key("boneyard_plains");
+	public static final ResourceKey<Biome> SALT = key("salt_flats");
+	public static final ResourceKey<Biome> SULFUR = key("sulfur_springs");
+	public static final ResourceKey<Biome> ASHEN = key("ashen_barrens");
+	public static final ResourceKey<Biome> PETRIFIED = key("petrified_forest");
+	public static final ResourceKey<Biome> CENOTE = key("cenote_karst");
 	private static final java.util.List<ResourceKey<Biome>> OURS =
-			java.util.List.of(KELP, TWILIGHT, ABYSS, TRENCH, STEPPE, REDWOOD, BASALT, GLOW_MARSH, BAOBAB);
+			java.util.List.of(KELP, TRENCH, STEPPE, REDWOOD, BAOBAB, BONEYARD, SALT, SULFUR, ASHEN, PETRIFIED, CENOTE);
 
 	/** Below these heights the open water turns into the next zone. */
 	public static final int TWILIGHT_TOP = 36, ABYSS_TOP = 4, TRENCH_TOP = -20;
@@ -50,6 +58,10 @@ public final class DeepSeasBiomeSource extends BiomeSource {
 	private static final Set<ResourceKey<Biome>> SHORE = Set.of(Biomes.BEACH, Biomes.STONY_SHORE);
 	private static final Set<ResourceKey<Biome>> WARM_LAND = Set.of(Biomes.SAVANNA, Biomes.DESERT, Biomes.PLAINS, Biomes.SUNFLOWER_PLAINS,
 			Biomes.FOREST, Biomes.JUNGLE, Biomes.SPARSE_JUNGLE);
+	private static final Set<ResourceKey<Biome>> OPEN_WARM = Set.of(Biomes.SAVANNA, Biomes.PLAINS, Biomes.SUNFLOWER_PLAINS);
+	private static final Set<ResourceKey<Biome>> HOT_HILLS = Set.of(Biomes.SAVANNA_PLATEAU, Biomes.WINDSWEPT_SAVANNA, Biomes.BADLANDS, Biomes.ERODED_BADLANDS);
+	private static final Set<ResourceKey<Biome>> MILD_OPEN = Set.of(Biomes.PLAINS, Biomes.SUNFLOWER_PLAINS, Biomes.MEADOW, Biomes.FOREST);
+	private static final Set<ResourceKey<Biome>> JUNGLES = Set.of(Biomes.JUNGLE, Biomes.SPARSE_JUNGLE, Biomes.BAMBOO_JUNGLE);
 
 	public static final MapCodec<DeepSeasBiomeSource> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
 			RegistryOps.<Biome, DeepSeasBiomeSource>retrieveGetter(Registries.BIOME),
@@ -118,20 +130,25 @@ public final class DeepSeasBiomeSource extends BiomeSource {
 		float w = Climate.unquantizeCoord(p.weirdness());
 		if (c < -0.19f) {
 			if (base.is(Biomes.MUSHROOM_FIELDS)) return null;
-			if (floor >= 60) return c < -0.34f ? BASALT : null;   // a seamount that broke the surface
+			if (floor >= 60) return null;   // a seamount that broke the surface
 			if (floor > 16 && c > -0.46f && c < -0.25f + j && t > -0.45f && t < 0.5f && h > -0.12f) return KELP;
 			if (y < TRENCH_TOP && floor < -27) return TRENCH;
-			if (y < ABYSS_TOP && floor < 0) return ABYSS;
-			if (y < TWILIGHT_TOP && floor < 30) return TWILIGHT;
 			return null;
 		}
 		ResourceKey<Biome> b = base.unwrapKey().orElse(null);
 		if (b == null) return null;
-		if (t > 0.1f && h < 0.05f && (SHORE.contains(b) || c < 0.01f && WARM_LAND.contains(b))) return BASALT;
-		if (b == Biomes.SWAMP ? h > -0.1f : b == Biomes.MANGROVE_SWAMP && w > 0) return GLOW_MARSH;
+		// BONEYARD: salt crusts where a warm, dry coast was basalt, and where a desert runs flat to the sea.
+		if (t > 0.1f && h < 0.05f && (SHORE.contains(b) || c < 0.01f && WARM_LAND.contains(b))) return SALT;
+		if (b == Biomes.DESERT && w < -0.25f + j) return SALT;
+		if (b == Biomes.DESERT && w > 0.25f - j) return ASHEN;
+		if (HOT_HILLS.contains(b) && (b == Biomes.SAVANNA_PLATEAU || b == Biomes.WINDSWEPT_SAVANNA || w < 0)) return SULFUR;
+		if (JUNGLES.contains(b) && w < 0.05f) return CENOTE;
 		if (t > -0.5f && t < -0.17f && h < -0.02f && OPEN_COOL.contains(b)) return STEPPE;
 		if (t > -0.22f && t < 0.12f && h > 0.02f && WOODS.contains(b)) return REDWOOD;   // BIOMETEN2: wider on the warm, wet side (never into snow), so the giants run as huge treelines
 		if (t > 0.2f && t < 0.5f && h < -0.12f && c > 0.05f && w > 0.04f && WARM_LAND.contains(b)) return BAOBAB;
+		// The giant-skeleton plains: warm, dry, open land on the other side of the weirdness from the baobabs.
+		if (t > 0.15f && h < -0.08f && w < -0.08f && OPEN_WARM.contains(b)) return BONEYARD;
+		if (t >= 0.12f && t < 0.55f && h < 0.1f && w > 0.22f && MILD_OPEN.contains(b)) return PETRIFIED;
 		return null;
 	}
 

@@ -19,6 +19,7 @@ public final class ModWorldgen {
 		WorldBlocks.init();
 		Registry.register(BuiltInRegistries.BIOME_SOURCE, LanternRing.id("deep_seas"), DeepSeasBiomeSource.CODEC);
 		Registry.register(BuiltInRegistries.FEATURE_TYPE, LanternRing.id("landmark"), LandmarkFeature.CODEC);
+		com.sparky.lanternring.boneyard.GiantSkeletons.init();
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.NATURAL_BLOCKS).register(out -> WorldBlocks.ITEMS.forEach(out::accept));
 	}
 }

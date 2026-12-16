@@ -28,7 +28,9 @@
 			"com.sparky.lanternring.test.MoonWoundsTest",
 			"com.sparky.lanternring.test.GreenPowerServerTest",
 			"com.sparky.lanternring.test.BodiesServerTest",
-			"com.sparky.lanternring.test.BlockHolesServerTest"
+			"com.sparky.lanternring.test.BlockHolesServerTest",
+			"com.sparky.lanternring.test.BoneyardMobsTest",
+			"com.sparky.lanternring.test.BoneyardServerTest"
 		],
 		"fabric-client-gametest": [
 			"com.sparky.lanternring.test.RingLabTest",
@@ -177,6 +179,7 @@
 			"com.sparky.lanternring.test.PanelFreezeTest",
 			"com.sparky.lanternring.test.DeepSeasTest",
 			"com.sparky.lanternring.test.DeepSeasWorldsTest",
+			"com.sparky.lanternring.test.BoneyardShotsTest",
 			"com.sparky.lanternring.test.GreenPowerTest",
 			"com.sparky.lanternring.test.MoonBaseTest",
 			"com.sparky.lanternring.test.MoonPlacesTest",

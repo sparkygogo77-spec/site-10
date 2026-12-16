@@ -2,6 +2,11 @@
 	"values": [
 		"lanternring:mammoth_steppe",
 		"lanternring:glow_marsh",
-		"lanternring:baobab_savanna"
+		"lanternring:baobab_savanna",
+		"lanternring:boneyard_plains",
+		"lanternring:salt_flats",
+		"lanternring:ashen_barrens",
+		"lanternring:petrified_forest",
+		"lanternring:cenote_karst"
 	]
 }
