@@ -225,6 +225,8 @@ public class Mammoth extends PathfinderMob {
 
 	@Override
 	protected void tickDeath() {
+		// 🩸 BODIES: its body stays.
+		if (com.sparky.lanternring.body.Corpses.hold(this)) return;
 		deathTime++;
 		if (deathTime >= DEATH_TICKS && !level().isClientSide() && !isRemoved()) {
 			level().broadcastEntityEvent(this, (byte) 60);

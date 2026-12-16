@@ -53,6 +53,9 @@ public final class Drops {
 
 	private static final List<Drop> FALLING = new ArrayList<>();
 	private static final List<Splat> SPLATS = new ArrayList<>();
+	/** 🩸 BODIES: pools under bodies that bled, kept ten minutes and apart from the splats so a burst of drops never wipes them. */
+	private static final List<Splat> POOLS = new ArrayList<>();
+	private static final int POOL_STAYS = 12000, MAX_POOLS = 64;
 	private static final RandomSource R = RandomSource.create();
 
 	private Drops() {
@@ -63,16 +66,21 @@ public final class Drops {
 		return FALLING.size() + SPLATS.size();
 	}
 
+	public static int pools() {
+		return POOLS.size();
+	}
+
 	private static final int RED_INK = 0xFFFFFFFF;
 
 	/** The colour its blood is drawn in: red is in the picture, any other is inked over the grey one. */
-	private static int ink(Creatures.Creature made) {
+	static int ink(Creatures.Creature made) {
 		return WoundTex.red(made) ? RED_INK : WoundTex.bright(made.blood());
 	}
 
 	static void clear() {
 		FALLING.clear();
 		SPLATS.clear();
+		POOLS.clear();
 	}
 
 	private static float r(float lo, float hi) {
@@ -134,7 +142,7 @@ public final class Drops {
 
 	static void tick(Minecraft mc) {
 		ClientLevel level = mc.level;
-		for (Entity e : level.entitiesForRendering()) if (e instanceof LivingEntity l && l.isAlive()) drips(mc, level, l);
+		for (Entity e : level.entitiesForRendering()) if (e instanceof LivingEntity l && (l.isAlive() || CorpseClient.lies(l))) drips(mc, level, l);
 		for (Iterator<Drop> it = FALLING.iterator(); it.hasNext(); ) {
 			Drop d = it.next();
 			d.was = d.at;
@@ -148,6 +156,11 @@ public final class Drops {
 			}
 			it.remove();
 			if (level.getFluidState(b.getBlockPos()).isEmpty()) splat(level, b, d.size, d.ink);
+		}
+		for (Iterator<Splat> it = POOLS.iterator(); it.hasNext(); ) {
+			Splat s = it.next();
+			if (s.grown < s.size) s.grown = Math.min(s.size, s.grown + 0.006f);
+			if (++s.age > POOL_STAYS) it.remove();
 		}
 		for (Iterator<Splat> it = SPLATS.iterator(); it.hasNext(); ) {
 			Splat s = it.next();
@@ -163,14 +176,44 @@ public final class Drops {
 		int every = Math.round(Mth.lerp(w.bleed, 13, 3));
 		if ((level.getGameTime() + e.getId()) % every != 0 || mc.player == null || mc.player.distanceToSqr(e) > 48 * 48) return;
 		Wounds.Hole h = w.holes.get(w.holes.size() - 1 - (R.nextInt(3) == 0 && w.holes.size() > 1 ? 1 : 0));
-		Vector3f p = new Matrix4f().rotateY((180 - e.yBodyRot) * Mth.DEG_TO_RAD).transformPosition(new Vector3f(h.x(), h.y(), h.z()));
-		drop(level, e.position().add(p.x, p.y, p.z), e.getDeltaMovement().scale(0.4).add(r(-0.02f, 0.02f), 0, r(-0.02f, 0.02f)), r(0.026f, 0.034f) + 0.016f * w.bleed, ink(Creatures.of(e)));
+		Matrix4f turn = new Matrix4f().rotateY((180 - e.yBodyRot) * Mth.DEG_TO_RAD);
+		// A body lying dead bleeds from where its wound is now.
+		com.sparky.lanternring.body.CorpseState dead = CorpseClient.lies(e) ? com.sparky.lanternring.body.CorpseState.of(e) : null;
+		if (dead != null) com.sparky.lanternring.body.CorpseState.lying(turn, dead, e.getType().getDimensions().width(), 1);
+		Vector3f p = turn.transformPosition(new Vector3f(h.x(), h.y(), h.z()));
+		// 🩸 BODIES (J, note 67: "the blood needs to come out at a angle more instead of dropping out right where the hole is"):
+		// it spurts out of the hole along the line the round made, in beats, harder the worse it bleeds.
+		Vector3f out = h.node() < 0 ? turn.transformDirection(new Vector3f(-h.dx(), -h.dy(), -h.dz())) : new Vector3f(R.nextFloat() - 0.5f, 0.3f, R.nextFloat() - 0.5f);
+		if (out.lengthSquared() < 1e-6f) out.set(0, 0.3f, 0);
+		out.normalize();
+		boolean beat = (level.getGameTime() / every) % 3 == 0;
+		float push = (beat ? r(0.09f, 0.15f) : r(0.04f, 0.08f)) * (0.6f + 0.6f * w.bleed);
+		drop(level, e.position().add(p.x, p.y, p.z).add(out.x * 0.04, out.y * 0.04, out.z * 0.04), e.getDeltaMovement().scale(0.4).add(out.x * push, out.y * push + 0.02, out.z * push).add(r(-0.012f, 0.012f), 0, r(-0.012f, 0.012f)), r(0.026f, 0.034f) + 0.016f * w.bleed, ink(Creatures.of(e)));
+	}
+
+	/** 🩸 BODIES: the pool under a body grows toward {@code most} (half its width, in blocks). */
+	static void pool(ClientLevel level, BlockHitResult b, int ink, float most) {
+		for (Splat s : POOLS) if (s.ink == ink && s.face == b.getDirection() && s.at.distanceToSqr(b.getLocation()) < 0.6 * 0.6) {
+			s.size = Math.min(most, s.size + 0.035f);
+			s.age = 0;
+			return;
+		}
+		Splat s = new Splat();
+		s.ink = ink;
+		s.at = b.getLocation();
+		s.face = b.getDirection();
+		s.size = Math.min(most, 0.12f);
+		s.grown = 0.05f;
+		s.turn = R.nextInt(4);
+		s.light = Gibs.light(level, s.at.add(s.face.getUnitVec3().scale(0.1)));
+		POOLS.add(s);
+		while (POOLS.size() > MAX_POOLS) POOLS.remove(0);
 	}
 
 	private static void splat(ClientLevel level, BlockHitResult b, float size, int ink) {
 		for (Splat s : SPLATS) if (s.ink == ink && s.face == b.getDirection() && s.at.distanceToSqr(b.getLocation()) < 0.16 * 0.16) {
 			// It runs together with one that is there.
-			s.size = Math.min(0.26f, s.size + 0.018f);
+			s.size = Math.min(0.42f, s.size + 0.018f);
 			s.age = Math.min(s.age, STAYS / 3);
 			return;
 		}
@@ -187,11 +230,16 @@ public final class Drops {
 	}
 
 	static void render(LevelRenderContext ctx) {
-		if (count() == 0) return;
+		if (count() == 0 && POOLS.isEmpty()) return;
 		float part = ctx.levelState().worldPartialTicks;
 		Vec3 cam = ctx.levelState().cameraRenderState.pos;
 		IrisIds.cleared(() -> ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(), RenderTypes.entityCutout(WoundTex.ID), (pose, vc) -> {
 			int i = 0;
+			for (Splat s : POOLS) {
+				Vec3 at = s.at.subtract(cam);
+				// Under the splats, a hair over the ground.
+				Cut.decal(new Cut.Spot(at.toVector3f(), s.face.getUnitVec3().toVector3f(), 0), s.grown, s.ink == RED_INK ? WoundTex.SPLAT : WoundTex.PALE_SPLAT, s.turn, 0.0003f).draw(null, pose, vc, s.light, OverlayTexture.NO_OVERLAY, s.ink);
+			}
 			for (Splat s : SPLATS) {
 				float size = s.grown * Mth.clamp((STAYS - s.age - part) / 60f, 0, 1);
 				Vec3 at = s.at.subtract(cam);

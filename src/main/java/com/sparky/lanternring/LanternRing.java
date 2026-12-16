@@ -83,6 +83,8 @@ public class LanternRing implements ModInitializer {
 		RingFlight.register();
 		// 🩸 BULLETWOUND: rounds in the air, wounds, J's hitboxes and rates of fire.
 		com.sparky.lanternring.wound.Ballistics.register();
+		// 🩸 BODIES: bodies stay and react, skinning, swords that catch, the dead everywhere.
+		com.sparky.lanternring.body.Bodies.register();
 		com.sparky.lanternring.gunbench.BenchNet.register();
 		RingSlot.register();
 		SuperJumps.register();

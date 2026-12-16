@@ -26,7 +26,8 @@
 			"com.sparky.lanternring.test.GunBenchServerTest",
 			"com.sparky.lanternring.test.BiometenServerTest",
 			"com.sparky.lanternring.test.MoonWoundsTest",
-			"com.sparky.lanternring.test.GreenPowerServerTest"
+			"com.sparky.lanternring.test.GreenPowerServerTest",
+			"com.sparky.lanternring.test.BodiesServerTest"
 		],
 		"fabric-client-gametest": [
 			"com.sparky.lanternring.test.RingLabTest",

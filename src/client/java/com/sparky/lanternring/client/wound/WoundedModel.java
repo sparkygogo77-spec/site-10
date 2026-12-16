@@ -47,7 +47,7 @@ import org.joml.Vector3f;
  */
 public final class WoundedModel {
 	/** What a hurt body takes with it to where it is drawn. */
-	private record Body(Wounds w, int id, float age, boolean four, boolean down, float yaw, Creatures.Creature made) {
+	private record Body(Wounds w, int id, float age, boolean four, boolean down, float yaw, Creatures.Creature made, boolean dead) {
 	}
 
 	private static final RenderStateDataKey<Body> BODY = RenderStateDataKey.create(() -> "lanternring wounds");
@@ -63,13 +63,14 @@ public final class WoundedModel {
 	public static void extract(LivingEntity e, EntityRenderState state, float partial) {
 		FabricRenderState s = (FabricRenderState) state;
 		Wounds w = Wounds.of(e);
-		if (w.none() && !Flinch.any(e.getId())) {
+		boolean dead = CorpseClient.lies(e);
+		if (w.none() && !Flinch.any(e.getId()) && !dead) {
 			if (s.getData(BODY) != null) s.setData(BODY, null);
 			return;
 		}
 		boolean person = BodyMap.shape(e) == BodyMap.Shape.PERSON && (e.getPose() == Pose.STANDING || e.getPose() == Pose.CROUCHING || e.getPose() == Pose.DYING);
-		s.setData(BODY, new Body(w, e.getId(), e.tickCount + partial, BodyMap.shape(e) == BodyMap.Shape.FOUR_LEGS, person && w.drags(),
-				state instanceof LivingEntityRenderState l ? l.bodyRot : e.getYRot(), Creatures.of(e)));
+		s.setData(BODY, new Body(w, e.getId(), e.tickCount + partial, BodyMap.shape(e) == BodyMap.Shape.FOUR_LEGS, person && w.drags() && !dead,
+				state instanceof LivingEntityRenderState l ? l.bodyRot : e.getYRot(), Creatures.of(e), dead));
 	}
 
 	private static Body body(Object state) {
@@ -243,6 +244,10 @@ public final class WoundedModel {
 	 */
 	private static void bend(Frame f, EntityRenderState state, Body b) {
 		Wounds w = b.w;
+		if (b.dead) {
+			slack(f, b);
+			return;
+		}
 		ModelPart head = f.byName.get("head"), body = f.byName.get("body"), armL = f.byName.get("left_arm"), armR = f.byName.get("right_arm"), arms = f.byName.get("arms");
 		ModelPart legL = f.byName.getOrDefault("left_leg", f.byName.get("left_hind_leg")), legR = f.byName.getOrDefault("right_leg", f.byName.get("right_hind_leg"));
 		ModelPart foreL = f.byName.get("left_front_leg"), foreR = f.byName.get("right_front_leg");
@@ -392,6 +397,40 @@ public final class WoundedModel {
 		if (w.tail > 0) for (ModelPart p : f.tail) {
 			PartPose rest = p.getInitialPose();
 			toward(p, rest.xRot() * 0.75f, 0.12f * Mth.sin(b.age * 0.2f), 0.16f, 0.85f);
+		}
+	}
+
+	/**
+	 * 🩸 BODIES: a body lying dead, its limbs gone slack: a person's arms flung out and its legs fallen apart, its head lolled to
+	 * one side; four legs stuck out stiff from the side it lies on; wings spread on the ground. Each body a little its own way.
+	 */
+	private static void slack(Frame f, Body b) {
+		float k = ((b.id * 0x9E3779B9) >>> 16 & 0xFF) / 255f, side = k < 0.5f ? 1 : -1;
+		ModelPart head = f.byName.get("head");
+		if (head != null) toward(head, 0.18f + 0.2f * k, side * (0.35f + 0.4f * k), side * 0.25f, 1);
+		if (b.made.plan() == Creatures.Plan.PERSON) {
+			ModelPart armL = f.byName.get("left_arm"), armR = f.byName.get("right_arm"), legL = f.byName.get("left_leg"), legR = f.byName.get("right_leg"), arms = f.byName.get("arms");
+			if (armR != null) toward(armR, -0.25f - 0.5f * k, 0.1f, 0.9f + 0.6f * k, 1);
+			if (armL != null) toward(armL, -0.15f - 0.6f * (1 - k), -0.1f, -0.8f - 0.7f * (1 - k), 1);
+			if (arms != null) toward(arms, 0.2f, 0, side * 0.3f, 1);
+			if (legR != null) toward(legR, 0.06f * side, 0.2f, 0.16f + 0.12f * k, 1);
+			if (legL != null) toward(legL, -0.06f * side, -0.2f, -0.16f - 0.12f * (1 - k), 1);
+			return;
+		}
+		for (int end = 0; end < 2; end++) for (int s = 0; s < 2; s++) {
+			int out = s == 0 ? 1 : -1;
+			for (ModelPart leg : (end == 0 ? f.fore : f.hind)[s]) toward(leg, (end == 0 ? -0.35f : 0.4f) + 0.15f * (k - 0.5f) * out, 0, -out * (0.12f + 0.1f * k), 1);
+		}
+		for (int s = 0; s < 2; s++) {
+			int out = s == 0 ? 1 : -1;
+			for (ModelPart p : f.wing[s]) {
+				PartPose rest = p.getInitialPose();
+				toward(p, rest.xRot(), rest.yRot(), rest.zRot() + out * 0.6f, 1);
+			}
+		}
+		for (ModelPart p : f.tail) {
+			PartPose rest = p.getInitialPose();
+			toward(p, rest.xRot() * 0.4f, side * 0.3f, 0, 1);
 		}
 	}
 
@@ -608,7 +647,7 @@ public final class WoundedModel {
 					model.setupAnim(state);
 					m = b.down ? null : meet(f, w, h, toModel);
 					model.setupAnim(state);
-					bend(f, state, new Body(w, -1, b.age, b.four, b.down, b.yaw, b.made));
+					bend(f, state, new Body(w, -1, b.age, b.four, b.down, b.yaw, b.made, b.dead));
 					Met bent = meet(f, w, h, toModel);
 					if (m == null || bent.off < m.off) m = bent;
 					MET.put((long) b.id << 32 | h.id(), m);

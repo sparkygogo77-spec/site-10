@@ -17,6 +17,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class WoundedRendererMixin {
 	@Inject(method = "extractRenderState(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;F)V", at = @At("TAIL"))
 	private void lanternring$wounds(LivingEntity e, LivingEntityRenderState state, float partial, CallbackInfo ci) {
+		// 🩸 BODIES: a body that stays has no red flash and no tip-over of the game's; it falls its own way.
+		com.sparky.lanternring.client.wound.CorpseClient.extract(e, state, partial);
 		WoundedModel.extract(e, state, partial);
 		com.sparky.lanternring.client.wound.GunPoses.extract(e, state);
 	}
@@ -29,6 +31,7 @@ public abstract class WoundedRendererMixin {
 	@Inject(method = "setupRotations", at = @At("TAIL"))
 	private void lanternring$lieDown(LivingEntityRenderState state, PoseStack stack, float bodyRot, float scale, CallbackInfo ci) {
 		WoundedModel.lieDown(state, stack);
+		com.sparky.lanternring.client.wound.CorpseClient.lie(state, stack);
 	}
 
 	/** What it holds and wears is hung on its arms as they are bent. */

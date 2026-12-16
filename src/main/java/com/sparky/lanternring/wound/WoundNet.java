@@ -143,7 +143,7 @@ public final class WoundNet {
 		if (ServerPlayNetworking.canSend(p, Settings.TYPE)) ServerPlayNetworking.send(p, new Settings(HitSettings.SERVER.write(), mayEdit(p)));
 	}
 
-	static void around(ServerLevel level, Vec3 at, double range, CustomPacketPayload payload) {
+	public static void around(ServerLevel level, Vec3 at, double range, CustomPacketPayload payload) {
 		for (ServerPlayer p : PlayerLookup.around(level, at, range)) if (ServerPlayNetworking.canSend(p, payload.type())) ServerPlayNetworking.send(p, payload);
 	}
 }

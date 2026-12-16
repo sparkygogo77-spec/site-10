@@ -62,6 +62,8 @@ public class HopeCarriage extends VehicleEntity {
 
 	private static final EntityDataAccessor<Integer> HORSE = SynchedEntityData.defineId(HopeCarriage.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Float> SPEED = SynchedEntityData.defineId(HopeCarriage.class, EntityDataSerializers.FLOAT);
+	/** 🩸 BODIES: turned over onto its left (-1) or right (1) side; 0 on its wheels. */
+	private static final EntityDataAccessor<Integer> OVER = SynchedEntityData.defineId(HopeCarriage.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> SEAT_0 = SynchedEntityData.defineId(HopeCarriage.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> SEAT_1 = SynchedEntityData.defineId(HopeCarriage.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Integer> SEAT_2 = SynchedEntityData.defineId(HopeCarriage.class, EntityDataSerializers.INT);
@@ -98,6 +100,7 @@ public class HopeCarriage extends VehicleEntity {
 		super.defineSynchedData(builder);
 		builder.define(HORSE, -1);
 		builder.define(SPEED, 0f);
+		builder.define(OVER, 0);
 		for (int i = 0; i < SEATS; i++) builder.define(seatData(i), -1);
 	}
 
@@ -381,7 +384,26 @@ public class HopeCarriage extends VehicleEntity {
 		h.hitch(this);
 	}
 
+	/** 🩸 BODIES: its horse went down or bolted under it (J, note 69: "would flip the carriage attached to it"): over it goes, everyone out. */
+	public void overturn(int side) {
+		if (over() != 0) return;
+		entityData.set(OVER, side >= 0 ? 1 : -1);
+		entityData.set(SPEED, 0f);
+		ejectPassengers();
+		level().playSound(null, getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.WOOD_BREAK, net.minecraft.sounds.SoundSource.NEUTRAL, 1.6f, 0.6f);
+		level().playSound(null, getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.CHAIN_BREAK, net.minecraft.sounds.SoundSource.NEUTRAL, 1f, 0.7f);
+	}
+
+	public int over() {
+		return entityData.get(OVER);
+	}
+
 	private void drive(ServerLevel level) {
+		if (over() != 0) {
+			entityData.set(SPEED, 0f);
+			settle(level);
+			return;
+		}
 		CarriageHorse h = horse();
 		if (h == null && horseId != null && level.getEntity(horseId) instanceof CarriageHorse found && found.isAlive()) {
 			takeHorse(found);
@@ -551,6 +573,8 @@ public class HopeCarriage extends VehicleEntity {
 		heaveV += -rise * 0.5f - heave * 0.22f;
 		pitch = Mth.clamp(pitch + (pitchV *= 0.84f), -7, 7);
 		roll = Mth.clamp(roll + (rollV *= 0.86f), -7, 7);
+		// On its side it stays there, with a bounce as it lands.
+		if (over() != 0) roll = oRoll + (over() * 86 - oRoll) * 0.24f;
 		heave = Mth.clamp(heave + (heaveV *= 0.78f), -0.12f, 0.12f);
 		lampXV += gain * 190 + pitchV * 0.9f - lampX * 0.1f + Mth.sin(tickCount * 0.11f + getId()) * 0.05f;
 		lampZV += turned * forward * 5 + rollV * 0.9f - lampZ * 0.1f + Mth.sin(tickCount * 0.083f) * 0.05f;
@@ -581,6 +605,7 @@ public class HopeCarriage extends VehicleEntity {
 	protected void addAdditionalSaveData(ValueOutput out) {
 		out.putBoolean("Fresh", fresh);
 		out.putBoolean("Coachman", coachman);
+		out.putInt("Over", over());
 		if (horseId != null) out.store("Horse", UUIDUtil.CODEC, horseId);
 		route.save(out);
 	}
@@ -589,6 +614,7 @@ public class HopeCarriage extends VehicleEntity {
 	protected void readAdditionalSaveData(ValueInput in) {
 		fresh = in.getBooleanOr("Fresh", true);
 		coachman = in.getBooleanOr("Coachman", true);
+		entityData.set(OVER, in.getIntOr("Over", 0));
 		horseId = in.read("Horse", UUIDUtil.CODEC).orElse(null);
 		route.load(in);
 	}

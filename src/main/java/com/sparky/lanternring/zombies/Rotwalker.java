@@ -550,6 +550,8 @@ public class Rotwalker extends Monster {
 	/** 🧟 KINO: lies there for its death clip, then goes in a puff. */
 	@Override
 	protected void tickDeath() {
+		// 🩸 BODIES: out of a zombies game its body stays.
+		if (com.sparky.lanternring.body.Corpses.hold(this)) return;
 		if (++deathTime < DEATH_TICKS || !(level() instanceof ServerLevel s) || isRemoved()) return;
 		s.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.2, getZ(), 12, 0.4, 0.1, 0.4, 0.02);
 		remove(net.minecraft.world.entity.Entity.RemovalReason.KILLED);

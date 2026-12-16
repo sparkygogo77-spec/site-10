@@ -24,7 +24,9 @@
 		"WebbedSightMixin",
 		"MoonGravityMixin",
 		"MoonFallMixin",
-		"MoonStableMixin"
+		"MoonStableMixin",
+		"CorpseKeepMixin",
+		"CorpseSolidMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

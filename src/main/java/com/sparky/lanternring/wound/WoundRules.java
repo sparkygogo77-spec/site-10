@@ -54,6 +54,7 @@ public final class WoundRules {
 	 */
 	public static Result hit(ServerLevel level, ServerPlayer shooter, LivingEntity e, BodyMap.Hit h, Vec3 dir, double force, double headForce, double power) {
 		HitProfile p = HitSettings.SERVER.of(e);
+		boolean wasAlive = e.isAlive();
 		Wounds w = Wounds.of(e).copy();
 		BodyPart part = h.part();
 		boolean skull = part.head(), bleeds = p.bleeds && HitSettings.SERVER.blood;
@@ -69,6 +70,8 @@ public final class WoundRules {
 		float hide = p.hide(part);
 		boolean stopped = hide > 0 && into < hide;
 		if (!stopped) into -= hide * 0.35;
+		// 🩸 BODIES: a creeper any round gets into goes up at once, twice as big.
+		if (!stopped && com.sparky.lanternring.body.BodyHits.creeper(level, e)) return new Result(e, part, 0, true, false);
 		double hearts = p.hearts(part) * into;
 		if (stopped) {
 			bleeds = false;
@@ -101,6 +104,12 @@ public final class WoundRules {
 		int offWas = w.off;
 		if (!helmet) {
 			if (!stopped) change(level, e, p, w, h, power);
+			// 🩸 BODIES: a sniper's round, bone, a spider's leg: what is hit comes off; a head that is all gone was the brain.
+			if (!stopped) com.sparky.lanternring.body.BodyHits.tear(level, e, w, h, into, made);
+			if (w.head == com.sparky.lanternring.body.BodyHits.NO_HEAD && headWas != w.head && p.brain != null) {
+				brain = true;
+				flags |= WoundNet.BRAIN;
+			}
 			hole(e, bleeds ? Wounds.BLOOD : stopped ? Wounds.GRAZE : HitSettings.kind(e) == HitProfile.Kind.ZOMBIE || made.stuff() == Creatures.Stuff.DRY ? Wounds.DRY : Wounds.HARD, w, h, dir, stopped ? power * 0.5 : power);
 			if (!stopped) {
 				// 🧲 What was inside along the way comes out, and a strong round tears a hole where it leaves.
@@ -131,14 +140,15 @@ public final class WoundRules {
 			killed = !z.isAlive();
 		} else {
 			float before = e.getHealth() + e.getAbsorptionAmount();
-			float amount = brain ? before * 4 + 40 : (float) (hearts * 2 * heartsX);
+			float amount = com.sparky.lanternring.body.BodyHits.zombieDamage(e, brain ? before * 4 + 40 : (float) (hearts * 2 * heartsX), brain, w);
 			if (amount > 0) e.hurtServer(level, src, amount);
 			if (brain) hearts = before / 2;
 			killed = !e.isAlive();
 		}
 		if (killed) flags |= WoundNet.KILLED;
 		else if (!stopped) adds(e, p, part, dir, power);
-		if (!(e instanceof Rotwalker)) Reactions.after(level, shooter, e, p, src, dir, stopped, killed);
+		com.sparky.lanternring.body.BodyHits.after(level, shooter, e, h, dir, stopped ? into * 0.3 : into, wasAlive, killed, made);
+		if (wasAlive && !(e instanceof Rotwalker)) Reactions.after(level, shooter, e, p, src, dir, stopped, killed);
 		WoundNet.around(level, h.in(), 80, new WoundNet.BodyHit(e.getId(), part.ordinal(), h.in(), dir, headWas, w.head, w.off & ~offWas, flags, (float) (power * (stopped ? 0.25 : 1) * (e instanceof Player ? 0.6 : Math.min(1.4, p.flinch))), spill));
 		sound(level, made.stuff(), bleeds, stopped, h.in(), w.head != headWas);
 		return new Result(e, part, hearts, killed, brain);
