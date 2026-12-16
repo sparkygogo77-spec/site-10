@@ -16,7 +16,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.ItemStack;
 
-/** 🔧 GUNBENCH: the bench's keys (B the gun in hand on the bench's screen, N its lamp and laser), its screen and how the block draws its gun. */
+/**
+ * 🔧 GUNBENCH: the bench's keys (B the gun in hand on the bench's screen, N its lamp and laser), its screen and how the block draws its gun.
+ * 🧪 GUNLAB: B is now the lab of whatever is in hand ({@link com.sparky.lanternring.client.gunlab.LabScreen}); the bench is a group in it.
+ */
 public final class BenchClient {
 	static KeyMapping open, dark;
 
@@ -30,15 +33,20 @@ public final class BenchClient {
 		ClientTickEvents.END_CLIENT_TICK.register(BenchClient::tick);
 		GunView.register();
 		BenchRenderer.register();
+		com.sparky.lanternring.client.gunlab.LabBadge.register();
 	}
 
 	private static void tick(Minecraft mc) {
 		while (open.consumeClick()) {
 			if (mc.player == null || mc.gui.screen() != null) continue;
-			if (Guns.of(mc.player.getMainHandItem()) == null) mc.player.sendOverlayMessage(Component.translatable("message.lanternring.gun_bench_hold"));
-			else mc.setScreenAndShow(new BenchScreen(BlockPos.ZERO, true));
+			com.sparky.lanternring.client.gunlab.LabScreen.open(mc);
 		}
 		while (dark.consumeClick()) if (mc.player != null && mc.gui.screen() == null) lamp(mc);
+	}
+
+	/** B, for the lab to shut on it. */
+	public static KeyMapping openKey() {
+		return open;
 	}
 
 	private static void lamp(Minecraft mc) {

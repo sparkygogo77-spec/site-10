@@ -44,6 +44,10 @@
     ],
     "subtitle": "subtitles.lanternring.gun_shot"
   },
+  "gun_crack_magnum": {
+    "sounds": [{"name": "lanternring:gun/magnum_1", "attenuation_distance": 120}, {"name": "lanternring:gun/magnum_2", "attenuation_distance": 120}, {"name": "lanternring:gun/magnum_3", "attenuation_distance": 120}],
+    "subtitle": "subtitles.lanternring.gun_shot"
+  },
   "gun_crack_boom": {
     "sounds": [
       {

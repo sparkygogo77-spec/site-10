@@ -14,7 +14,7 @@ public final class WoundSounds {
 	private static final Map<String, SoundEvent> CRACKS = new LinkedHashMap<>();
 
 	static {
-		for (String kind : new String[] {"pistol", "boom", "rifle", "sniper", "silenced", "silenced_heavy"}) CRACKS.put(kind, make("gun_crack_" + kind));
+		for (String kind : new String[] {"pistol", "boom", "rifle", "sniper", "silenced", "silenced_heavy", "magnum"}) CRACKS.put(kind, make("gun_crack_" + kind));
 	}
 
 	public static final SoundEvent OUTDOORS = make("gun_tail_outdoors"), ROOM = make("gun_tail_room"), HALL = make("gun_tail_hall"),

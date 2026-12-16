@@ -183,7 +183,9 @@
 			"com.sparky.lanternring.test.MoonFlight2Test",
 			"com.sparky.lanternring.test.MoonRejoinTest",
 			"com.sparky.lanternring.test.MoonIllusionsTest",
-			"com.sparky.lanternring.test.MoonTripsTest"
+			"com.sparky.lanternring.test.MoonTripsTest",
+			"com.sparky.lanternring.test.GunLabTest",
+			"com.sparky.lanternring.test.ModelViewTest"
 		]
 	},
 	"mixins": [

@@ -214,6 +214,61 @@ public final class RingModels {
 		poseStack.popPose();
 	}
 
+	/**
+	 * 🗺 MODVIEW: the ring on the model viewer, centred like {@link #renderDropped} at {@code size}, its light at {@code power}
+	 * (0 dark, 1 full, up to 1.3 at the swell): a 596 ring lights from the gem's table out to its inlays as on the hand, any
+	 * other ring dims its glow cubes, and the glint goes with it.
+	 */
+	public static void renderShown(PoseStack poseStack, SubmitNodeCollector collector, LabSettings.RingModel model, float size, float power) {
+		Placement at = placement(model);
+		if (at == null) {
+			model = LabSettings.RingModel.P03;
+			at = placement(model);
+		}
+		Corps corps = CorpsTint.current();
+		poseStack.pushPose();
+		float s = size / at.units();
+		poseStack.scale(s, s, s);
+		poseStack.translate(0f, DROPPED_CENTRE / 16f, 0f);
+		Placement p = at;
+		float lit = Math.max(0f, power);
+		if (staged(model)) {
+			BbModel[] parts = STAGED.computeIfAbsent(model + "/" + corps, k -> {
+				BbModel[] out = new BbModel[STAGES + 1];
+				out[0] = BbModel.loadNamed(p.file(), n -> !n.startsWith("glow")).forCorpsRecoloured(corps);
+				for (int st = 0; st < STAGES; st++) {
+					String prefix = "glow_s" + st + "_";
+					out[st + 1] = BbModel.loadNamed(p.file(), n -> n.startsWith(prefix)).forCorpsRecoloured(corps);
+				}
+				return out;
+			});
+			parts[0].renderLit(poseStack, collector, 0);
+			for (int st = 0; st < STAGES; st++) {
+				float b = Mth.clamp((lit * 1.5f - st * 0.25f) * 4f, 0f, 1f) * Math.min(1f, lit);
+				if (b > 0.004f) parts[st + 1].renderLit(poseStack, collector, BbModel.glow(b));
+			}
+		} else {
+			BB.computeIfAbsent(model + "/" + corps, k -> BbModel.load(p.file()).forCorpsRecoloured(corps)).renderLit(poseStack, collector, BbModel.glow(Math.min(1f, lit)));
+		}
+		if (lit > 0.02f) {
+			BbModel shell = BB.computeIfAbsent(model + "/" + corps, k -> BbModel.load(p.file()).forCorpsRecoloured(corps));
+			boolean shaders = SoulSight.shaderPackOn();
+			float age = (System.nanoTime() / 1_000_000L % 3_600_000L) / 50f;
+			RenderType aura = shaders ? RenderTypes.entityTranslucentEmissive(AURA) : RenderTypes.energySwirl(AURA, age * 0.012f % 1f, age * 0.008f % 1f);
+			shell.renderAura(poseStack, collector, aura, auraColor(corps, 0.9f * Math.min(1.3f, lit), shaders), AURA_GROW);
+		}
+		poseStack.popPose();
+	}
+
+	/** 🗺 MODVIEW: how bright a ring is {@code seconds} after its power came on, as {@link #lightUp} lights it on the hand. */
+	public static float poweredFor(float seconds) {
+		float t = seconds * 20f;
+		if (t < 24f) return smooth(t / 24f);
+		if (t < 32f) return 1f + 0.3f * smooth((t - 24f) / 8f);
+		if (t < 42f) return 1.3f - 0.3f * smooth((t - 32f) / 10f);
+		return 0.94f + 0.06f * Mth.cos((t - 42f) * Mth.TWO_PI / 40f);
+	}
+
 	/** Model units from a ring's origin to the middle of its band-to-face span (see renderDropped). */
 	private static final float DROPPED_CENTRE = 3f;
 

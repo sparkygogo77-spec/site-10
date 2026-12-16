@@ -85,8 +85,10 @@ CRACKS = {
     "sniper": dict(ms=0.85, crack=(1.20, 16000, 0.0080), body=(1.30, 150, 3900, 0.055), thump=(0.50, 150, 38, 0.095), action=(0.0, 0.0), drive=3.4, s=0.60),
     "silenced": dict(ms=0.0, crack=(0.10, 5200, 0.0030), body=(0.85, 500, 3000, 0.020), thump=(0.42, 170, 80, 0.026), action=(0.34, 0.021), drive=1.2, s=0.26),
     "silenced_heavy": dict(ms=0.0, crack=(0.20, 6500, 0.0045), body=(1.05, 260, 2500, 0.036), thump=(0.42, 135, 46, 0.056), action=(0.06, 0.030), drive=1.5, s=0.38),
+    # 🧪 GUNLAB: the magnum: a long, deep blast out of a short gap, no slide; the cylinder's click after it.
+    "magnum": dict(ms=0.95, crack=(1.05, 11500, 0.0070), body=(1.30, 140, 3000, 0.060), thump=(0.62, 150, 36, 0.090), action=(0.07, 0.060), drive=3.3, s=0.62),
 }
-LEVEL = {"pistol": 0.92, "boom": 0.97, "rifle": 0.95, "sniper": 0.98, "silenced": 0.55, "silenced_heavy": 0.68}
+LEVEL = {"pistol": 0.92, "boom": 0.97, "rifle": 0.95, "sniper": 0.98, "silenced": 0.55, "silenced_heavy": 0.68, "magnum": 0.99}
 
 
 def crack(name, take):
@@ -220,9 +222,15 @@ def write(name, x, kbps):
 def main():
     os.makedirs(OUT, exist_ok=True)
     total = 0
+    # --only magnum (after Blender's own "--"): just those cracks, the rest of the files left as they are.
+    only = sys.argv[sys.argv.index("--only") + 1] if "--only" in sys.argv else None
     for name in CRACKS:
+        if only and name != only:
+            continue
         for k in range(3):
             total += write("%s_%d" % (name, k + 1), crack(name, k), 96)
+    if only:
+        return
     for k in range(2):
         total += write("tail_outdoors_%d" % (k + 1), tail_outdoors(k), 56)
         total += write("tail_room_%d" % (k + 1), tail_room(k), 80)

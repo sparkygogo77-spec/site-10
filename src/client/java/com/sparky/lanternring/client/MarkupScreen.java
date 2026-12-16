@@ -124,7 +124,7 @@ public class MarkupScreen extends Screen {
 			String msg;
 			if (what == Action.NOTE) {
 				PanelDraft.Snap.encodeBuffered(picture);
-				PanelDraft.DRAFT.where = PanelDraft.where(mc) + testLabel(mc);
+				PanelDraft.DRAFT.where = PanelDraft.where(mc) + testLabel(mc) + com.sparky.lanternring.client.gunlab.LabScreen.takeNoteLabel();
 				PanelDraft.DRAFT.setTab(PanelDraft.Tab.NOTES);
 				msg = PanelDraft.DRAFT.status;
 			} else {

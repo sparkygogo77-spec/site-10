@@ -57,7 +57,8 @@ public final class BenchRenderer implements BlockEntityRenderer<GunBenchBlockEnt
 	public void submit(State s, PoseStack pose, SubmitNodeCollector out, CameraRenderState camera) {
 		if (s.spec == null) return;
 		float[] x = GunDraw.bounds(s.spec, s.build);
-		float size = Math.min(GunParts.rifle(s.spec.id) ? 1.35f : 4, Math.min(WIDE / (x[3] - x[0]), HIGH / (x[4] - x[1])));
+		// 🧪 GUNLAB (J, note 67: "gun on the gun bench is too big"): a rifle as it is, a pistol half again its size, so it reads from the room.
+		float size = Math.min(GunParts.rifle(s.spec.id) ? 1 : 1.5f, Math.min(WIDE / (x[3] - x[0]), HIGH / (x[4] - x[1])));
 		// Its far side just clears the board, whatever sticks out of it.
 		float mx = (x[0] + x[3]) / 2, my = (x[1] + x[4]) / 2, z = BOARD + 0.05f - x[2] * size;
 		pose.pushPose();

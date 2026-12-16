@@ -84,6 +84,8 @@ public final class GunTuner {
 	/** Puts the parts' changes on top. */
 	public static GunSpec parts(GunSpec bare, GunBuild b) {
 		GunSpec s = bare.copy();
+		// 🧪 GUNLAB: the model version picked in the B lab.
+		s.model = GunLooks.model(s.id, b, s.model);
 		for (String slot : GunParts.SLOTS) {
 			if (GunParts.asCame(b, slot)) continue;
 			// Its own part came off, whatever goes on instead.
