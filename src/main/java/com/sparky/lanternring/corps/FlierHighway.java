@@ -18,6 +18,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -75,9 +76,10 @@ public final class FlierHighway {
 
 	/** Where a city's districts are, given its anchor (the island top); empty to use the default ports. */
 	private static BiFunction<ServerLevel, BlockPos, List<BlockPos>> districts = (level, anchor) -> BlueCity.ports(anchor);
-	private static final Map<BlockPos, Network> PLANS = new HashMap<>();
+	/** 🌐 MPSYNC: keyed by dimension and position, so two lanterns at the same x/y/z in two dimensions never share one. */
+	private static final Map<GlobalPos, Network> PLANS = new HashMap<>();
 	/** Anchors whose highway is being built right now, by the builder doing it. */
-	private static final Map<BlockPos, Builder> BUILDING = new HashMap<>();
+	private static final Map<GlobalPos, Builder> BUILDING = new HashMap<>();
 
 	private static <T extends net.minecraft.world.entity.Entity> EntityType<T> register(String name, EntityType.Builder<T> builder) {
 		ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, LanternRing.id(name));
@@ -215,7 +217,7 @@ public final class FlierHighway {
 
 	/** The highway of the city anchored at {@code anchor} (worked out once, then remembered). */
 	public static Network network(ServerLevel level, BlockPos anchor) {
-		return PLANS.computeIfAbsent(anchor.immutable(), a -> plan(level, a));
+		return PLANS.computeIfAbsent(GlobalPos.of(level.dimension(), anchor.immutable()), a -> plan(level, a.pos()));
 	}
 
 	private static Network plan(ServerLevel level, BlockPos anchor) {
@@ -501,7 +503,7 @@ public final class FlierHighway {
 		// Once a sky city's flier ports stand, its Blue villagers raise the lanes between them.
 		for (CityData.City city : CityData.get(level).all()) {
 			BlockPos anchor = city.anchor;
-			if (!city.has(BlueCity.Piece.PORTS) || BUILDING.containsKey(anchor) || !level.isLoaded(anchor)) continue;
+			if (!city.has(BlueCity.Piece.PORTS) || BUILDING.containsKey(GlobalPos.of(level.dimension(), anchor)) || !level.isLoaded(anchor)) continue;
 			Network net = network(level, anchor);
 			if (built(level, net)) {
 				hatch(level, net);
@@ -512,7 +514,7 @@ public final class FlierHighway {
 					v -> v.isAlive() && v.corps() == Corps.BLUE && !v.isBaby() && !v.crewBusy());
 			if (crew.isEmpty()) continue;
 			crew.sort(java.util.Comparator.comparingDouble(v -> v.distanceToSqr(Vec3.atCenterOf(anchor))));
-			BUILDING.put(anchor, new Builder(crew.getFirst(), net));
+			BUILDING.put(GlobalPos.of(level.dimension(), anchor), new Builder(crew.getFirst(), net));
 			announce(level, anchor, Component.translatable("message.lanternring.highway_start"));
 		}
 	}
