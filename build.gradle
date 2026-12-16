@@ -95,6 +95,7 @@ if (lrIris) {
 def lrIrisPack = providers.gradleProperty("lrIrisPack").getOrElse("")
 tasks.matching { it.name == "runClientGameTest" }.configureEach {
 	if (lrIrisPack) jvmArgs "-Dlanternring.irisPack=" + lrIrisPack
+}
 // 🌐 MPSYNC: the dedicated server boot test (CI step): `gradlew runServerBoot` starts a real dedicated server with
 // the mod and no client classes; MpBoot writes boot-ok.txt once it reaches "Done" and stops it. No file, no pass.
 loom {
