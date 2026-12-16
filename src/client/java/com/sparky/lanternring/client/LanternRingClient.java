@@ -162,6 +162,10 @@ public class LanternRingClient implements ClientModInitializer {
 		EntityRendererRegistry.register(ModEntities.BROOD_SPIDER, context -> new BroodSpiderRenderer(context, 2.2f));
 		EntityRendererRegistry.register(ModEntities.SPIDERLING, context -> new BroodSpiderRenderer(context, 0.43f));
 		EntityRendererRegistry.register(com.sparky.lanternring.mob.ModMobs.MAMMOTH, com.sparky.lanternring.client.mob.MammothRenderer::new);
+		for (var e : com.sparky.lanternring.mob.Beasts.TYPES.entrySet()) {
+			var kind = com.sparky.lanternring.mob.Beasts.KINDS.get(e.getKey());
+			EntityRendererRegistry.register(e.getValue(), context -> new com.sparky.lanternring.client.mob.BeastRenderer(context, kind));
+		}
 		EntityRendererRegistry.register(com.sparky.lanternring.carriage.Carriages.CARRIAGE, com.sparky.lanternring.client.carriage.HopeCarriageRenderer::new);
 		EntityRendererRegistry.register(com.sparky.lanternring.carriage.Carriages.HORSE, com.sparky.lanternring.client.carriage.CarriageHorseRenderer::new);
 		EntityRendererRegistry.register(ModEntities.RAGE_BULL, com.sparky.lanternring.client.ally.RageBullRenderer::new);

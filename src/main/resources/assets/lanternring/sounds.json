@@ -217,5 +217,14 @@
       }
     ],
     "subtitle": "subtitles.lanternring.space_breath"
+  },
+  "mob.spider_hurt": {
+    "sounds": [
+      {
+        "name": "lanternring:mob/spider_hurt",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.lanternring.mob.spider_hurt"
   }
 }

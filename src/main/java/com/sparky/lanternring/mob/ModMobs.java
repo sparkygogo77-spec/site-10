@@ -29,6 +29,8 @@ public final class ModMobs {
 
 	public static void init() {
 		FabricDefaultAttributeRegistry.register(MAMMOTH, Mammoth.createAttributes());
+		// MODPOLISH: every creature of J's from lanternring/beasts.json (T-rex, theropods, croc, megalodon, kraken, Bigfoot, lizard-man, crab, Cthulhu).
+		Beasts.init();
 		SpawnPlacements.register(MAMMOTH, SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mammoth::checkSpawn);
 		// Rare, one or two together, on the plains and the snowy plains.
 		BiomeModifications.addSpawn(BiomeSelectors.includeByKey(Biomes.PLAINS, Biomes.SUNFLOWER_PLAINS, Biomes.SNOWY_PLAINS),

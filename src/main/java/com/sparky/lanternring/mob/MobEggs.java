@@ -50,6 +50,7 @@ public final class MobEggs {
 		egg("rage_cat", CorpsMobs.RAGE_CAT);
 		egg("blue_ravager", CorpsMobs.BLUE_RAVAGER);
 		egg("carriage_horse", com.sparky.lanternring.carriage.Carriages.HORSE);
+		for (var e : Beasts.TYPES.entrySet()) egg(e.getKey(), e.getValue());
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(output -> {
 			for (Item item : EGGS) output.accept(item);
 		});

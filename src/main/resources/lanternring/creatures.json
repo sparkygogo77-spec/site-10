@@ -90,5 +90,7 @@
 "*horse *deer *zebra *buffalo": {"plan":"quad","blood":"red","moods":"yelp flee herd","flinch":0.5},
 "*bear": {"plan":"quad","blood":"red","moods":"turn","hide":0.8,"flinch":0.25},
 "*spider": {"plan":"spider","stuff":"chitin","blood":"3E7C86","moods":"turn","hide":0.4,"flinch":0.7},
-"*construct": {"plan":"giant","stuff":"light","moods":"turn","hide":1,"flinch":0.2,"brain":false}
+"*construct": {"plan":"giant","stuff":"light","moods":"turn","hide":1,"flinch":0.2,"brain":false},
+"*crab": {"plan":"spider","blood":"4A7AA8","moods":"turn","hide":3.5,"flinch":0.05},
+"*cthulhu": {"plan":"giant","blood":"2E6B4F","moods":"turn","hide":12,"flinch":0}
 }

@@ -145,6 +145,30 @@ public final class CubeRig {
 		return out;
 	}
 
+	/** MODPOLISH: clip {@code clip} at {@code time} seconds, eased in from {@code from} at {@code fromTime} while {@code ease} runs 1 to 0. */
+	public float[][] pose(@Nullable String clip, float time, @Nullable String from, float fromTime, float ease) {
+		float[][] out = rest();
+		if (clip != null) add(out, clip, time, false, 1f);
+		if (from != null && ease > 0) {
+			ease = ease * ease * (3 - 2 * ease);
+			for (float[] b : out) for (int i = 0; i < 6; i++) b[i] *= 1 - ease;
+			add(out, from, fromTime, false, ease);
+		}
+		return out;
+	}
+
+	/** MODPOLISH: how long a clip lasts in seconds (0 when there is none). */
+	public float length(String clip) {
+		Clip c = clips.get(clip);
+		return c == null ? 0 : c.len;
+	}
+
+	/** MODPOLISH: whether a clip loops. */
+	public boolean loops(String clip) {
+		Clip c = clips.get(clip);
+		return c != null && c.loop;
+	}
+
 	private void add(float[][] out, String name, float time, boolean stride, float weight) {
 		Clip c = clips.get(name);
 		if (c == null) return;

@@ -106,7 +106,7 @@ public class BroodSpider extends ConstructAlly {
 			if (isGiant()) {
 				// Pinned in place by the bite.
 				living.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 40, 3), this);
-				playSound(SoundEvents.SPIDER_HURT, 1.5f, 0.5f);
+				playSound(com.sparky.lanternring.mob.MobSounds.SPIDER_HURT, 1.5f, 0.6f);
 			} else {
 				living.addEffect(new MobEffectInstance(MobEffects.POISON, 60, 0), this);
 			}
