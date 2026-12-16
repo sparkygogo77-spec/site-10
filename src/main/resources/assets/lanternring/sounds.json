@@ -221,5 +221,61 @@
       }
     ],
     "subtitle": "subtitles.lanternring.space_breath"
+  },
+  "drink_open_can": {
+    "sounds": [{"name": "lanternring:drinks/open_can_1"}, {"name": "lanternring:drinks/open_can_2"}],
+    "subtitle": "subtitles.lanternring.drink_open_can"
+  },
+  "drink_open_cap": {
+    "sounds": [{"name": "lanternring:drinks/open_cap_1"}, {"name": "lanternring:drinks/open_cap_2"}],
+    "subtitle": "subtitles.lanternring.drink_open_cap"
+  },
+  "drink_open_screw": {
+    "sounds": [{"name": "lanternring:drinks/open_screw_1"}, {"name": "lanternring:drinks/open_screw_2"}],
+    "subtitle": "subtitles.lanternring.drink_open_screw"
+  },
+  "drink_open_vial": {
+    "sounds": [{"name": "lanternring:drinks/open_vial_1"}, {"name": "lanternring:drinks/open_vial_2"}],
+    "subtitle": "subtitles.lanternring.drink_open_vial"
+  },
+  "drink_open_cork": {
+    "sounds": [{"name": "lanternring:drinks/open_cork_1"}, {"name": "lanternring:drinks/open_cork_2"}],
+    "subtitle": "subtitles.lanternring.drink_open_cork"
+  },
+  "drink_open_canteen": {
+    "sounds": [{"name": "lanternring:drinks/open_canteen_1"}, {"name": "lanternring:drinks/open_canteen_2"}],
+    "subtitle": "subtitles.lanternring.drink_open_canteen"
+  },
+  "drink_gulp": {
+    "sounds": [{"name": "lanternring:drinks/gulp_1"}, {"name": "lanternring:drinks/gulp_2"}, {"name": "lanternring:drinks/gulp_3"}],
+    "subtitle": "subtitles.lanternring.drink_gulp"
+  },
+  "vend_coin": {
+    "sounds": [{"name": "lanternring:drinks/coin_1"}, {"name": "lanternring:drinks/coin_2"}],
+    "subtitle": "subtitles.lanternring.vend_coin"
+  },
+  "vend_beep": {
+    "sounds": [{"name": "lanternring:drinks/beep_1"}, {"name": "lanternring:drinks/beep_2"}, {"name": "lanternring:drinks/beep_3"}],
+    "subtitle": "subtitles.lanternring.vend_beep"
+  },
+  "vend_refuse": {
+    "sounds": [{"name": "lanternring:drinks/refuse"}],
+    "subtitle": "subtitles.lanternring.vend_refuse"
+  },
+  "vend_whirr": {
+    "sounds": [{"name": "lanternring:drinks/whirr"}],
+    "subtitle": "subtitles.lanternring.vend_whirr"
+  },
+  "vend_clunk": {
+    "sounds": [{"name": "lanternring:drinks/clunk_1"}, {"name": "lanternring:drinks/clunk_2"}],
+    "subtitle": "subtitles.lanternring.vend_clunk"
+  },
+  "vend_thud": {
+    "sounds": [{"name": "lanternring:drinks/thud"}],
+    "subtitle": "subtitles.lanternring.vend_thud"
+  },
+  "vend_deposit": {
+    "sounds": [{"name": "lanternring:drinks/deposit"}],
+    "subtitle": "subtitles.lanternring.vend_deposit"
   }
 }

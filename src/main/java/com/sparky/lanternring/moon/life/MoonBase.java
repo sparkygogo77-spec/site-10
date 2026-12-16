@@ -201,6 +201,7 @@ public final class MoonBase {
 		put(moon, in.offset(-1, 0, 5), Blocks.CRAFTING_TABLE.defaultBlockState());
 		put(moon, in.offset(0, 0, 5), v("furnace"));
 		put(moon, in.offset(1, 0, 5), v("smithing_table"));
+		vending(moon, in.offset(2, 0, 5));
 		put(moon, in.offset(-1, 0, -5), v("potted_azalea_bush"));
 		put(moon, in.offset(1, 0, -5), v("potted_cactus"));
 		BlockPos chest = in.offset(0, 0, -5);
@@ -220,6 +221,13 @@ public final class MoonBase {
 			}
 			if (x % 5 == 0) for (int o = -2; o <= 2; o += 4) put(moon, ground(moon, mid.getX() + x, mid.getZ() + z + o), MoonGear.PAD_LIGHT.defaultBlockState());
 		}
+	}
+
+	/** 🥤 TOOLKIT: a vending machine beside the workbench, facing into the room, with the Moon Canteen picked first and its coil full. */
+	public static void vending(ServerLevel moon, BlockPos at) {
+		if (!free(moon.getBlockState(at)) || !free(moon.getBlockState(at.above()))) return;
+		com.sparky.lanternring.drinks.VendingMachineBlockEntity be = com.sparky.lanternring.drinks.VendingMachineBlock.place(moon, at, Direction.NORTH);
+		if (be != null) be.feature(com.sparky.lanternring.drinks.Drink.MOON_CANTEEN);
 	}
 
 	private static boolean ours(BlockState s) {
