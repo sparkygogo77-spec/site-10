@@ -51,15 +51,21 @@ public final class Bosses {
 		return null;
 	}
 
-	/** The boss's hook: true when the kit runs this boss (its own boss logic then stands aside). */
+	/**
+	 * The boss's hook: true while the kit runs a joined fight against this boss (its own boss logic then stands aside;
+	 * before anyone comes, its own logic runs as it always did).
+	 */
 	public static boolean drive(LivingEntity boss, ServerLevel level) {
-		if (fight(boss) != null) return true;
-		BossPlan plan = planFor(boss);
-		if (plan == null) return false;
-		synchronized (FIGHTS) {
-			FIGHTS.put(boss, new BossFight(plan, boss));
+		BossFight f = fight(boss);
+		if (f == null) {
+			BossPlan plan = planFor(boss);
+			if (plan == null) return false;
+			f = new BossFight(plan, boss);
+			synchronized (FIGHTS) {
+				FIGHTS.put(boss, f);
+			}
 		}
-		return true;
+		return f.engaged() && !f.over();
 	}
 
 	public static @Nullable BossFight fight(LivingEntity boss) {
@@ -129,7 +135,7 @@ public final class Bosses {
 		ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) -> {
 			if (entity instanceof ServerPlayer p) return Downed.allowDeath(p, source);
 			BossFight f = fight(entity);
-			if (f == null || f.mayDie()) return true;
+			if (f == null || !f.engaged() || f.over() || f.mayDie()) return true;
 			// a ward phase is still ahead: it holds at the line and the next phase starts
 			f.holdAtLine();
 			if (entity.level() instanceof ServerLevel level) f.after(level, source, 0.0001f);

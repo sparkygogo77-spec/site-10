@@ -6,6 +6,7 @@
 	"environment": "*",
 	"entrypoints": {
 		"fabric-gametest": [
+			"com.sparky.lanternring.test.BossCoopServerTest",
 			"com.sparky.lanternring.test.MpSyncServerTest",
 			"com.sparky.lanternring.test.SlideSlamServerTest",
 			"com.sparky.lanternring.test.WebGrabGameTest",
@@ -38,6 +39,7 @@
 			"com.sparky.lanternring.test.DrinksVendingServerTest"
 		],
 		"fabric-client-gametest": [
+			"com.sparky.lanternring.test.BossShotsTest",
 			"com.sparky.lanternring.test.RingLabTest",
 			"com.sparky.lanternring.test.WeighTest",
 			"com.sparky.lanternring.test.BodyTableMaker",

@@ -186,9 +186,8 @@ public final class Arena {
 			if (com.sparky.lanternring.player.Downed.is(p)) continue;
 			if (Math.abs(p.getX() - (s.getX() + 0.5)) < 0.9 && Math.abs(p.getZ() - (s.getZ() + 0.5)) < 0.9 && Math.abs(p.getY() - s.getY()) < 1.5) return true;
 		}
-		BlockState st = level.getBlockState(s);
-		return st.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWERED)
-				&& st.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.POWERED);
+		// only a fighter counts: a plate the boss or its minions stand on must not break its own ward (BOSSCOOP2)
+		return false;
 	}
 
 	// ---- blocks ----

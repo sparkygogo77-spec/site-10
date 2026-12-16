@@ -135,7 +135,7 @@ public abstract class ConstructAlly extends PathfinderMob {
 
 	/** What this construct may go for: hostile mobs (the Brood also hunts what its owner frightened). */
 	protected boolean canHunt(LivingEntity target) {
-		if (wild()) return target instanceof Player p && !p.isCreative() && !p.isSpectator();
+		if (wild()) return target instanceof Player p && !p.getAbilities().instabuild && !p.isSpectator();
 		return isBadMob(target);
 	}
 

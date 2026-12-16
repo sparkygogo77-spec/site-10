@@ -206,7 +206,7 @@ public final class BossFight {
 	}
 
 	static boolean playing(Player p) {
-		return p.isAlive() && !p.isSpectator() && !p.isCreative();
+		return p.isAlive() && !p.isSpectator() && !p.getAbilities().instabuild;
 	}
 
 	// ---- scaling ----
@@ -286,7 +286,7 @@ public final class BossFight {
 
 	/** After a blow lands: threat, the weak point, the holder's softer blows, staggers, a break-free, phase changes. */
 	void after(ServerLevel level, DamageSource source, float taken) {
-		if (adjusting || taken <= 0) return;
+		if (adjusting || taken <= 0 || !engaged) return;
 		Entity by = source.getEntity();
 		float extra = 0;
 		if (by instanceof ServerPlayer p) {
@@ -424,7 +424,7 @@ public final class BossFight {
 		return (int) Math.min(100, 100.0 * sealHeld / Math.max(1, BossSettings.get(BossSettings.solo() ? "soloSealHoldTicks" : "sealHoldTicks")));
 	}
 
-	void breakWard(ServerLevel level) {
+	public void breakWard(ServerLevel level) {
 		warded = false;
 		if (arena != null) arena.clearSeals(level);
 		level.playSound(null, boss.getX(), boss.getY() + boss.getBbHeight() / 2, boss.getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 4f, 0.5f);
