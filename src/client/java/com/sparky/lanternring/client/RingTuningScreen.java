@@ -103,7 +103,7 @@ public class RingTuningScreen extends Screen {
 	}
 
 	private void changed() {
-		RingTuning.save();
+		TuningClient.commit();
 		refreshers.forEach(Runnable::run);
 	}
 
@@ -141,7 +141,7 @@ public class RingTuningScreen extends Screen {
 
 	@Override
 	public void onClose() {
-		RingTuning.save();
+		TuningClient.commit();
 		minecraft.setScreenAndShow(parent);
 	}
 

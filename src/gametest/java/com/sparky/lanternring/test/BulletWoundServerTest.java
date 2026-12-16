@@ -119,7 +119,20 @@ public class BulletWoundServerTest {
 	public void woundBrainSideKillsInOne(GameTestHelper h) {
 		Vec3 o = floor(h, 10);
 		ServerPlayer p = player(h, o.add(0, 0, 8));
+		// 🌐 MPSYNC: the husk's numbers are the server's, shared by every test running at once: only this test changes
+		// them (the trapdoor test shoots a zombie), and they go back even when a check fails, so no other test sees them.
 		ready(h, o, () -> {
+			try {
+				brainSides(h, o, p);
+			} finally {
+				HitSettings.SERVER.put("minecraft:husk", (HitProfile) null);
+			}
+			h.succeed();
+		});
+	}
+
+	private static void brainSides(GameTestHelper h, Vec3 o, ServerPlayer p) {
+		{
 			for (BodyPart brain : new BodyPart[] {BodyPart.HEAD_LEFT, BodyPart.HEAD_RIGHT}) {
 				HitProfile set = HitProfile.fresh(HitProfile.Kind.ZOMBIE);
 				set.brain = brain;
@@ -136,9 +149,7 @@ public class BulletWoundServerTest {
 				check(h, Math.abs(lost - 16 * Ballistics.PISTOL_X) < 0.05, "the other side is set to 8 hearts (x" + Ballistics.PISTOL_X + " for a pistol) and took " + lost / 2);
 				b.discard();
 			}
-			HitSettings.SERVER.put("minecraft:husk", (HitProfile) null);
-			h.succeed();
-		});
+		}
 	}
 
 	@GameTest(maxTicks = 300)
@@ -433,7 +444,8 @@ public class BulletWoundServerTest {
 		ServerPlayer p = player(h, o.add(0, 0, 10));
 		ready(h, o, () -> {
 			BlockPos at = BlockPos.containing(o.add(0, 1, 3));
-			Mob z = stand(h, EntityTypes.HUSK, o);
+			// A zombie, not a husk: woundBrainSideKillsInOne changes the husk's numbers while this runs beside it.
+			Mob z = stand(h, EntityTypes.ZOMBIE, o);
 			z.setHealth(20);
 			Vec3 from = o.add(0.02, 1.2, 8);
 			Runnable fire = () -> Ballistics.fire(level, p, Guns.byId(Guns.M1911), false, 1, from, FACE);

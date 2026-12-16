@@ -83,7 +83,8 @@ final class BluePrison {
 		}
 	}
 
-	private static final Map<BlockPos, Prison> PRISONS = new HashMap<>();
+	/** 🌐 MPSYNC: keyed by dimension and position, so two lanterns at the same x/y/z in two dimensions never share one. */
+	private static final Map<net.minecraft.core.GlobalPos, Prison> PRISONS = new HashMap<>();
 
 	private BluePrison() {
 	}
@@ -111,10 +112,10 @@ final class BluePrison {
 		for (Transfer t : p.moving.values()) {
 			if (t.mob.level() instanceof ServerLevel s) return s;
 		}
-		return LEVELS_SEEN.get(p.lantern);
+		return LEVELS_SEEN.get(p);
 	}
 
-	private static final Map<BlockPos, ServerLevel> LEVELS_SEEN = new HashMap<>();
+	private static final Map<Prison, ServerLevel> LEVELS_SEEN = new java.util.IdentityHashMap<>();
 
 	static boolean prisoner(LivingEntity e) {
 		return e.entityTags().contains(PRISONER);
@@ -123,7 +124,7 @@ final class BluePrison {
 	/** Whether this flyer is carrying a prisoner (it finishes before it fights). */
 	static boolean carrying(CorpsVillager v) {
 		BlockPos post = v.squadPost();
-		Prison p = post == null ? null : PRISONS.get(post);
+		Prison p = post == null ? null : PRISONS.get(net.minecraft.core.GlobalPos.of(v.level().dimension(), post));
 		Transfer t = p == null ? null : p.moving.get(v.getUUID());
 		return t != null && t.stage != Stage.FETCH;
 	}
@@ -133,8 +134,8 @@ final class BluePrison {
 	 * the prison. False when there's none (it circles instead).
 	 */
 	static boolean flyer(ServerLevel level, CorpsVillager v, BlockPos lantern) {
-		Prison p = PRISONS.computeIfAbsent(lantern, Prison::new);
-		LEVELS_SEEN.put(lantern, level);
+		Prison p = PRISONS.computeIfAbsent(net.minecraft.core.GlobalPos.of(level.dimension(), lantern.immutable()), k -> new Prison(lantern.immutable()));
+		LEVELS_SEEN.put(p, level);
 		long now = level.getGameTime();
 		Transfer t = p.moving.get(v.getUUID());
 		if (t != null && (!t.mob.isAlive() || now - t.started > CARRY_LIMIT || t.stage != Stage.FETCH && Lasso.npcCaught(v) != t.mob)) {
