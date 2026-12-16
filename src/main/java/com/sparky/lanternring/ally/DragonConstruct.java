@@ -43,6 +43,17 @@ public class DragonConstruct extends FlyingConstruct {
 	}
 
 	@Override
+	protected boolean wild() {
+		return owner() == null && entityTags().contains(com.sparky.lanternring.boss.DragonPlan.TAG);
+	}
+
+	@Override
+	protected void customServerAiStep(ServerLevel level) {
+		com.sparky.lanternring.boss.Bosses.drive(this, level);
+		super.customServerAiStep(level);
+	}
+
+	@Override
 	public Formation.Stance stance() {
 		return Formation.Stance.CANOPY;
 	}

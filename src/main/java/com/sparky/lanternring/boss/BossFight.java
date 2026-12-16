@@ -355,7 +355,7 @@ public final class BossFight {
 			bar.setColor(phase == 1 ? BossEvent.BossBarColor.PURPLE : phase == 2 ? BossEvent.BossBarColor.BLUE : phase == 3 ? BossEvent.BossBarColor.RED : BossEvent.BossBarColor.WHITE);
 			for (ServerPlayer p : fighters(level)) {
 				p.sendOverlayMessage(Component.translatable("boss.lanternring." + plan.id() + "." + now().key() + ".start"));
-				p.playNotifySound(SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 1f, 0.8f);
+				BossFight.hear(p, SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 1f, 0.8f);
 			}
 			plan.phase(this, level, phase, false);
 			gap = 40;
@@ -523,6 +523,13 @@ public final class BossFight {
 
 	// ---- helpers for the plans' strikes ----
 
+	/** A sound only this player hears, at his own ears. */
+	public static void hear(ServerPlayer p, net.minecraft.sounds.SoundEvent s, SoundSource src, float vol, float pitch) {
+		p.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(s),
+				src, p.getX(), p.getY(), p.getZ(), vol, pitch, p.getRandom().nextLong()));
+	}
+
+
 	public @Nullable ServerPlayer holderPlayer(ServerLevel level) {
 		return holder == null ? null : level.getPlayerByUUID(holder) instanceof ServerPlayer p ? p : null;
 	}
@@ -631,10 +638,10 @@ public final class BossFight {
 		for (UUID id : fought) {
 			if (!(level.getPlayerByUUID(id) instanceof ServerPlayer p)) continue;
 			if (Downed.is(p)) Downed.lift(p, null);
-			for (ItemStack s : plan.reward()) p.getInventory().placeItemBackInInventory(s.copy());
+			for (ItemStack s : plan.reward()) p.getInventory().placeItemBackInInventory(s.copy(), net.minecraft.util.Prediction.SERVER_ONLY);
 			p.giveExperiencePoints(xp);
 			p.sendOverlayMessage(Component.translatable("boss.lanternring.won", Component.translatable("boss.lanternring." + plan.id())));
-			p.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.MASTER, 1f, 1f);
+			BossFight.hear(p, SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.MASTER, 1f, 1f);
 		}
 		finish(level, true);
 	}

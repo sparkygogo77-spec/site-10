@@ -113,7 +113,9 @@ public final class Bosses {
 
 	public static void init() {
 		BossNet.register();
-		ServerTickEvents.END_WORLD_TICK.register(Bosses::tick);
+		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			for (ServerLevel level : server.getAllLevels()) tick(level);
+		});
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
 			if (entity instanceof ServerPlayer p) return Downed.allowDamage(p, source, amount);
 			BossFight f = fight(entity);

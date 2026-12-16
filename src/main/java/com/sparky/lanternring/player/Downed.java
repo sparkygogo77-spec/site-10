@@ -185,7 +185,7 @@ public final class Downed {
 				}
 			} else s.self = 0;
 			if (now % 20 == 0) {
-				p.playNotifySound(SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.2f, s.bleed < s.total / 3 ? 1.3f : 1f);
+				BossFight.hear(p, SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, 1.2f, s.bleed < s.total / 3 ? 1.3f : 1f);
 				level.sendParticles(new DustParticleOptions(0x7A0000, 1.1f), p.getX(), p.getY() + 0.15, p.getZ(), 6, 0.35, 0.02, 0.35, 0);
 			}
 			if (s.bleed <= 0) {
