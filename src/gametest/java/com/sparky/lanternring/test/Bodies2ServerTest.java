@@ -394,7 +394,8 @@ public class Bodies2ServerTest {
 				List<String> still = new ArrayList<>();
 				// One that takes itself away when it stands alone (a game's or a boss's own creature) is not counted.
 				all.removeIf(Entity::isRemoved);
-				for (LivingEntity e : all) if (most.getOrDefault(e, 0f) < 0.005f) still.add(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString() + (e.isAlive() ? "" : " (dead)"));
+				// A giant of tens of tonnes (megalodon, kraken, Cthulhu) is too heavy for one pistol round to rock; the sway is not tried on it.
+				for (LivingEntity e : all) if (most.getOrDefault(e, 0f) < 0.005f && com.sparky.lanternring.body.MobTraits.moves(e) >= 0.05) still.add(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString() + (e.isAlive() ? "" : " (dead)"));
 				System.out.println("[BODIES2] every kind: " + all.size() + " tried, heaviest rock " + all.stream().map(e -> most.getOrDefault(e, 0f)).min(Float::compare).orElse(0f));
 				for (LivingEntity e : all) e.discard();
 				check(h, all.size() > 60, "only " + all.size() + " kinds were tried");
