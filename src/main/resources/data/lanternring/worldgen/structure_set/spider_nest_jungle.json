@@ -1,0 +1,9 @@
+{
+	"placement": {
+		"type": "minecraft:random_spread",
+		"salt": 20261217,
+		"separation": 10,
+		"spacing": 28
+	},
+	"structures": [{"structure": "lanternring:spider_nest_jungle", "weight": 1}]
+}

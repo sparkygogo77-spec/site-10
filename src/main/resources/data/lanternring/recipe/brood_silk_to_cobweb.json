@@ -1,0 +1,7 @@
+{
+	"type": "minecraft:crafting_shaped",
+	"category": "misc",
+	"pattern": ["S S", " S ", "S S"],
+	"key": {"S": "lanternring:brood_silk"},
+	"result": {"id": "minecraft:cobweb", "count": 2}
+}

@@ -2248,5 +2248,17 @@
 	"tooltip.lanternring.special_lift": "Whatever it hits floats away like a balloon",
 	"tooltip.lanternring.special_pup": "Shrinks what it hits to a harmless pup",
 	"tooltip.lanternring.special_vacuum": "Hold to suck mobs in; aim and click to fire one out",
-	"tooltip.lanternring.special_rift": "Opens a rift that pulls everything in, then bursts"
+	"tooltip.lanternring.special_rift": "Opens a rift that pulls everything in, then bursts",
+	"entity.lanternring.brood_queen": "The Brood Queen",
+	"entity.lanternring.egg_sac": "Egg Sac",
+	"entity.lanternring.silk_cocoon": "Cocooned Villager",
+	"entity.lanternring.web_wrap": "Web",
+	"entity.lanternring.nest_spit": "Spit",
+	"item.lanternring.brood_silk": "Brood Silk",
+	"item.lanternring.queen_venom": "Queen's Venom",
+	"item.lanternring.brood_queen_spawn_egg": "Brood Queen Spawn Egg",
+	"lanternring.nest.brood_burned": "Both chambers burned together: the brood is gone.",
+	"lanternring.nest.brood_clock": "The other chamber has %s before its eggs hatch!",
+	"lanternring.nest.queen_dead": "The Brood Queen is dead. The nest falls silent.",
+	"lanternring.nest.venom_coat": "Venom-coated: %s hits left"
 }

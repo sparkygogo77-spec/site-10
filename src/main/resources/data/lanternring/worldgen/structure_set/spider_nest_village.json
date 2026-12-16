@@ -1,0 +1,10 @@
+{
+	"placement": {
+		"type": "minecraft:random_spread",
+		"salt": 10387312,
+		"separation": 8,
+		"spacing": 34,
+		"frequency": 0.35
+	},
+	"structures": [{"structure": "lanternring:spider_nest_village", "weight": 1}]
+}

@@ -1,0 +1,7 @@
+{
+	"type": "lanternring:spider_nest",
+	"biomes": "#lanternring:has_structure/spider_nest_jungle",
+	"step": "underground_structures",
+	"terrain_adaptation": "none",
+	"spawn_overrides": {}
+}

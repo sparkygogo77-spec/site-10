@@ -37,7 +37,8 @@
 			"com.sparky.lanternring.test.BoneyardServerTest",
 			"com.sparky.lanternring.test.ToolkitServerTest",
 			"com.sparky.lanternring.test.DrinksVendingServerTest",
-			"com.sparky.lanternring.test.GunplayServerTest"
+			"com.sparky.lanternring.test.GunplayServerTest",
+			"com.sparky.lanternring.test.NestServerTest"
 		],
 		"fabric-client-gametest": [
 			"com.sparky.lanternring.test.RingLabTest",

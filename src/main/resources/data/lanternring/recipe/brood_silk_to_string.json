@@ -1,0 +1,6 @@
+{
+	"type": "minecraft:crafting_shapeless",
+	"category": "misc",
+	"ingredients": ["lanternring:brood_silk"],
+	"result": {"id": "minecraft:string", "count": 4}
+}
