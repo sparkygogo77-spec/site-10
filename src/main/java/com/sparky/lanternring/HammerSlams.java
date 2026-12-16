@@ -234,6 +234,8 @@ public final class HammerSlams {
 		BlockState ground = level.getBlockState(BlockPos.containing(centre.x, centre.y - 0.5, centre.z));
 		List<BlockPos> blasted = new ArrayList<>();
 		crater(level, owner, centre, blasted);
+		// 🧱 CHIPFALL: the slam's crater bites the blocks around it like a blast, and what hangs on nothing falls.
+		com.sparky.lanternring.chips.Chips.blasted(level, centre, (float) CRATER, blasted);
 		// Lined with the construct pad like every landing's crater (J), for as long as the slam's dust settles.
 		CraterLiningPayload.send(level, owner.getId(), corps, centre, LINING_HOLD, blasted);
 		// Dirt thrown up in a ring and a burst of the ground's own block.

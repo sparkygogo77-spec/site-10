@@ -2,6 +2,19 @@
 	"_readme": "The What's New book (WhatsNew.java). One entry per player-facing change, newest first within each date. Add new entries at the top with every jar. pass: the Blender pass label as written on the review site, or empty. steps: how to get there, one short line each. triggers: ids passed to WhatsNew.done (server) or sent by the client (lab.<row key>.<value> when a Ring Lab row is set); a trailing * matches any id starting with the rest. No triggers = ticked with Mark done only.",
 	"entries": [
 		{
+			"id": "chipfall",
+			"date": "2026-12-16",
+			"pass": "CHIPFALL · Bullet holes finished",
+			"title": "Bullet holes finished: size sliders, real insides, loose bits that fall",
+			"steps": [
+				"Shoot a log, grass or stone up close: the hole shows what is inside (bare wood, dirt, cobble).",
+				"Shoot a pillar through at its base, side to side: the top lets go, falls and lands solid. Nothing floats.",
+				"A .338 into stone throws real chunks that bounce and lie a while, then crumble. TNT at a tower's foot brings it down.",
+				"J opens the Hit settings (J key), Holes page: bore, crater by material, exit, chip size, chunks and how long they lie, and the Loose bits fall switch. Everyone on the world gets the same."
+			],
+			"triggers": []
+		},
+		{
 			"id": "toolkit_saw",
 			"date": "2026-12-16",
 			"pass": "TOOLKIT · Chainsaw, axes and falling trees",

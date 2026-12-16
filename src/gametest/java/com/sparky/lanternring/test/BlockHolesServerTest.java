@@ -128,6 +128,8 @@ public class BlockHolesServerTest {
 		BlockPos o = ground(h);
 		level.setBlock(o, Blocks.SPRUCE_LOG.defaultBlockState(), 2);
 		for (BlockPos p : BlockPos.betweenClosed(o.offset(-2, -1, -6), o.offset(2, -1, 0))) level.setBlock(p, Blocks.STONE.defaultBlockState(), 2);
+		// 🧱 CHIPFALL: a floor in the sky hangs on nothing and falls once cut near; bedrock under it holds it up.
+		level.setBlock(o.offset(0, -2, -3), Blocks.BEDROCK.defaultBlockState(), 2);
 		Vec3 at = new Vec3(o.getX() + 0.5, o.getY() + 0.55, o.getZ() + 1), way = new Vec3(0, 0, -1);
 		int shots = 0;
 		while (!seeThrough(level, o, at.add(0, 0, 2), at.add(0, 0, -3)) && shots < 8) {

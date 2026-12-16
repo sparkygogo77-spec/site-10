@@ -91,6 +91,25 @@ public final class HitClient {
 		send(new WoundNet.Edit("", "physics"));
 	}
 
+	/** 🧱 CHIPFALL: one Holes number, here at once and on the server for everyone. */
+	static void holes(int k, double v) {
+		if (!mayEdit) return;
+		settings.holes.set(k, v);
+		send(new WoundNet.Edit("{\"holes\":{\"" + HitSettings.Holes.KEYS[k] + "\":" + settings.holes.get(k) + "}}", ""));
+	}
+
+	static void falls(boolean on) {
+		if (!mayEdit) return;
+		settings.holes.falls = on;
+		send(new WoundNet.Edit("{\"holes\":{\"falls\":" + on + "}}", ""));
+	}
+
+	static void resetHoles() {
+		if (!mayEdit) return;
+		settings.holes = new HitSettings.Holes();
+		send(new WoundNet.Edit("", "holes"));
+	}
+
 	static void resetBody(String body) {
 		if (!mayEdit) return;
 		settings.put(body, (HitProfile) null);

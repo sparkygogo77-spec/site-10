@@ -172,7 +172,7 @@ public final class ChainsawCut {
 		Vec3 faceMid = new Vec3(pos.getX() + 0.5 + n.x * 0.5, y, pos.getZ() + 0.5 + n.z * 0.5);
 		for (double d = 0.03; d <= 0.95 * frac + 1e-6; d += 0.1) {
 			Vec3 mid = faceMid.subtract(n.scale(d));
-			BlockChips.cut(level, p, mid.subtract(across.scale(0.62)), mid.add(across.scale(0.62)), 0.07, 1);
+			BlockChips.cut(level, p, mid.subtract(across.scale(0.62)), mid.add(across.scale(0.62)), 0.07, 1, false);
 		}
 	}
 }

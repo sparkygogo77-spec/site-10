@@ -93,6 +93,8 @@ public class LanternRing implements ModInitializer {
 		com.sparky.lanternring.body.Bodies.register();
 		// 🪚 TOOLKIT: the chainsaw, axes that chop, stick and fly, and trees that fall.
 		com.sparky.lanternring.toolkit.Toolkit.register();
+		// 🧱 CHIPFALL: cut blocks that hang on nothing fall, big cuts throw chunks, blasts cut too.
+		com.sparky.lanternring.chips.Chips.register();
 		// 🥤 TOOLKIT: six drinks in their own bottles, a coin, and the vending machine that sells them.
 		com.sparky.lanternring.drinks.Drinks.register();
 		com.sparky.lanternring.gunbench.BenchNet.register();

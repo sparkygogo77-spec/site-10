@@ -9,6 +9,9 @@ import com.sparky.lanternring.RingPowers;
 import com.sparky.lanternring.item.PowerRingItem;
 import com.sparky.lanternring.moon.MoonTrips;
 import com.sparky.lanternring.wound.Ballistics;
+import com.sparky.lanternring.wound.HitSettings;
+import com.sparky.lanternring.wound.WoundNet;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import com.sparky.lanternring.zombies.Guns;
 import java.nio.file.Files;
 import java.util.ArrayList;
@@ -307,25 +310,59 @@ public final class MpScenarios {
 			check("vending: the drink came out for b", got, "");
 			check("vending: the machine is free again", !vm[0].busy(), "slot " + vm[0].vendSlot() + " t " + (level.getGameTime() - vm[0].vendStart()) + " same " + (level.getBlockEntity(machine) == vm[0]) +  " ticking " + level.shouldTickBlocksAt(machine) + " block " + level.getBlockState(machine) + " be " + level.getBlockEntity(machine) + " a in " + a.level().dimension() + " at " + a.blockPosition() + " b at " + b.blockPosition());
 		});
+		// 🧱 CHIPFALL: a stone pillar cut through at its base falls for both: the Holes numbers reach both clients, both see
+		// the pieces fall, and the stone lands as much as it was.
+		BlockPos pil = base.offset(0, 0, 24);
+		int[] chipBefore = {0};
+		at(680, "chipfall", () -> {
+			level.setBlock(pil.below(), Blocks.BEDROCK.defaultBlockState(), 2);
+			for (int y = 0; y < 5; y++) level.setBlock(pil.above(y), Blocks.STONE.defaultBlockState(), 2);
+			a.teleportTo(level, pil.getX() - 4.5, pil.getY(), pil.getZ() + 0.5, java.util.Set.of(), -90, 12, true);
+			b.teleportTo(level, pil.getX() + 0.5, pil.getY(), pil.getZ() - 4.5, java.util.Set.of(), 0, 12, true);
+			HitSettings.SERVER.merge("{\"holes\":{\"stone\":1.6}}");
+			WoundNet.sendAll(server);
+			check("chipfall: both are sent the Holes numbers", ServerPlayNetworking.canSend(a, WoundNet.Settings.TYPE) && ServerPlayNetworking.canSend(b, WoundNet.Settings.TYPE), "");
+		});
+		at(700, "chipfall", () -> {
+			shot("chipfall_before");
+			for (int y = 0; y < 6; y++) chipBefore[0] += stone(level, pil.above(y));
+			for (double z = 0.1; z < 1; z += 0.2)
+				com.sparky.lanternring.wound.BlockChips.cut(level, null, new Vec3(pil.getX() - 0.3, pil.getY() + 0.5, pil.getZ() + z), new Vec3(pil.getX() + 1.3, pil.getY() + 0.5, pil.getZ() + z), 0.26, 2);
+		});
+		at(703, "chipfall", () -> {
+			List<com.sparky.lanternring.chips.FallingPiece> ps = level.getEntitiesOfClass(com.sparky.lanternring.chips.FallingPiece.class, new net.minecraft.world.phys.AABB(pil).inflate(4, 8, 4));
+			check("chipfall: the pillar lets go", ps.size() >= 5, ps.size() + " pieces");
+			check("chipfall: both see the pieces fall", !ps.isEmpty() && ps.stream().allMatch(e -> sees(a, e) && sees(b, e)), "");
+			shot("chipfall_falling");
+		});
+		at(780, "chipfall", () -> {
+			int after = 0;
+			for (int y = 0; y < 6; y++) after += stone(level, pil.above(y));
+			check("chipfall: as much stone landed as fell", after == chipBefore[0], chipBefore[0] + " sixteenths before, " + after + " after");
+			check("chipfall: nothing still falling", level.getEntitiesOfClass(com.sparky.lanternring.chips.FallingPiece.class, new net.minecraft.world.phys.AABB(pil).inflate(4, 8, 4)).isEmpty(), "");
+			shot("chipfall_landed");
+			HitSettings.SERVER.merge("{\"holes\":{\"stone\":1}}");
+			WoundNet.sendAll(server);
+		});
 		// 6. One leaves in the middle of a power: a lasso and a beam out, then a is dropped; the server and b carry on.
-		at(700, "drop", () -> {
+		at(820, "drop", () -> {
 			for (ServerPlayer p : List.of(a, b)) {
 				if (MoonTrips.travelling(p)) p.teleportTo(level, o.x, o.y, o.z, java.util.Set.of(), 0, 0, true);
 			}
 		});
-		at(720, "drop", () -> {
+		at(840, "drop", () -> {
 			RingPowers.activate(RingMode.WALL, level, a);
 			RingPowers.beam(level, a, true);
 			MoveGrace.give(a);
 			a.connection.disconnect(Component.literal("MPSYNC: dropped in the middle of a power"));
 		});
-		at(760, "drop", () -> {
+		at(880, "drop", () -> {
 			check("drop: b is still on", !b.hasDisconnected(), "");
 			check("drop: a's move grace is gone", !MoveGrace.active(a), "");
 			check("drop: the server still ticks", server.isRunning(), "");
 			shot("after_drop");
 		});
-		at(780, "end", () -> {
+		at(900, "end", () -> {
 		});
 	}
 
@@ -341,6 +378,12 @@ public final class MpScenarios {
 	private static void fire(ServerLevel level, ServerPlayer p, LivingEntity at) {
 		Vec3 from = p.getEyePosition(), to = at.position().add(0, at.getBbHeight() * 0.6, 0);
 		Ballistics.fire(level, p, Guns.byId(Guns.M1911), false, 1, from, to.subtract(from).normalize());
+	}
+
+	/** Sixteenths of stone in the block at p (whole or cut). */
+	private static int stone(ServerLevel level, BlockPos p) {
+		if (level.getBlockState(p).is(Blocks.STONE)) return com.sparky.lanternring.wound.ChipGrid.CELLS;
+		return level.getBlockEntity(p) instanceof com.sparky.lanternring.block.CarvedBlockEntity c && c.real().is(Blocks.STONE) ? c.grid().count() : 0;
 	}
 
 	private static boolean hurt(LivingEntity e) {

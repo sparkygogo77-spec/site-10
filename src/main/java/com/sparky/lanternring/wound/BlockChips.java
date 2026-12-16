@@ -27,18 +27,25 @@ public final class BlockChips {
 	public static final float HARDEST = 30;
 
 	/** How one round cuts one kind of block: its bore and crater radius (blocks) and its cuboid size (sixteenths). */
-	public record Size(double r, double crater, int cell) {
+	public record Size(double r, double crater, double exit, int cell) {
 	}
 
 	private BlockChips() {
 	}
 
 	public static Size size(GunSpec gun, BlockKind kind) {
+		return size(gun, kind, HitSettings.SERVER.holes);
+	}
+
+	/** 🧱 CHIPFALL: with J's Holes numbers (bore, crater by material, exit, chip size). */
+	public static Size size(GunSpec gun, BlockKind kind, HitSettings.Holes h) {
 		double punch = gun == null ? 0.5 : gun.punch;
 		int cell = punch < 1.2 ? 1 : punch < 2.5 ? 2 : 4;
 		// Brittle things break off in bigger bits.
 		if (kind == BlockKind.STONE || kind == BlockKind.ICE) cell = Math.min(4, cell * 2);
-		double r = (1.2 + 1.3 * punch) / 16;
+		double c = cell * h.get(HitSettings.Holes.CHIP);
+		cell = c < 1.5 ? 1 : c < 3 ? 2 : 4;
+		double r = (1.2 + 1.3 * punch) / 16 * h.get(HitSettings.Holes.BORE);
 		double spall = switch (kind) {
 			case STONE -> 1.8;
 			case ICE, SAND -> 1.6;
@@ -47,7 +54,7 @@ public final class BlockChips {
 			case METAL -> 1.1;
 			default -> 1.0;
 		};
-		return new Size(r, r * spall, cell);
+		return new Size(r, r * spall * h.crater(kind), r * 1.35 * h.get(HitSettings.Holes.EXIT), cell);
 	}
 
 	/** Can rounds cut this block? {@code real} is what it is (a carved one's own block). */
@@ -74,6 +81,14 @@ public final class BlockChips {
 	 * taken in all. {@code by} may be null; a player only cuts where they may build.
 	 */
 	public static int cut(ServerLevel level, ServerPlayer by, Vec3 a, Vec3 b, double r, int cell) {
+		return cut(level, by, a, b, r, cell, true);
+	}
+
+	/**
+	 * 🧱 CHIPFALL: {@code settle} false for a cut whose falling is someone else's (an axe or chainsaw notch: the tree falls
+	 * as one by TreeFell), so it neither throws chunks nor lets go what it held.
+	 */
+	public static int cut(ServerLevel level, ServerPlayer by, Vec3 a, Vec3 b, double r, int cell, boolean settle) {
 		int taken = 0;
 		BlockPos lo = BlockPos.containing(Math.min(a.x, b.x) - r, Math.min(a.y, b.y) - r, Math.min(a.z, b.z) - r);
 		BlockPos hi = BlockPos.containing(Math.max(a.x, b.x) + r, Math.max(a.y, b.y) + r, Math.max(a.z, b.z) + r);
@@ -90,6 +105,11 @@ public final class BlockChips {
 			if (took == 0) continue;
 			taken += took;
 			chips(level, real, a, b, pos, took);
+			if (settle) {
+				chunks(level, real, a, b, pos, took, cell);
+				// 🧱 CHIPFALL: what this block held up is looked at at the end of the tick.
+				com.sparky.lanternring.chips.Chips.mark(level, pos);
+			}
 			if (g.left() < CRUMBLE) {
 				level.destroyBlock(pos, false, by, 512);
 				continue;
@@ -100,6 +120,30 @@ public final class BlockChips {
 		return taken;
 	}
 
+	/**
+	 * 🧱 CHIPFALL item 4: a big cut throws real chunks back out of the hole (the Holes page's "Chunks thrown" says how
+	 * many), each a cuboid a little bigger or smaller than the cut's own, flying back the way the round came.
+	 */
+	private static void chunks(ServerLevel level, BlockState real, Vec3 a, Vec3 b, BlockPos pos, int took, int cell) {
+		double many = HitSettings.SERVER.holes.get(HitSettings.Holes.CHUNKS);
+		if (many <= 0 || took < 24) return;
+		double want = took / 90.0 * many;
+		var rnd = level.getRandom();
+		int n = Math.min(4, (int) want + (rnd.nextDouble() < want - (int) want ? 1 : 0));
+		if (n == 0) return;
+		Vec3 back = a.subtract(b);
+		back = back.lengthSqr() < 1e-9 ? new Vec3(0, 1, 0) : back.normalize();
+		Vec3 mid = a.add(b).scale(0.5);
+		Vec3 at = new Vec3(Math.max(pos.getX(), Math.min(pos.getX() + 1, mid.x)), Math.max(pos.getY(), Math.min(pos.getY() + 1, mid.y)),
+				Math.max(pos.getZ(), Math.min(pos.getZ() + 1, mid.z)));
+		at = at.add(back.scale(0.18));
+		for (int i = 0; i < n; i++) {
+			Vec3 v = back.scale(0.16 + rnd.nextDouble() * 0.2).add(rnd.nextGaussian() * 0.09, 0.08 + rnd.nextDouble() * 0.14, rnd.nextGaussian() * 0.09);
+			int size = Math.clamp(cell + rnd.nextInt(3) - 1 + (cell >= 4 ? 1 : 0), 1, 6);
+			if (com.sparky.lanternring.chips.Chunk.throwOut(level, real, at, v, size) == null) break;
+		}
+	}
+
 	/** Bits of the block fly back out of the cut: more for more taken. */
 	private static void chips(ServerLevel level, BlockState real, Vec3 a, Vec3 b, BlockPos pos, int took) {
 		Vec3 mid = a.add(b).scale(0.5);
@@ -108,6 +152,8 @@ public final class BlockChips {
 				Math.max(pos.getZ(), Math.min(pos.getZ() + 1, mid.z)));
 		int n = Math.min(28, 3 + took / 12);
 		level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, real), at.x, at.y, at.z, n, 0.06, 0.06, 0.06, 0.12);
+		// 🧱 CHIPFALL item 5: the crumble of the bits coming off, by material, under the hit sound.
+		if (took >= 16) com.sparky.lanternring.chips.ChipSounds.crumble(level, at, real, took);
 	}
 
 	/** How far from {@code p} (block space 0..1) along the unit {@code d} until it leaves the block. */

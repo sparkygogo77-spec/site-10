@@ -327,7 +327,7 @@ public final class Ballistics {
 		// Out the back, a crater a little wider than the bore.
 		if (w[0] > 0) {
 			Vec3 out = in.add(dir.scale(w[2]));
-			BlockChips.cut(b.level, b.shooter, out.subtract(dir.scale(z.r())), out, z.r() * 1.35, z.cell());
+			BlockChips.cut(b.level, b.shooter, out.subtract(dir.scale(z.r())), out, z.exit(), z.cell());
 		}
 		b.left -= cost;
 		return in.add(dir.scale(leave + 0.004));

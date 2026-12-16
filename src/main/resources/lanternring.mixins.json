@@ -31,7 +31,8 @@
 		"CorpseSolidMixin",
 		"LiquidBlockSpeedMixin",
 		"ServerLevelSpeedMixin",
-		"PlayerSpeedMixin"
+		"PlayerSpeedMixin",
+		"ExplosionCutMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

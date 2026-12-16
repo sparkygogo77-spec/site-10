@@ -38,16 +38,18 @@ import org.joml.Vector3fc;
 /**
  * 🕳 BLOCKHOLES: draws a block rounds have cut into as the cuboids left of it, each face with the real block's own texture for
  * that side (mapped as the block maps it, so a log on its side keeps its grain), tinted as the block is (grass, leaves), the
- * cut faces inside a shade darker. Past {@link #DETAIL} blocks it draws the plain whole block: no detail far away.
+ * cut faces inside wearing what the block is inside (🧱 CHIPFALL: a log's bare stripped wood, grass's dirt, stone's cobble;
+ * {@link com.sparky.lanternring.chips.Inside}), else its own faces a shade darker. Past {@link #DETAIL} blocks it draws the
+ * plain whole block: no detail far away.
  */
 public class CarvedRenderer implements BlockEntityRenderer<CarvedBlockEntity, CarvedRenderer.State> {
 	/** Past this many blocks the cut is not drawn: the block is drawn whole. */
 	public static final double DETAIL = 32;
-	private static final RenderType TYPE = RenderTypes.entityCutout(TextureAtlas.LOCATION_BLOCKS);
+	public static final RenderType TYPE = RenderTypes.entityCutout(TextureAtlas.LOCATION_BLOCKS);
 	private static final Direction[] DIRS = Direction.values();
 
 	/** One side of the real block: uv = u0 + a·ua + b·ub (and v the same), a and b this side's own two axes; tinted or not. */
-	record Side(float u0, float ua, float ub, float v0, float va, float vb, boolean tinted) {
+	public record Side(float u0, float ua, float ub, float v0, float va, float vb, boolean tinted) {
 		float u(float a, float b) {
 			return u0 + a * ua + b * ub;
 		}
@@ -58,7 +60,7 @@ public class CarvedRenderer implements BlockEntityRenderer<CarvedBlockEntity, Ca
 	}
 
 	/** The real block, read once per block state: one Side per direction, and every quad of it for drawing whole. */
-	record Look(Side[] sides, List<float[]> whole) {
+	public record Look(Side[] sides, List<float[]> whole) {
 	}
 
 	/** The faces of one cut, ready to draw: 4 corners × (x, y, z, u, v), then normal index and shade. */
@@ -74,7 +76,8 @@ public class CarvedRenderer implements BlockEntityRenderer<CarvedBlockEntity, Ca
 		boolean far;
 		int tint = -1;
 		Mesh mesh;
-		Look look;
+		Look look, inside;
+		boolean own;
 	}
 
 	public static void register() {
@@ -91,6 +94,8 @@ public class CarvedRenderer implements BlockEntityRenderer<CarvedBlockEntity, Ca
 		BlockEntityRenderer.super.extractRenderState(c, state, partialTick, camera, breaking);
 		state.real = c.real();
 		state.look = look(state.real);
+		state.inside = look(com.sparky.lanternring.chips.Inside.of(state.real));
+		state.own = com.sparky.lanternring.chips.Inside.own(state.real);
 		BlockPos pos = c.getBlockPos();
 		state.far = camera.distanceToSqr(Vec3.atCenterOf(pos)) > DETAIL * DETAIL;
 		Level level = c.getLevel();
@@ -106,7 +111,7 @@ public class CarvedRenderer implements BlockEntityRenderer<CarvedBlockEntity, Ca
 		for (Direction d : DIRS) if (!level.getBlockState(pos.relative(d)).isSolidRender()) open |= 1 << d.ordinal();
 		Mesh m = MESHES.get(c);
 		if (m == null || m.version != c.version() || m.open != open || m.real != state.real) {
-			m = new Mesh(c.version(), open, state.real, mesh(c.grid(), c.boxes(), state.look, open));
+			m = new Mesh(c.version(), open, state.real, mesh(c.grid(), c.boxes(), state.look, state.inside, state.own, open));
 			MESHES.put(c, m);
 		}
 		state.mesh = m;
@@ -130,7 +135,7 @@ public class CarvedRenderer implements BlockEntityRenderer<CarvedBlockEntity, Ca
 	}
 
 	/** f: 4 × (x y z u v), normal direction, shade (0..1), tinted (1/0). */
-	private static void put(PoseStack.Pose pose, VertexConsumer vc, float[] f, int light, int tint) {
+	public static void put(PoseStack.Pose pose, VertexConsumer vc, float[] f, int light, int tint) {
 		Direction n = DIRS[(int) f[20]];
 		float shade = f[21];
 		int r = 255, g = 255, b = 255;
@@ -148,7 +153,12 @@ public class CarvedRenderer implements BlockEntityRenderer<CarvedBlockEntity, Ca
 	}
 
 	/** Every visible side of every cuboid left. A side is drawn where any sixteenth across it is open. */
-	static List<float[]> mesh(ChipGrid grid, List<int[]> boxes, Look look, int open) {
+	public static List<float[]> mesh(ChipGrid grid, List<int[]> boxes, Look look, int open) {
+		return mesh(grid, boxes, look, look, false, open);
+	}
+
+	/** {@code inside}: the look of the cut faces; {@code own}: it is the block's own inside, drawn at nearly full light. */
+	public static List<float[]> mesh(ChipGrid grid, List<int[]> boxes, Look look, Look inside, boolean own, int open) {
 		List<float[]> out = new ArrayList<>();
 		final float s = 1f / ChipGrid.N;
 		for (int[] bx : boxes) {
@@ -159,7 +169,7 @@ public class CarvedRenderer implements BlockEntityRenderer<CarvedBlockEntity, Ca
 				// On the block's own outside, or a cut face inside it?
 				boolean outer = ax > 0 ? bx[3] == ChipGrid.N : ax < 0 ? bx[0] == 0 : ay > 0 ? bx[4] == ChipGrid.N : ay < 0 ? bx[1] == 0 : az > 0 ? bx[5] == ChipGrid.N : bx[2] == 0;
 				float[][] c = corners(d, x0, y0, z0, x1, y1, z1);
-				Side side = look.sides[d.ordinal()];
+				Side side = (outer ? look : inside).sides[d.ordinal()];
 				float[] f = new float[23];
 				for (int i = 0; i < 4; i++) {
 					float[] p = c[i];
@@ -172,7 +182,7 @@ public class CarvedRenderer implements BlockEntityRenderer<CarvedBlockEntity, Ca
 					f[k + 4] = side == null ? 0 : side.v(a, b);
 				}
 				f[20] = d.ordinal();
-				f[21] = outer ? 1f : 0.78f;
+				f[21] = outer ? 1f : own ? 0.9f : 0.78f;
 				f[22] = side != null && side.tinted ? 1 : 0;
 				out.add(f);
 			}
@@ -223,7 +233,7 @@ public class CarvedRenderer implements BlockEntityRenderer<CarvedBlockEntity, Ca
 	}
 
 	/** The real block's look, worked out once per block state (and again after a resource reload). */
-	static Look look(BlockState real) {
+	public static Look look(BlockState real) {
 		BlockStateModelSet models = Minecraft.getInstance().getModelManager().getBlockStateModelSet();
 		if (models != lookedFor) {
 			LOOKS.clear();

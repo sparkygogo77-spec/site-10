@@ -93,6 +93,7 @@ public class HitboxScreenTest implements FabricClientGameTest {
 			bad.addAll(HitboxLayout.wrong(HitboxLayout.bodies(w, h, true), w, h));
 			for (int guns : new int[] {1, 8, 30}) bad.addAll(HitboxLayout.wrong(HitboxLayout.guns(w, h, guns), w, h));
 			bad.addAll(HitboxLayout.wrong(HitboxLayout.physics(w, h), w, h));
+			bad.addAll(HitboxLayout.wrong(HitboxLayout.holes(w, h), w, h));
 			n++;
 		}
 		must(bad.isEmpty(), "no overlap at " + n + " window sizes " + bad.stream().limit(5).toList());
@@ -192,6 +193,19 @@ public class HitboxScreenTest implements FabricClientGameTest {
 			ctx.takeScreenshot("hitbox_guns");
 			press(ctx, "gun_reset.0", 0.5);
 			server(ctx, () -> HitSettings.SERVER.rate(first).rpm == was, "its Reset puts the rate back");
+
+			// 🧱 CHIPFALL: the Holes page: a slider here is the server's number, and Reset all puts it back.
+			press(ctx, "tab.holes", 0.5);
+			apart(ctx, "on Holes");
+			press(ctx, "hole.0", 0.75);
+			press(ctx, "hole.1", 1);
+			server(ctx, () -> HitSettings.SERVER.holes.get(HitSettings.Holes.BORE) > 1.6, "the server has the bore at " + HitSettings.SERVER.holes.get(HitSettings.Holes.BORE));
+			must(ctx.computeOnClient(mc -> HitClient.settings.holes.get(HitSettings.Holes.BORE)) == HitSettings.SERVER.holes.get(HitSettings.Holes.BORE), "the client and server bore differ");
+			server(ctx, () -> HitSettings.SERVER.holes.get(HitSettings.Holes.STONE) == 3, "the server has the stone crater at 300%");
+			ctx.takeScreenshot("hitbox_holes");
+			press(ctx, "reset_all", 0.5);
+			press(ctx, "reset_all", 0.5);
+			server(ctx, () -> HitSettings.SERVER.holes.fresh(), "Reset all puts every hole number back");
 
 			press(ctx, "count", 0.5);
 			must(WoundHud.on(), "the count is on");

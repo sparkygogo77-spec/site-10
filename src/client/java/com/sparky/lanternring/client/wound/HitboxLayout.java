@@ -41,11 +41,12 @@ public final class HitboxLayout {
 	private static Map<String, Box> frame(int w, int h, String[] foot) {
 		Map<String, Box> m = new LinkedHashMap<>();
 		int bar = h < 300 ? 16 : 20, tab = Math.clamp(w / 5, 70, 120), wide = Math.min(w - PAD * 2, 900), left = (w - wide) / 2;
-		// 🤸 BODIES2: three pages: bodies, guns, physics.
-		int tabs = tab * 3 + GAP * 4, tx = w / 2 - tabs / 2;
+		// 🤸 BODIES2: pages for bodies, guns, physics; 🧱 CHIPFALL: and holes.
+		int tabs = tab * 4 + GAP * 6, tx = w / 2 - tabs / 2;
 		m.put("tab.bodies", new Box(tx, PAD, tab, bar));
 		m.put("tab.guns", new Box(tx + tab + GAP * 2, PAD, tab, bar));
 		m.put("tab.physics", new Box(tx + 2 * (tab + GAP * 2), PAD, tab, bar));
+		m.put("tab.holes", new Box(tx + 3 * (tab + GAP * 2), PAD, tab, bar));
 		int row = Math.min(wide, 120 * foot.length), each = (row - 4 * (foot.length - 1)) / foot.length, y = h - PAD - bar;
 		for (int i = 0; i < foot.length; i++) m.put(foot[i], new Box(w / 2 - row / 2 + i * (each + 4), y, each, bar));
 		m.put("words", new Box(left, y - 13, wide, 10));
@@ -123,12 +124,22 @@ public final class HitboxLayout {
 	 * slide, free arms), then whether they go over, in one column down the middle.
 	 */
 	public static Map<String, Box> physics(int w, int h) {
+		return column(w, h, "phys.", com.sparky.lanternring.wound.HitSettings.Physics.KEYS.length, "phys.knockdowns");
+	}
+
+	/** 🧱 CHIPFALL: the Holes page: bore, craters by material, exit, chip size, chunks and how long they lie, then whether loose bits fall. */
+	public static Map<String, Box> holes(int w, int h) {
+		return column(w, h, "hole.", com.sparky.lanternring.wound.HitSettings.Holes.KEYS.length, "hole.falls");
+	}
+
+	/** One slider a row down the middle, then one switch. */
+	private static Map<String, Box> column(int w, int h, String prefix, int sliders, String toggle) {
 		Map<String, Box> m = frame(w, h, new String[] {"reset_all", "count", "done"});
 		Box a = m.remove("area");
-		int n = com.sparky.lanternring.wound.HitSettings.Physics.KEYS.length + 1;
+		int n = sliders + 1;
 		int row = Math.clamp((a.h - (n - 1) * GAP - 4) / n, 9, 22), wide = Math.min(a.w, 460), x = (w - wide) / 2, y = a.y + Math.max(0, (a.h - n * (row + GAP)) / 3);
-		for (int i = 0; i < n - 1; i++, y += row + GAP) m.put("phys." + i, new Box(x, y, wide, row));
-		m.put("phys.knockdowns", new Box(x, y + 2, wide, row));
+		for (int i = 0; i < n - 1; i++, y += row + GAP) m.put(prefix + i, new Box(x, y, wide, row));
+		m.put(toggle, new Box(x, y + 2, wide, row));
 		return m;
 	}
 

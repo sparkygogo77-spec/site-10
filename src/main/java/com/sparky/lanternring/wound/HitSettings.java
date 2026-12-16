@@ -136,6 +136,66 @@ public final class HitSettings {
 			if (o.has("knockdowns")) knockdowns = o.get("knockdowns").getAsBoolean();
 		}
 	}
+	/** 🧱 CHIPFALL: how rounds cut blocks (the Holes page), kept by the server and sent to everyone. */
+	public Holes holes = new Holes();
+
+	/**
+	 * 🧱 CHIPFALL (blockholes.md: "No sliders yet"): every number of the Holes page. All but {@code stay} are times the start
+	 * size (1 the way it starts); {@code stay} is seconds a thrown chunk lies before it breaks up.
+	 */
+	public static final class Holes {
+		public static final String[] KEYS = {"bore", "stone", "wood", "earth", "ice", "metal", "exit", "chip", "chunks", "stay"};
+		public static final double[] LEAST = {0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.25, 0.5, 0, 0}, MOST = {3, 3, 3, 3, 3, 3, 3, 2, 3, 60};
+		public static final double[] START = {1, 1, 1, 1, 1, 1, 1, 1, 1, 10};
+		public static final int BORE = 0, STONE = 1, WOOD = 2, EARTH = 3, ICE = 4, METAL = 5, EXIT = 6, CHIP = 7, CHUNKS = 8, STAY = 9;
+		private final double[] v = START.clone();
+		/** Cut bits no longer joined to anything solid fall (J: nothing floats). */
+		public boolean falls = true;
+
+		public double get(int i) {
+			return v[i];
+		}
+
+		public void set(int i, double x) {
+			v[i] = Math.clamp(Double.isFinite(x) ? x : START[i], LEAST[i], MOST[i]);
+		}
+
+		/** The crater number for a kind of block. */
+		public double crater(BlockKind kind) {
+			return switch (kind) {
+				case STONE -> v[STONE];
+				case WOOD -> v[WOOD];
+				case DIRT, SAND -> v[EARTH];
+				case ICE -> v[ICE];
+				case METAL -> v[METAL];
+				default -> 1;
+			};
+		}
+
+		public boolean fresh() {
+			for (int i = 0; i < KEYS.length; i++) if (v[i] != START[i]) return false;
+			return falls;
+		}
+
+		public JsonObject json() {
+			JsonObject o = new JsonObject();
+			for (int i = 0; i < KEYS.length; i++) o.addProperty(KEYS[i], v[i]);
+			o.addProperty("falls", falls);
+			return o;
+		}
+
+		public void read(JsonObject o) {
+			for (int i = 0; i < KEYS.length; i++) if (o.has(KEYS[i])) try {
+				set(i, o.get(KEYS[i]).getAsDouble());
+			} catch (RuntimeException ignored) {
+			}
+			if (o.has("falls")) try {
+				falls = o.get("falls").getAsBoolean();
+			} catch (RuntimeException ignored) {
+			}
+		}
+	}
+
 	private static final Map<String, HitProfile.Kind> KIND = new java.util.concurrent.ConcurrentHashMap<>();
 	private static final Map<String, HitProfile> FRESH = new java.util.concurrent.ConcurrentHashMap<>();
 
@@ -372,6 +432,7 @@ public final class HitSettings {
 		root.addProperty("block_holes", blockHoles);
 		root.addProperty("blood", blood);
 		root.add("physics", physics.json());
+		root.add("holes", holes.json());
 		return root;
 	}
 
@@ -384,6 +445,7 @@ public final class HitSettings {
 		blockHoles = true;
 		blood = true;
 		physics = new Physics();
+		holes = new Holes();
 		merge(text);
 	}
 
@@ -401,6 +463,7 @@ public final class HitSettings {
 		if (root.has("block_holes")) blockHoles = root.get("block_holes").getAsBoolean();
 		if (root.has("blood")) blood = root.get("blood").getAsBoolean();
 		if (root.has("physics") && root.get("physics").isJsonObject()) physics.read(root.getAsJsonObject("physics"));
+		if (root.has("holes") && root.get("holes").isJsonObject()) holes.read(root.getAsJsonObject("holes"));
 		if (root.has("bodies")) for (var e : root.getAsJsonObject("bodies").entrySet()) {
 			try {
 				put(e.getKey(), profile(e.getKey(), e.getValue().getAsJsonObject()));

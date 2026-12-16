@@ -176,7 +176,7 @@ public final class AxeChops {
 		for (int i = 0; i < 3; i++) {
 			double d = depth * (i + 1) / 3.0, r = 0.07 + 0.16 * (1 - (i + 1) / 3.0) + 0.05 * frac;
 			Vec3 mid = faceMid.subtract(n.scale(d));
-			BlockChips.cut(level, p, mid.subtract(across.scale(0.62)), mid.add(across.scale(0.62)), r, 2);
+			BlockChips.cut(level, p, mid.subtract(across.scale(0.62)), mid.add(across.scale(0.62)), r, 2, false);
 		}
 	}
 

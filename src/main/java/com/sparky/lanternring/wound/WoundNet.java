@@ -128,6 +128,7 @@ public final class WoundNet {
 		HitSettings all = HitSettings.SERVER;
 		if (e.reset.equals("*")) all.read("{}");
 		else if (e.reset.equals("physics")) all.physics = new HitSettings.Physics();
+		else if (e.reset.equals("holes")) all.holes = new HitSettings.Holes();
 		else if (e.reset.startsWith("gun:")) all.put(e.reset.substring(4), (HitSettings.Rate) null);
 		else if (!e.reset.isEmpty()) all.put(e.reset, (HitProfile) null);
 		if (!e.json.isEmpty()) all.merge(e.json);
