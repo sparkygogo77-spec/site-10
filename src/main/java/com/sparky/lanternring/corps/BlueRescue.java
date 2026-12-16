@@ -313,7 +313,7 @@ final class BlueRescue {
 		double r = BlueSquad.CLEAR_RADIUS;
 		// A player crouching near this flyer is asking to be lifted in (J: 14c), and goes first.
 		for (net.minecraft.server.level.ServerPlayer p : level.players()) {
-			if (p.isShiftKeyDown() && !p.isSpectator() && p.isAlive() && !taken.contains(p) && !Lasso.isCaught(p) && !p.isPassenger()
+			if (com.sparky.lanternring.ShiftKey.held(p) && !p.isSpectator() && p.isAlive() && !taken.contains(p) && !Lasso.isCaught(p) && !p.isPassenger()
 					&& horizontal(p.position(), from) < ASK && horizontal(p.position(), centre) > SAFE + 0.5) return p;
 		}
 		return level.getEntitiesOfClass(LivingEntity.class, new AABB(lantern, lantern).inflate(r),

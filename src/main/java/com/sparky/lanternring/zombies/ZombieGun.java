@@ -44,6 +44,8 @@ import net.minecraft.world.phys.Vec3;
 public final class ZombieGun {
 	/** What the client's keys say: {@link com.sparky.lanternring.net.GunInputPayload}. */
 	public static final int UP = 0, DOWN = 1, RELOAD = 2, INSPECT = 3;
+	/** 🎯 GUNFEEL: the ring's Shift key went down or up ({@link com.sparky.lanternring.ShiftKey}). */
+	public static final int SHIFT_DOWN = 4, SHIFT_UP = 5;
 	private static final double RANGE = 140;
 	private static final DustParticleOptions TRACE = new DustParticleOptions(0xFFE9A0, 0.45f), TRACE_UP = new DustParticleOptions(0xC060FF, 0.6f);
 
@@ -97,6 +99,10 @@ public final class ZombieGun {
 
 	/** The trigger goes down or up, R, or inspect. */
 	public static void input(ServerPlayer p, int what) {
+		if (what == SHIFT_DOWN || what == SHIFT_UP) {
+			com.sparky.lanternring.ShiftKey.set(p, what == SHIFT_DOWN);
+			return;
+		}
 		ItemStack stack = p.getMainHandItem();
 		GunSpec s = GunTuner.of(stack);
 		if (what == UP || s == null) {
@@ -178,7 +184,9 @@ public final class ZombieGun {
 		if (g != null && (g.over() || m.ps.down)) return true;
 		GunState st = g == null ? free(p, s, stack) : m.gun(s.id);
 		if (st.reloadLeft > 0) return true;
-		if (st.refire > 0) return false;
+		// 🎯 GUNFEEL (J, 16 Dec): a click while the gun cannot fire yet does nothing; no shot is kept for later. Each shot
+		// needs its own click at the fire rate. A held automatic still waits its turn.
+		if (st.refire > 0) return fresh;
 		// A smaller magazine was put in.
 		st.mag = Math.min(st.mag, s.magazine(st.upgraded));
 		if (st.mag <= 0) {
@@ -189,15 +197,16 @@ public final class ZombieGun {
 			startReload(g, st, s, p, stack);
 			return true;
 		}
-		fire(g, m, st, s, p, stack);
+		fire(g, m, st, s, p, stack, fresh);
 		return true;
 	}
 
-	private static void fire(ZombieGame g, ZombieGame.Gamer m, GunState st, GunSpec s, ServerPlayer p, ItemStack stack) {
+	private static void fire(ZombieGame g, ZombieGame.Gamer m, GunState st, GunSpec s, ServerPlayer p, ItemStack stack, boolean fresh) {
 		ServerLevel level = p.level();
 		st.mag--;
 		st.shots++;
-		st.refire = Math.max(st.refire, -1) + GunTuner.refire(s) * (m != null && m.has(Perk.TWIN_SHOT) ? 0.75 : 1);
+		// 🎯 GUNFEEL: a pulled shot waits the whole interval before the next (no credit from resting); a held one keeps its fractions.
+		st.refire = (fresh ? 0 : Math.max(st.refire, -1)) + GunTuner.refire(s) * (m != null && m.has(Perk.TWIN_SHOT) ? 0.75 : 1);
 		if (st.mag == 0) {
 			st.slideLocked = true;
 			level.playSound(null, p.blockPosition(), SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.PLAYERS, 0.5f, 2.0f);
@@ -211,7 +220,7 @@ public final class ZombieGun {
 		if (g != null) {
 			g.noise(p.position(), s.sound_range_blocks);
 			g.hud(p, m);
-		}
+		} else Noise.alert(level, p, s.sound_range_blocks); // 🎯 GUNFEEL: out in the world, monsters hear it as far as the gun is loud
 	}
 
 	/** A 1911 round landing on a zombie at {@code at} (the tests' word): its part, its damage at that distance, the rules. */

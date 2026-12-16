@@ -213,6 +213,10 @@ public final class Ballistics {
 		WoundNet.around(b.level, at, 128, new WoundNet.Stop(b.id, at));
 	}
 
+	/** 🎯 GUNFEEL: the pistols, and the share of their old damage they now do (handovers/open/gunfeel.md has the table). */
+	public static final java.util.Set<String> PISTOLS = java.util.Set.of(com.sparky.lanternring.zombies.Guns.M1911, "deagle", "five_seven", "five_seven_kit");
+	public static final double PISTOL_X = 0.55;
+
 	/** Force left of what it left the barrel with. */
 	private static double share(Bullet b) {
 		return Math.max(0.25, Math.min(1, b.left / b.gun.punch));
@@ -226,7 +230,9 @@ public final class Ballistics {
 		GunSpec one = Guns.byId(Guns.M1911);
 		BodyMap.Hit first = hits.get(0), last = hits.get(hits.size() - 1);
 		double dist = b.flown + first.in().distanceTo(b.pos), k = b.damageX * share(b);
-		double f = ZombieRules.damageAt(dist, b.gun, false) / one.damage * k, hf = ZombieRules.damageAt(dist, b.gun, true) / (one.damage * one.headshot_x) * k;
+		// 🎯 GUNFEEL (J, 15 Dec: "my pistols do way too much damage"): every pistol's round hits at PISTOL_X of what it did.
+		double px = PISTOLS.contains(b.gun.id) ? PISTOL_X : 1;
+		double f = ZombieRules.damageAt(dist, b.gun, false) / one.damage * k * px, hf = ZombieRules.damageAt(dist, b.gun, true) / (one.damage * one.headshot_x) * k * px;
 		double power = Math.max(0.6, Math.min(2.2, Math.pow(Math.max(0.05, f), 0.4)));
 		boolean held = false;
 		if (!(any instanceof LivingEntity e)) WoundRules.thing(b.level, b.shooter, any, first, dir, f, power);

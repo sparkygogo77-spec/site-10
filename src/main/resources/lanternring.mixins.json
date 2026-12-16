@@ -17,6 +17,7 @@
 		"StructurePiecesBuilderAccessor",
 		"ChunkGeneratorMixin",
 		"WorldDimensionsMixin",
+		"PlayerStepMixin",
 		"WebbedBowArmMixin",
 		"WebbedMouthMixin",
 		"WebbedSightMixin"

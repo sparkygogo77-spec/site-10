@@ -36,7 +36,7 @@ public final class FastFlight {
 			gliding = hyper = false;
 			return;
 		}
-		hyper = mc.options.keyShift.isDown();
+		hyper = com.sparky.lanternring.client.LanternShift.down();
 		Vec3 look = p.getLookAngle();
 		// Jump still rises in the glide; to go down, look down (shift is hyper speed now).
 		if (mc.options.keyJump.isDown()) look = new Vec3(look.x, look.y + TILT, look.z).normalize();
@@ -81,7 +81,7 @@ public final class FastFlight {
 
 	private static boolean shouldGlide(Minecraft mc, LocalPlayer p) {
 		// Once gliding, touching the ground doesn't stop it; it only has to start in the air.
-		boolean keys = (p.isSprinting() || mc.options.keyShift.isDown()) && mc.options.keyUp.isDown();
+		boolean keys = (p.isSprinting() || com.sparky.lanternring.client.LanternShift.down()) && mc.options.keyUp.isDown();
 		return p.getAbilities().flying && keys
 				&& (gliding || !p.onGround()) && !p.isInWater() && !p.isPassenger() && !p.isSpectator()
 				&& FlightPoses.carriesRing(p);

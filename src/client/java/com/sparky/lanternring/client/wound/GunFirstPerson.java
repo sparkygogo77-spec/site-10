@@ -64,15 +64,23 @@ public final class GunFirstPerson {
 
 		// At rest the gun points a touch in, so its line crosses the middle far off; aiming, its sights are on the line of sight.
 		Vector3f at = new Vector3f(g.rifle() ? REST_RIFLE : REST).lerp(eye(g, sight, size), aim);
-		at.y += Mth.sin((mc.player.tickCount + partialTick) * 0.07f) * 0.0022f * (1 - 0.6f * aim) - equip * 0.6f + GunKick.up() * 0.0012f;
+		// 🎯 GUNFEEL (J, 16 Dec): breath, steps and the mouse move the gun, never the aim; down the sights almost nothing.
+		Sway sw = Sway.step(mc, aim);
+		at.add(sw.x * f, sw.y, 0);
+		at.y += -equip * 0.6f + GunKick.up() * 0.0012f;
 		at.y -= OwnWounds.sink(right) * (1 - 0.8f * aim);
 		at.z += GunKick.back();
 		// Reloading, it comes up and in, so the magazine and the hand that brings it are seen.
 		float through = GunModels.through(g.model(), anim);
 		boolean reloads = through >= 0 && (anim.clip() == GunAnim.RELOAD || anim.clip() == GunAnim.RELOAD_EMPTY);
 		float on = reloads ? smooth(through / 0.12f) * smooth((0.92f - through) / 0.12f) : 0;
-		at.add((g.rifle() ? -0.06f : -0.1f) * on, (g.rifle() ? 0.07f : 0.15f) * on, (g.rifle() ? -0.06f : -0.1f) * on);
-		float pitch = (GunKick.up() - equip * 25) * Mth.DEG_TO_RAD, yaw = f * ((1 - aim) * 3 + GunKick.side()) * Mth.DEG_TO_RAD, roll = f * ((1 - aim) * 2 - GunKick.roll()) * Mth.DEG_TO_RAD;
+		// 🎯 GUNFEEL (J, 15 Dec: "reloading while aiming ... shouldnt disrupt the ads"): aiming, the gun stays on the eye.
+		float lift = on * (1 - aim);
+		at.add((g.rifle() ? -0.06f : -0.1f) * lift, (g.rifle() ? 0.07f : 0.15f) * lift, (g.rifle() ? -0.06f : -0.1f) * lift);
+		// From the hip the barrel points at what the crosshair is on, so its line always comes back to dead centre.
+		float far = Sway.far(mc), inward = (float) Math.toDegrees(Math.atan2(Math.abs(at.x), far)), upward = (float) Math.toDegrees(Math.atan2(-at.y, far));
+		float pitch = (GunKick.up() - equip * 25 + (1 - aim) * upward + sw.pitch) * Mth.DEG_TO_RAD, yaw = f * ((1 - aim) * inward + GunKick.side()) * Mth.DEG_TO_RAD + sw.yaw * Mth.DEG_TO_RAD,
+				roll = f * ((1 - aim) * 2 - GunKick.roll()) * Mth.DEG_TO_RAD + sw.roll * Mth.DEG_TO_RAD;
 		// For a left hand only where it is and how it leans are mirrored; the gun itself stays as it was made.
 		Matrix4f m = new Matrix4f().translation(at.x * f, at.y, at.z).rotateY(yaw).rotateX(pitch).rotateZ(roll).rotateY(Mth.HALF_PI).scale(size).translate(-g.grip().x, -g.grip().y, -g.grip().z);
 		poseStack.pushPose();
@@ -113,6 +121,64 @@ public final class GunFirstPerson {
 			DOT.draw(new Matrix4f().translation(s.at()).scale(0.0003f, 0.0024f, 0.0005f), pose, vc, 0xF000F0, OverlayTexture.NO_OVERLAY, 0x90000000 | s.rgb());
 			DOT.draw(new Matrix4f().translation(s.at()).scale(0.0003f, 0.0005f, 0.0024f), pose, vc, 0xF000F0, OverlayTexture.NO_OVERLAY, 0x90000000 | s.rgb());
 		});
+	}
+
+	/**
+	 * 🎯 GUNFEEL: the gun's own movement in the hand: breathing, the step's bob and the muzzle leading the way the mouse
+	 * goes. It only moves the model: the crosshair, the laser dot and the rounds stay on the middle of the view. Down the
+	 * sights it is cut to a sliver and settles in {@link LabSettings#gunSettle} (2 ms by default) scaled by the swing.
+	 */
+	static final class Sway {
+		private static final Sway NOW = new Sway();
+		private static long last;
+		private static float lastYaw = Float.NaN, lastPitch, phase, speed, leadYaw, leadPitch, distance = 12;
+		float x, y, yaw, pitch, roll;
+
+		static Sway step(Minecraft mc, float aim) {
+			Sway o = NOW;
+			long t = System.nanoTime();
+			float dt = last == 0 ? 0 : Math.min(0.1f, (t - last) / 1e9f);
+			last = t;
+			float k = com.sparky.lanternring.client.LabSettings.get().gunSway.amount(), hip = 1 - aim;
+			float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+			float yRot = mc.player.getViewYRot(partial), xRot = mc.player.getViewXRot(partial);
+			if (Float.isNaN(lastYaw) || dt <= 0) {
+				lastYaw = yRot;
+				lastPitch = xRot;
+				return o;
+			}
+			float dYaw = Mth.wrapDegrees(yRot - lastYaw), dPitch = xRot - lastPitch;
+			lastYaw = yRot;
+			lastPitch = xRot;
+			// The muzzle leads where the mouse goes: right turns lead right, up leads up.
+			float wantYaw = Mth.clamp(-dYaw / dt * 0.012f, -7, 7) * k, wantPitch = Mth.clamp(-dPitch / dt * 0.010f, -5, 5) * k;
+			float swing = Math.abs(dYaw) + Math.abs(dPitch);
+			float tau = aim > 0.5f ? com.sparky.lanternring.client.LabSettings.get().gunSettle.seconds() * (1 + swing) : 0.09f;
+			float ease = 1 - (float) Math.exp(-dt / Math.max(0.0005f, tau));
+			leadYaw += (wantYaw * Mth.lerp(aim, 1, 0.03f) - leadYaw) * ease;
+			leadPitch += (wantPitch * Mth.lerp(aim, 1, 0.03f) - leadPitch) * ease;
+			// The step's bob, by how fast you go on the ground.
+			net.minecraft.world.phys.Vec3 v = mc.player.getDeltaMovement();
+			float go = mc.player.onGround() && !com.sparky.lanternring.client.SlideSlamClient.sliding() ? (float) Math.min(0.35, v.horizontalDistance()) : 0;
+			speed += (go - speed) * (1 - (float) Math.exp(-dt * 8));
+			phase += dt * (6 + speed * 30);
+			float bob = speed / 0.22f * k * Mth.lerp(aim, 1, 0.08f);
+			float breath = (float) ((Math.sin(t / 1e9 * 1.3) + 0.5 * Math.sin(t / 1e9 * 2.9 + 1)) * 0.0035) * k * Mth.lerp(aim, 1, 0.1f);
+			o.x = Mth.sin(phase) * 0.012f * bob;
+			o.y = -Math.abs(Mth.cos(phase)) * 0.014f * bob + breath;
+			o.yaw = leadYaw * hip + leadYaw * aim;
+			o.pitch = leadPitch;
+			o.roll = Mth.sin(phase) * 1.2f * bob - leadYaw * 0.4f * hip;
+			return o;
+		}
+
+		/** How far off what the crosshair is on sits (blocks, eased), so the barrel from the hip points right at it. */
+		static float far(Minecraft mc) {
+			net.minecraft.world.phys.HitResult h = mc.player.pick(64, mc.getDeltaTracker().getGameTimeDeltaPartialTick(false), false);
+			float want = h == null || h.getType() == net.minecraft.world.phys.HitResult.Type.MISS ? 64 : (float) Mth.clamp(h.getLocation().distanceTo(mc.player.getEyePosition()), 2.5, 64);
+			distance += (want - distance) * 0.25f;
+			return distance;
+		}
 	}
 
 	private static float smooth(float x) {

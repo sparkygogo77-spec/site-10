@@ -171,7 +171,7 @@ public final class HeldConstructs {
 		held.mode = mode;
 		held.lastTick = level.getGameTime();
 
-		double target = player.isShiftKeyDown() ? 1 : 0;
+		double target = com.sparky.lanternring.ShiftKey.held(player) ? 1 : 0;
 		held.spread += Math.clamp(target - held.spread, -DOME_GROW_RATE, DOME_GROW_RATE);
 		boolean shield = mode == RingMode.SHIELD;
 		// The Shield is drawn by each client (RiotShields), so it places no blocks.

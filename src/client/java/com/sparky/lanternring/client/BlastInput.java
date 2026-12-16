@@ -42,7 +42,7 @@ public final class BlastInput {
 		}
 		// Counting clicks (rather than watching the key) catches a click shorter than a tick.
 		while (mc.options.keyAttack.consumeClick()) {
-			if (mc.player.isShiftKeyDown()) {
+			if (com.sparky.lanternring.client.LanternShift.down()) {
 				send(AnvilInputPayload.BLAST_CYCLE);
 				AnvilInput.blastRestart = mc.player.getTicksUsingItem();
 				lastPress = -100;

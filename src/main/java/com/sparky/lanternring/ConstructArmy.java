@@ -117,7 +117,7 @@ public final class ConstructArmy {
 		ServerLevel level = player.level();
 		Type type = type(ring);
 		int charge = PowerRingItem.getCharge(ring);
-		boolean allIn = player.isShiftKeyDown();
+		boolean allIn = com.sparky.lanternring.ShiftKey.held(player);
 		int paid;
 		if (player.isCreative()) {
 			paid = allIn ? PowerRingItem.MAX_CHARGE : type.cost;

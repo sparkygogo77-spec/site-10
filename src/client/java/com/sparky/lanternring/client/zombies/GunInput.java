@@ -44,11 +44,37 @@ public final class GunInput {
 			down = false;
 		}
 		aimO = aim;
-		boolean aims = gun && mc.player.isUsingItem() && mc.player.getUsedItemHand() == InteractionHand.MAIN_HAND;
+		boolean aims = gun && mc.player.isUsingItem() && mc.player.getUsedItemHand() == InteractionHand.MAIN_HAND && canAim(mc);
 		// 🔧 As quick as this gun comes up with what is on it.
 		GunSpec s = held(mc);
 		float step = s == null ? 0.25f : (float) (1 / Math.max(1, s.aim_s * 20));
 		aim = Mth.clamp(aim + (aims ? step : -Math.max(step, 0.2f)), 0, 1);
+	}
+
+	/** 🎯 GUNFEEL (J, 16 Dec): no sights while sprinting; in a slide from the point set in the Ring Lab (default 40%). */
+	public static boolean canAim(Minecraft mc) {
+		if (mc.player == null) return false;
+		if (com.sparky.lanternring.client.SlideSlamClient.sliding())
+			return com.sparky.lanternring.client.SlideSlamClient.slideThrough() >= com.sparky.lanternring.client.LabSettings.get().gunSlideAds.from();
+		return !mc.player.isSprinting();
+	}
+
+	/** 🎯 GUNFEEL: the shot's push on the view: out at once, then back as the gun resettles (0 to 1). */
+	private static float push;
+	private static long pushAt = Long.MIN_VALUE;
+
+	/** Your gun went off: the view pushes out a little and comes back (Ring Lab "Shot push"). */
+	public static void pushed(float amount) {
+		push = Math.min(1.5f, amount * com.sparky.lanternring.client.LabSettings.get().gunPush.amount());
+		pushAt = System.nanoTime();
+	}
+
+	private static float pushNow() {
+		if (push <= 0) return 0;
+		float t = (System.nanoTime() - pushAt) / 1e9f;
+		if (t > 0.5f) return push = 0;
+		// Out in 40 ms, back over the rest.
+		return push * (t < 0.04f ? t / 0.04f : (float) Math.exp(-(t - 0.04f) * 9));
 	}
 
 	private static void send(int what) {
@@ -63,6 +89,11 @@ public final class GunInput {
 
 	/** What the view's width is multiplied by. */
 	public static float fov() {
+		float out = 1 + 0.035f * pushNow();
+		return out * aimFov();
+	}
+
+	private static float aimFov() {
 		if (aim <= 0) return 1;
 		GunSpec s = held(Minecraft.getInstance());
 		// From outside a scope does not bring things nearer.

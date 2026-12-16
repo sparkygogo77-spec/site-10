@@ -211,7 +211,7 @@ public final class CombatInput {
 		double speed = moved.length();
 		boolean diving = able && speed >= MIN_SPEED && moved.y < -0.2;
 		// Shift in hyper speed, diving: locked into the primed dive at once (J: "it should lock me into the landing motion").
-		boolean prime = diving && mc.options.keyShift.isDown() && FastFlight.hyper() && p.getXRot() >= PRIMED_PITCH;
+		boolean prime = diving && com.sparky.lanternring.client.LanternShift.down() && FastFlight.hyper() && p.getXRot() >= PRIMED_PITCH;
 		if (prime != primedDive) {
 			primedDive = prime;
 			if (prime) CombatPoses.primeDive(p.getId(), 0);

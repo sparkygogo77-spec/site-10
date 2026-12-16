@@ -4,6 +4,7 @@
 	"compatibilityLevel": "JAVA_25",
 	"client": [
 		"DeepWaterVisionMixin",
+		"KeyboardInputMixin",
 		"AbstractClientPlayerMixin",
 		"AvatarRendererMixin",
 		"AvatarRenderStateMixin",

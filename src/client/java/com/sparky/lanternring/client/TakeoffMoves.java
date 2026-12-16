@@ -373,7 +373,7 @@ public final class TakeoffMoves {
 	/** Any movement input: the movement keys, sneak, or a jump pressed again after the one that started the move. */
 	private static boolean moving(Minecraft mc) {
 		var o = mc.options;
-		return o.keyUp.isDown() || o.keyDown.isDown() || o.keyLeft.isDown() || o.keyRight.isDown() || o.keyShift.isDown()
+		return o.keyUp.isDown() || o.keyDown.isDown() || o.keyLeft.isDown() || o.keyRight.isDown() || com.sparky.lanternring.client.LanternShift.down()
 				|| jumpLifted && o.keyJump.isDown();
 	}
 
@@ -391,7 +391,7 @@ public final class TakeoffMoves {
 	/** The rise or fall vanilla flight adds next tick for held jump or sneak; taken out so the move is ours. */
 	private static double lift(Minecraft mc, LocalPlayer p) {
 		if (!p.getAbilities().flying) return 0;
-		int i = (mc.options.keyJump.isDown() ? 1 : 0) - (mc.options.keyShift.isDown() ? 1 : 0);
+		int i = (mc.options.keyJump.isDown() ? 1 : 0) - (com.sparky.lanternring.client.LanternShift.down() ? 1 : 0);
 		return i * p.getAbilities().getFlyingSpeed() * 3;
 	}
 

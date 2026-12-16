@@ -47,7 +47,7 @@ public final class LanternPlaceInput {
 		if (mc.player == null || !holdsLantern(mc)) return false;
 		boolean fresh = !wasDown;
 		boolean onBlock = mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.BLOCK;
-		if (fresh && onBlock && mc.player.isShiftKeyDown() && !mc.options.keyAttack.isDown()) {
+		if (fresh && onBlock && com.sparky.lanternring.client.LanternShift.down() && !mc.options.keyAttack.isDown()) {
 			lastPress = -1000;
 			armed = true;
 			crouched = true;
@@ -66,7 +66,7 @@ public final class LanternPlaceInput {
 			return false;
 		}
 		if (!fresh) return false;
-		if (onBlock && !mc.player.isShiftKeyDown() && ticks - lastPress <= RingTuning.LANTERN_DOUBLE_CLICK.ticks()) {
+		if (onBlock && !com.sparky.lanternring.client.LanternShift.down() && ticks - lastPress <= RingTuning.LANTERN_DOUBLE_CLICK.ticks()) {
 			// A third quick click starts over instead of counting as another double-click.
 			lastPress = -1000;
 			armed = true;
@@ -96,7 +96,7 @@ public final class LanternPlaceInput {
 			if (!down) {
 				armed = false;
 				// A quick crouched click: the mode change it held back.
-				if (crouched && !placed && mc.player.isShiftKeyDown() && mc.gameMode != null
+				if (crouched && !placed && com.sparky.lanternring.client.LanternShift.down() && mc.gameMode != null
 						&& mc.player.getMainHandItem().getItem() instanceof PowerRingItem) {
 					LanternChargeInput.send(mc, false);
 					mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);

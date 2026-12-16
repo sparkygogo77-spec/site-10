@@ -88,7 +88,10 @@ public final class GunLights {
 	/** Every tick: the light blocks follow the lamps. */
 	public static void tick(Minecraft mc) {
 		Map<BlockPos, Integer> want = new HashMap<>();
-		if (mc.level != null && mc.player != null) for (AbstractClientPlayer p : shining(mc)) {
+		// 🎯 GUNFEEL (J, 16 Dec: "i dont want it to light things up"): the lamp lights blocks only when the Ring Lab says so;
+		// the laser never does.
+		boolean lights = com.sparky.lanternring.client.LabSettings.get().lampLight == com.sparky.lanternring.client.LabSettings.LampLight.ON;
+		if (lights && mc.level != null && mc.player != null) for (AbstractClientPlayer p : shining(mc)) {
 			GunBuild b = GunBuild.of(p.getMainHandItem());
 			GunSpec s = GunClient.spec(p.getMainHandItem());
 			if (s == null || part(b, "light") == null) continue;
@@ -142,7 +145,7 @@ public final class GunLights {
 				HitResult hit = meets(p, eye, look, reach);
 				Vec3 to = hit.getLocation();
 				Direction face = hit instanceof BlockHitResult w ? w.getDirection() : Direction.getApproximateNearest(look.scale(-1));
-				float half = laser ? 0.018f + (float) to.distanceTo(cam) * 0.0016f : (float) (Math.tan(Math.toRadians(s.light_wide / 2)) * to.distanceTo(eye) * 0.5);
+				float half = laser ? 0.03f + (float) to.distanceTo(cam) * 0.0026f : (float) (Math.tan(Math.toRadians(s.light_wide / 2)) * to.distanceTo(eye) * 0.5);
 				beams.add(new Beam(start(p, s, b, slot, eye, look).subtract(cam), to.subtract(cam), face, part.rgb(), laser, half, hit.getType() != HitResult.Type.MISS));
 			}
 		}
@@ -165,24 +168,24 @@ public final class GunLights {
 	}
 
 	private static void draw(PoseStack.Pose pose, VertexConsumer vc, Beam l) {
-		if (l.laser) {
-			Vec3 d = l.to.subtract(l.from);
-			double len = d.length();
-			if (len < 0.05) return;
-			Quaternionf way = new Quaternionf().rotationTo(new Vector3f(0, 0, 1), d.normalize().toVector3f());
-			Vec3 mid = l.from.add(d.scale(0.5));
-			bar(pose, vc, mid, way, 0.0016f, 0.0016f, (float) len / 2, 0xB0000000 | l.rgb);
-			bar(pose, vc, mid, way, 0.005f, 0.005f, (float) len / 2, 0x30000000 | l.rgb);
-		}
+		// 🎯 GUNFEEL (J, 16 Dec): no lit line through the air, only the dot where it lands.
 		if (!l.lands) return;
 		Vec3 n = new Vec3(l.face.getStepX(), l.face.getStepY(), l.face.getStepZ()), at = l.to.add(n.scale(0.006));
 		Quaternionf flat = new Quaternionf().rotationTo(new Vector3f(0, 0, 1), new Vector3f((float) n.x, (float) n.y, (float) n.z));
 		if (l.laser) {
-			// A white-hot middle in a cross of its colour, pixel on pixel.
-			bar(pose, vc, at, flat, l.half * 2.2f, l.half * 0.8f, 0.001f, 0x70000000 | l.rgb);
-			bar(pose, vc, at, flat, l.half * 0.8f, l.half * 2.2f, 0.001f, 0x70000000 | l.rgb);
-			bar(pose, vc, at.add(n.scale(0.003)), flat, l.half * 1.2f, l.half * 1.2f, 0.001f, 0xE0000000 | l.rgb);
-			bar(pose, vc, at.add(n.scale(0.006)), flat, l.half * 0.5f, l.half * 0.5f, 0.001f, 0xFFFFFFFF);
+			// 🎯 GUNFEEL (J, 16 Dec): a bright dot of the laser's own colour on the surface, a soft glow round it on that
+			// block's texture: rounds of fading colour (squares turned 45 degrees each step, so it reads round), then the dot,
+			// then a hot middle a shade lighter than the colour, never white.
+			for (int i = 0; i < 6; i++) {
+				float r = l.half * (4.2f - i * 0.55f);
+				int alpha = 0x14 + i * 0x0B;
+				Quaternionf turn = new Quaternionf(flat).rotateZ(i % 2 == 0 ? 0 : Mth.PI / 4);
+				bar(pose, vc, at.add(n.scale(i * 0.0006)), turn, r, r, 0.001f, alpha << 24 | l.rgb);
+			}
+			Quaternionf turn = new Quaternionf(flat).rotateZ(Mth.PI / 4);
+			bar(pose, vc, at.add(n.scale(0.004)), flat, l.half * 1.0f, l.half * 1.0f, 0.001f, 0xF0000000 | l.rgb);
+			bar(pose, vc, at.add(n.scale(0.004)), turn, l.half * 1.0f, l.half * 1.0f, 0.001f, 0xF0000000 | l.rgb);
+			bar(pose, vc, at.add(n.scale(0.006)), turn, l.half * 0.5f, l.half * 0.5f, 0.001f, 0xFF000000 | lighter(l.rgb));
 		} else {
 			// Three steps of light on the wall: the middle brightest.
 			float h = Mth.clamp(l.half, 0.15f, 3.2f);
@@ -192,6 +195,12 @@ public final class GunLights {
 				bar(pose, vc, at.add(n.scale(i * 0.003 + 0.0015)), flat, k * 0.6f, k, 0.001f, 0x12000000 | l.rgb);
 			}
 		}
+	}
+
+	/** The colour halfway to white: hot, but still the laser's own. */
+	private static int lighter(int rgb) {
+		int r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
+		return (r + 255) / 2 << 16 | (g + 255) / 2 << 8 | (b + 255) / 2;
 	}
 
 	private static void bar(PoseStack.Pose pose, VertexConsumer vc, Vec3 at, Quaternionf way, float x, float y, float z, int tint) {
