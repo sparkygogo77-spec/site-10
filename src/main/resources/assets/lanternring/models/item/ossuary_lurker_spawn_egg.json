@@ -1,0 +1,6 @@
+{
+	"parent": "minecraft:item/generated",
+	"textures": {
+		"layer0": "lanternring:item/ossuary_lurker_spawn_egg"
+	}
+}

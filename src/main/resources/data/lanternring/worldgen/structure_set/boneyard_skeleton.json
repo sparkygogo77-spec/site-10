@@ -1,0 +1,14 @@
+{
+	"placement": {
+		"type": "minecraft:random_spread",
+		"salt": 20261217,
+		"separation": 9,
+		"spacing": 13
+	},
+	"structures": [
+		{
+			"structure": "lanternring:boneyard_skeleton",
+			"weight": 1
+		}
+	]
+}

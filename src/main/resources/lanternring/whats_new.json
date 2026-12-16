@@ -2,6 +2,21 @@
 	"_readme": "The What's New book (WhatsNew.java). One entry per player-facing change, newest first within each date. Add new entries at the top with every jar. pass: the Blender pass label as written on the review site, or empty. steps: how to get there, one short line each. triggers: ids passed to WhatsNew.done (server) or sent by the client (lab.<row key>.<value> when a Ring Lab row is set); a trailing * matches any id starting with the rest. No triggers = ticked with Mark done only.",
 	"entries": [
 		{
+			"id": "boneyard",
+			"date": "2026-12-16",
+			"pass": "BONEYARD · Giant skeletons and six new places",
+			"title": "Giant dead skeletons to explore, things living in them, a hoard with its keeper asleep on it, and six new places",
+			"steps": [
+				"New worlds only. /locate structure lanternring:boneyard_skeleton (thick on the Boneyard Plains) or lanternring:giant_skeleton (deserts, salt flats, ash, steppe, savanna)",
+				"Each one is a beast 100 to 130 blocks long lying half sunk: walk in through the open mouth to the skull, up its spine canal over the ribs, down the hip bowl",
+				"Bone Pickers work the bones in packs; Ossuary Lurkers lie as bone piles and only move when nobody is looking at them",
+				"Under the hips is the vault: the Marrow Hoarder sleeps on gold. Crouch and be quick; sprinting, breaking blocks or opening chests near it wakes it (everyone's noise adds up)",
+				"Six new places: /locate biome lanternring:boneyard_plains, salt_flats, sulfur_springs (geysers throw you up), ashen_barrens, petrified_forest, cenote_karst",
+				"Gone from new worlds (your ratings): basalt coast, twilight sea, abyss and glow marsh"
+			],
+			"triggers": []
+		},
+		{
 			"id": "super_speed",
 			"date": "2026-12-16",
 			"pass": "SUPERSPEED · Super speed",

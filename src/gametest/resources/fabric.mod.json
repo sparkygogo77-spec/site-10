@@ -31,7 +31,9 @@
 			"com.sparky.lanternring.test.BodiesServerTest",
 			"com.sparky.lanternring.test.BlockHolesServerTest",
 			"com.sparky.lanternring.test.BeastsServerTest",
-			"com.sparky.lanternring.test.Bodies2ServerTest"
+			"com.sparky.lanternring.test.Bodies2ServerTest",
+			"com.sparky.lanternring.test.BoneyardMobsTest",
+			"com.sparky.lanternring.test.BoneyardServerTest"
 		],
 		"fabric-client-gametest": [
 			"com.sparky.lanternring.test.RingLabTest",
@@ -194,7 +196,8 @@
 			"com.sparky.lanternring.test.ModelViewTest",
 			"com.sparky.lanternring.test.BlockHolesShotsTest",
 			"com.sparky.lanternring.test.BeastShotsTest",
-			"com.sparky.lanternring.test.Bodies2ShotsTest"
+			"com.sparky.lanternring.test.Bodies2ShotsTest",
+			"com.sparky.lanternring.test.BoneyardShotsTest"
 		]
 	},
 	"mixins": [

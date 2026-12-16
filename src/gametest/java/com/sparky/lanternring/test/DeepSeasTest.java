@@ -206,8 +206,9 @@ public class DeepSeasTest implements FabricClientGameTest {
 
 		List<Spot> spots = new ArrayList<>();
 		List<String> missing = new ArrayList<>();
-		for (ResourceKey<Biome> key : List.of(DeepSeasBiomeSource.KELP, DeepSeasBiomeSource.TWILIGHT, DeepSeasBiomeSource.ABYSS, DeepSeasBiomeSource.TRENCH,
-				DeepSeasBiomeSource.STEPPE, DeepSeasBiomeSource.REDWOOD, DeepSeasBiomeSource.BASALT, DeepSeasBiomeSource.GLOW_MARSH, DeepSeasBiomeSource.BAOBAB)) {
+		// BONEYARD: D, E, F, G went (J's ratings); the six new places are pictured by BoneyardShotsTest.
+		for (ResourceKey<Biome> key : List.of(DeepSeasBiomeSource.KELP, DeepSeasBiomeSource.TRENCH, DeepSeasBiomeSource.STEPPE, DeepSeasBiomeSource.REDWOOD,
+				DeepSeasBiomeSource.BAOBAB)) {
 			String b = key.identifier().getPath();
 			int i = middleOf(b);
 			if (i < 0) {
@@ -220,7 +221,7 @@ public class DeepSeasTest implements FabricClientGameTest {
 			if (floor[i] < 55) spots.add(new Spot(b + "_wide", x, Math.min(floor[i] + 20, 58), z - 22, 0, 32));
 			else spots.add(new Spot(b + "_wide", x, floor[i] + (b.equals("redwood_giants") ? 170 : 42), z - (b.equals("redwood_giants") ? 160 : 60), 0, b.equals("redwood_giants") ? 34 : 30));   // BIOMETEN2: over the taller giants
 		}
-		int edge = -1, isle = -1;
+		int edge = -1;
 		for (int i = 0; i < N * N; i++) {
 			int cx = i % N, cz = i / N, at0 = i;
 			if (cx < 9 || cz < 9 || cx >= N - 9 || cz >= N - 9) continue;
@@ -228,10 +229,8 @@ public class DeepSeasTest implements FabricClientGameTest {
 			if (edge < 0 && deep[i - 5].equals("redwood_giants") && deep[i - 3].equals("redwood_giants") && deep[i - 4 - 2 * N].equals("redwood_giants")
 					&& floor[i + 3] > 63 && floor[i + 5] > 63 && floor[i + 4 + 2 * N] > 63 && !deep[i + 3].equals("redwood_giants") && !deep[i + 5].equals("redwood_giants")
 					&& IntStream.rangeClosed(-5, 5).noneMatch(k -> deep[at0 + k].equals("river"))) edge = i;
-			if (isle < 0 && deep[i].equals("basalt_coast") && floor[i] > 66 && floor[i - 7] < 30 && floor[i + 7] < 30 && floor[i - 7 * N] < 30 && floor[i + 7 * N] < 30) isle = i;
 		}
 		if (edge >= 0) spots.add(new Spot("wide_edge", edge % N * STEP - HALF, Math.max(floor[edge], 64) + 62, edge / N * STEP - HALF - 75, 0, 32));
-		if (isle >= 0) spots.add(new Spot("wide_island", isle % N * STEP - HALF, 105, isle / N * STEP - HALF - 95, 0, 22));
 		if (!missing.isEmpty()) throw new AssertionError("not within " + HALF + " blocks: " + missing);
 		spots.sort((a, b) -> Boolean.compare(a.name.startsWith("night"), b.name.startsWith("night")));
 		return spots;

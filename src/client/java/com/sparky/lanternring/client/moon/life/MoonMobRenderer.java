@@ -38,7 +38,7 @@ public final class MoonMobRenderer<T extends Mob> extends MobRenderer<T, MoonMob
 		/** 0 to 1: just hit; dying. */
 		public float hurt, dead, light = 1, pitch;
 
-		void mood(Mood m, float partial) {
+		public void mood(Mood m, float partial) {
 			float sum = 0;
 			for (int i = 0; i < m.now.length; i++) sum += w[i] = m.get(i, partial);
 			for (int i = 0; i < m.now.length; i++) w[i] /= Math.max(0.001f, sum);

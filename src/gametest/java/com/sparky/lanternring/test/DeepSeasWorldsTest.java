@@ -37,10 +37,10 @@ public class DeepSeasWorldsTest implements FabricClientGameTest {
 		try (TestSingleplayerContext world = save.open()) {
 			world.getServer().runOnServer(DeepSeasWorldsTest::assertVanilla);
 		}
-		try (TestSingleplayerContext world = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(s -> {
+		if (Boolean.getBoolean("lanternring.volcanoIslands")) try (TestSingleplayerContext world = ctx.worldBuilder().setUseConsistentSettings(false).adjustSettings(s -> {
 			s.setSeed("20261212");
 			s.setAllowCommands(true);
-		}).create()) {
+		}).create()) {   // BONEYARD: basalt coasts and the twilight sea went (J's ratings), so there are no volcano islands to find
 			int[] isle = world.getServer().computeOnServer(DeepSeasWorldsTest::island);
 			if (isle == null) throw new AssertionError("no volcano island within 12,000 blocks");
 			LanternRing.LOGGER.info("Volcano island at {} {}", isle[0], isle[1]);

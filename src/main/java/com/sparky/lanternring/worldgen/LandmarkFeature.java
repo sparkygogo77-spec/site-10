@@ -35,7 +35,9 @@ public record LandmarkFeature(Kind kind) implements Feature {
 		GIANT_KELP, SEA_SPIRE, SEA_ARCH, LANTERN_STALK, WHALE_FALL, BLACK_SMOKER,
 		REDWOOD, YOUNG_REDWOOD, FALLEN_REDWOOD, BASALT_STACK, GLOW_CAP, CRYSTAL_CLUSTER, BOULDER, MAMMOTH_BONES,
 		// BIOMETEN (15 Dec): what each place was missing at the feet, at eye height and on the horizon.
-		ERRATIC, REDWOOD_STUMP, SPONGE_REEF, GLASS_SPONGE, CAUSEWAY, DRIFTWOOD, BAOBAB, TERMITE_MOUND, KOPJE, BRINE_POOL;
+		ERRATIC, REDWOOD_STUMP, SPONGE_REEF, GLASS_SPONGE, CAUSEWAY, DRIFTWOOD, BAOBAB, TERMITE_MOUND, KOPJE, BRINE_POOL,
+		// BONEYARD (16 Dec): the six new places.
+		BONE_ARCH, BONE_LITTER, SALT_PILLAR, SALT_POOL, SULFUR_SPRING, CHARRED_TREE, EMBER_VENT, PETRIFIED_TRUNK, PETRIFIED_LOG, CENOTE, KARST_TOWER;
 
 		@Override
 		public String getSerializedName() {
@@ -89,6 +91,17 @@ public record LandmarkFeature(Kind kind) implements Feature {
 			case TERMITE_MOUND -> termiteMound(level, r, pos);
 			case KOPJE -> kopje(level, r, pos);
 			case BRINE_POOL -> brinePool(level, r, pos);
+			case BONE_ARCH -> boneArch(level, r, pos);
+			case BONE_LITTER -> boneLitter(level, r, pos);
+			case SALT_PILLAR -> saltPillar(level, r, pos);
+			case SALT_POOL -> saltPool(level, r, pos);
+			case SULFUR_SPRING -> sulfurSpring(level, r, pos);
+			case CHARRED_TREE -> charredTree(level, r, pos);
+			case EMBER_VENT -> emberVent(level, r, pos);
+			case PETRIFIED_TRUNK -> petrifiedTrunk(level, r, pos);
+			case PETRIFIED_LOG -> petrifiedLog(level, r, pos);
+			case CENOTE -> cenote(level, r, pos);
+			case KARST_TOWER -> karstTower(level, r, pos);
 		}
 		return true;
 	}
@@ -741,6 +754,267 @@ public record LandmarkFeature(Kind kind) implements Feature {
 			ball(level, r, x, pos.getY() - 0.5 + (i < 3 ? 0 : s + 1), z, s, rock, 0);
 		}
 		scatter(level, r, pos, 9, 12, Blocks.SHORT_DRY_GRASS);
+	}
+
+	// ---- BONEYARD (16 Dec): the six new places' set pieces
+
+	/** Boneyard plains: one huge rib or tusk standing out of the grass in an arch, the rest of its beast long gone under. */
+	private static void boneArch(WorldGenLevel level, RandomSource r, BlockPos pos) {
+		double yaw = r.nextDouble() * Math.PI, half = 4 + r.nextDouble() * 4.5, tall = 6 + r.nextDouble() * 8, lean = (r.nextDouble() - 0.5) * 0.6;
+		boolean tusk = r.nextInt(3) == 0;   // a tusk rises from one end only and curls
+		double end = tusk ? Math.PI * (0.55 + r.nextDouble() * 0.2) : Math.PI;
+		int base = floor(level, pos.getX(), pos.getZ());
+		for (double a = 0; a <= end; a += 0.045) {
+			double out = Math.cos(a) * half, up = Math.sin(a) * tall, side = Math.sin(a) * lean * tall;
+			double thick = (tusk ? 1.7 - 1.3 * a / end : 1.15 + 0.35 * Math.abs(Math.cos(a)));
+			double x = pos.getX() + 0.5 + out * Math.cos(yaw) - side * Math.sin(yaw), z = pos.getZ() + 0.5 + out * Math.sin(yaw) + side * Math.cos(yaw);
+			Direction.Axis axis = Math.abs(Math.sin(a)) > 0.7 ? (Math.abs(Math.cos(yaw)) > 0.5 ? Direction.Axis.X : Direction.Axis.Z) : Direction.Axis.Y;
+			ball(level, r, x, base - 2 + up, z, Math.max(0.6, thick), (rr, u) -> rr.nextInt(9) == 0 ? Blocks.CALCITE.defaultBlockState() : bone(axis), 0);
+		}
+		scatter(level, r, pos, 9, 6, Blocks.SKELETON_SKULL);
+	}
+
+	/** Boneyard plains: the pale grass is full of the small dead, half under the turf. */
+	private static void boneLitter(WorldGenLevel level, RandomSource r, BlockPos pos) {
+		for (int i = 0, n = 4 + r.nextInt(6); i < n; i++) {
+			int x = pos.getX() + (int) Math.round(r.nextGaussian() * 4), z = pos.getZ() + (int) Math.round(r.nextGaussian() * 4);
+			BlockPos p = new BlockPos(x, floor(level, x, z), z);
+			if (!level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP)) continue;
+			int k = r.nextInt(10);
+			if (k < 5) force(level, p.below(), bone(r.nextBoolean() ? Direction.Axis.X : Direction.Axis.Z));
+			else if (k < 8) put(level, p, bone(r.nextBoolean() ? Direction.Axis.X : Direction.Axis.Z));
+			else if (k < 9) put(level, p, Blocks.SKELETON_SKULL.defaultBlockState().setValue(net.minecraft.world.level.block.SkullBlock.ROTATION, r.nextInt(16)));
+			else put(level, p, Blocks.DEAD_BUSH.defaultBlockState());
+		}
+	}
+
+	private static final Skin SALT = (r, up) -> switch (r.nextInt(7)) {
+		case 0 -> Blocks.DIORITE.defaultBlockState();
+		case 1, 2 -> Blocks.SMOOTH_QUARTZ.defaultBlockState();
+		default -> Blocks.CALCITE.defaultBlockState();
+	};
+
+	/** Salt flats: a white pillar the wind cut, layered with ledges, standing out of the crust. */
+	private static void saltPillar(WorldGenLevel level, RandomSource r, BlockPos pos) {
+		int tall = 5 + r.nextInt(12);
+		double wide = 1.4 + r.nextDouble() * 2.2, turn = r.nextDouble() * 6, leanX = (r.nextDouble() - 0.5) * 0.25, leanZ = (r.nextDouble() - 0.5) * 0.25;
+		for (int h = -3; h <= tall; h++) {
+			double up = Math.max(0, h / (double) tall);
+			double ledge = h % 4 == 0 ? 1.35 : 1 + 0.12 * Math.sin(h * 1.3 + turn);
+			double rad = (wide * (1 - 0.45 * up) + (h == tall ? 0.6 : 0)) * ledge;   // a cap a little wider than the neck under it
+			Skin band = h % 5 == 2 ? mix(Blocks.DIORITE, Blocks.SMOOTH_SANDSTONE) : SALT;
+			disc(level, r, pos.getX() + leanX * h, pos.getY() + h, pos.getZ() + leanZ * h, rad, turn + h * 0.2, band, up);
+		}
+	}
+
+	/** Salt flats: a still brine pan with a raised white rim. */
+	private static void saltPool(WorldGenLevel level, RandomSource r, BlockPos pos) {
+		double rad = 3 + r.nextDouble() * 5, turn = r.nextDouble() * 6;
+		int y = floor(level, pos.getX(), pos.getZ()) - 1;
+		int reach = (int) Math.ceil(rad * 1.3) + 1;
+		for (int x = -reach; x <= reach; x++) for (int z = -reach; z <= reach; z++) {
+			double edge = rad * (1 + 0.25 * Math.sin(Math.atan2(z, x) * 3 + turn)), d = Math.hypot(x, z);
+			BlockPos top = new BlockPos(pos.getX() + x, y, pos.getZ() + z);
+			if (d <= edge - 1) {
+				force(level, top, Blocks.WATER.defaultBlockState());
+				if (d < edge - 2.5) force(level, top.below(), Blocks.WATER.defaultBlockState());
+				force(level, top.below(d < edge - 2.5 ? 2 : 1), r.nextInt(3) == 0 ? Blocks.CLAY.defaultBlockState() : Blocks.CALCITE.defaultBlockState());
+			} else if (d <= edge + 0.4) {
+				put(level, top.above(), r.nextInt(3) == 0 ? Blocks.CALCITE.defaultBlockState() : Blocks.SMOOTH_QUARTZ_SLAB.defaultBlockState());
+			}
+		}
+	}
+
+	/**
+	 * Sulfur springs: a terrace pool rimmed in yellow crust with spikes round it. At its heart potent sulfur sits under the
+	 * water on magma (a geyser that goes up every so often) or, one time in four, on lava (one that never stops).
+	 */
+	private static void sulfurSpring(WorldGenLevel level, RandomSource r, BlockPos pos) {
+		double rad = 2.5 + r.nextDouble() * 3.5, turn = r.nextDouble() * 6;
+		int y = floor(level, pos.getX(), pos.getZ());
+		int reach = (int) Math.ceil(rad * 1.3) + 3;
+		for (int x = -reach; x <= reach; x++) for (int z = -reach; z <= reach; z++) {
+			double edge = rad * (1 + 0.22 * Math.sin(Math.atan2(z, x) * 4 + turn)), d = Math.hypot(x, z);
+			BlockPos top = new BlockPos(pos.getX() + x, y, pos.getZ() + z);
+			if (d <= edge - 1) {
+				force(level, top.below(), Blocks.WATER.defaultBlockState());
+				force(level, top.below(2), Blocks.WATER.defaultBlockState());
+				force(level, top.below(3), r.nextInt(3) == 0 ? Blocks.TUFF.defaultBlockState() : Blocks.SULFUR.defaultBlockState());
+				force(level, top, Blocks.AIR.defaultBlockState());
+			} else if (d <= edge + 0.6) {
+				force(level, top.below(), Blocks.SULFUR.defaultBlockState());
+				put(level, top, r.nextInt(3) == 0 ? Blocks.SULFUR_SLAB.defaultBlockState() : Blocks.SULFUR.defaultBlockState());
+			} else if (d <= edge + 3 && r.nextInt(3) != 0) {
+				force(level, top.below(), r.nextInt(4) == 0 ? Blocks.DYED_TERRACOTTA.yellow().defaultBlockState() : Blocks.SULFUR.defaultBlockState());
+				if (r.nextInt(7) == 0) spike(level, top, 1 + r.nextInt(3));
+			}
+		}
+		BlockPos heart = new BlockPos(pos.getX(), y - 3, pos.getZ());
+		force(level, heart, Blocks.POTENT_SULFUR.defaultBlockState());
+		force(level, heart.below(), r.nextInt(4) == 0 ? Blocks.LAVA.defaultBlockState() : Blocks.MAGMA_BLOCK.defaultBlockState());
+		force(level, heart.below(2), Blocks.TUFF.defaultBlockState());
+		// The block only reads the water over it when something next to it changes: tell it now, so it is wet from the start.
+		BlockState sulfur = level.getBlockState(heart);
+		set(level, heart, sulfur.updateShape(level, level, heart, Direction.UP, heart.above(), level.getBlockState(heart.above()), r));
+	}
+
+	/** A sulfur spike pointing up, {@code tall} blocks: base, middle, frustum, tip. */
+	private static void spike(WorldGenLevel level, BlockPos at, int tall) {
+		for (int i = 0; i < tall; i++) {
+			var thick = i == tall - 1 ? net.minecraft.world.level.block.state.properties.SpeleothemThickness.TIP
+					: i == tall - 2 ? net.minecraft.world.level.block.state.properties.SpeleothemThickness.FRUSTUM
+					: i == 0 ? net.minecraft.world.level.block.state.properties.SpeleothemThickness.BASE : net.minecraft.world.level.block.state.properties.SpeleothemThickness.MIDDLE;
+			put(level, at.above(i), Blocks.SULFUR_SPIKE.defaultBlockState().setValue(BlockStateProperties.SPELEOTHEM_THICKNESS, thick)
+					.setValue(BlockStateProperties.VERTICAL_DIRECTION, Direction.UP));
+		}
+	}
+
+	/** Ashen barrens: a tree that burned standing. Black, split, bare, its last limbs clawing up. */
+	private static void charredTree(WorldGenLevel level, RandomSource r, BlockPos pos) {
+		BlockState below = level.getBlockState(pos.below());
+		if (below.isAir() || !below.getFluidState().isEmpty()) return;
+		int tall = 6 + r.nextInt(9);
+		double lean = r.nextDouble() * 6, tilt = r.nextDouble() * 0.18;
+		Skin coal = (rr, up) -> switch (rr.nextInt(6)) {
+			case 0 -> Blocks.COAL_BLOCK.defaultBlockState();
+			case 1 -> Blocks.BASALT.defaultBlockState();
+			default -> Blocks.BLACKSTONE.defaultBlockState();
+		};
+		double x = pos.getX() + 0.5, z = pos.getZ() + 0.5;
+		for (int h = -1; h <= tall; h++) {
+			double up = Math.max(0, h) / (double) tall;
+			double rad = h < 1 ? 1.4 : 0.9 - 0.5 * up;
+			x += Math.cos(lean) * tilt;
+			z += Math.sin(lean) * tilt;
+			if (rad >= 0.8) disc(level, r, x, pos.getY() + h, z, rad, h, coal, up);
+			else put(level, BlockPos.containing(x, pos.getY() + h, z), coal.at(r, up));
+		}
+		int limbs = 2 + r.nextInt(4);
+		for (int i = 0; i < limbs; i++) {
+			double yaw = r.nextDouble() * Math.PI * 2, len = 2 + r.nextDouble() * 4, rise = 0.5 + r.nextDouble() * 0.9;
+			double y0 = pos.getY() + tall * (0.45 + r.nextDouble() * 0.5);
+			for (double t = 0; t <= len; t += 0.5)
+				put(level, BlockPos.containing(x + Math.cos(yaw) * t, y0 + t * rise, z + Math.sin(yaw) * t), coal.at(r, 1));
+		}
+		if (r.nextInt(3) == 0) force(level, pos.below(), Blocks.MAGMA_BLOCK.defaultBlockState());   // the roots still smoulder
+	}
+
+	/** Ashen barrens: a split in the ground with embers at the bottom and smoke climbing out of it. */
+	private static void emberVent(WorldGenLevel level, RandomSource r, BlockPos pos) {
+		double yaw = r.nextDouble() * Math.PI;
+		int len = 5 + r.nextInt(8);
+		for (int i = -len / 2; i <= len / 2; i++) {
+			double wob = Math.sin(i * 0.7 + yaw * 3) * 1.2;
+			int x = (int) Math.round(pos.getX() + Math.cos(yaw) * i - Math.sin(yaw) * wob), z = (int) Math.round(pos.getZ() + Math.sin(yaw) * i + Math.cos(yaw) * wob);
+			int y = floor(level, x, z), deep = 2 + (int) (2 * (1 - Math.abs(i) / (len / 2.0 + 1)));
+			BlockPos top = new BlockPos(x, y, z);
+			for (int d = 1; d < deep; d++) force(level, top.below(d), Blocks.AIR.defaultBlockState());
+			force(level, top.below(deep), Blocks.MAGMA_BLOCK.defaultBlockState());
+			for (Direction side : Direction.Plane.HORIZONTAL) {
+				BlockPos edge = top.below().relative(side);
+				if (!level.getBlockState(edge).isAir() && r.nextBoolean()) force(level, edge, r.nextBoolean() ? Blocks.BLACKSTONE.defaultBlockState() : Blocks.BASALT.defaultBlockState());
+			}
+			if (i == 0) {   // the vent proper: hay keeps the smoke going high
+				force(level, top.below(deep), Blocks.HAY_BLOCK.defaultBlockState());
+				force(level, top.below(deep - 1), Blocks.CAMPFIRE.defaultBlockState());
+			}
+		}
+	}
+
+	private static final Skin STONE_WOOD = (r, up) -> switch (r.nextInt(9)) {
+		case 0, 1 -> Blocks.TUFF.defaultBlockState();
+		case 2 -> Blocks.DRIPSTONE_BLOCK.defaultBlockState();
+		case 3 -> Blocks.ANDESITE.defaultBlockState();
+		default -> Blocks.GRANITE.defaultBlockState();
+	};
+
+	/** Petrified forest: a trunk that turned to stone where it stood, rings of colour up it, broken off at the top. */
+	private static void petrifiedTrunk(WorldGenLevel level, RandomSource r, BlockPos pos) {
+		BlockState below = level.getBlockState(pos.below());
+		if (below.isAir() || !below.getFluidState().isEmpty()) return;
+		int tall = 6 + r.nextInt(14);
+		double wide = 1.3 + r.nextDouble() * 1.6, turn = r.nextDouble() * 6;
+		for (int h = -3; h <= tall; h++) {
+			double up = Math.max(0, h) / (double) tall;
+			double flare = h < 2 ? 1.6 - 0.3 * Math.max(0, h) : 1;   // roots spread at the foot
+			double jag = h > tall - 3 ? Math.max(0.2, 1 - (h - tall + 3) * 0.3 + 0.2 * Math.sin(turn + h)) : 1;   // snapped top
+			Skin band = h % 3 == 0 ? mix(Blocks.CALCITE, Blocks.DIORITE) : h % 5 == 1 ? mix(Blocks.MUD_BRICKS, Blocks.PACKED_MUD) : STONE_WOOD;
+			disc(level, r, pos.getX(), pos.getY() + h, pos.getZ(), wide * flare * jag * (1 - 0.15 * up), turn, band, up);
+		}
+		for (int i = 0, n = r.nextInt(3); i < n; i++) {   // stubs of limbs
+			double yaw = r.nextDouble() * Math.PI * 2, y0 = pos.getY() + tall * (0.4 + r.nextDouble() * 0.4);
+			for (double t = wide; t <= wide + 2 + r.nextDouble() * 2; t += 0.5)
+				put(level, BlockPos.containing(pos.getX() + 0.5 + Math.cos(yaw) * t, y0 + t * 0.5, pos.getZ() + 0.5 + Math.sin(yaw) * t), STONE_WOOD.at(r, 1));
+		}
+	}
+
+	/** Petrified forest: a fallen stone trunk broken into lengths, its ringed ends showing. */
+	private static void petrifiedLog(WorldGenLevel level, RandomSource r, BlockPos pos) {
+		double yaw = r.nextDouble() * Math.PI * 2, rad = 1 + r.nextDouble() * 0.9;
+		int len = 9 + r.nextInt(13);
+		for (int i = -len / 2; i <= len / 2; i++) {
+			if ((i + len) % 6 == 0) continue;   // breaks between the lengths
+			double x = pos.getX() + 0.5 + Math.cos(yaw) * i, z = pos.getZ() + 0.5 + Math.sin(yaw) * i;
+			int y = floor(level, (int) Math.floor(x), (int) Math.floor(z));
+			boolean end = (i + len + 1) % 6 == 0 || (i + len - 1) % 6 == 0;
+			ball(level, r, x, y - 0.4 + rad * 0.6, z, rad, end ? (rr, u) -> rr.nextInt(3) == 0 ? Blocks.CALCITE.defaultBlockState() : Blocks.GRANITE.defaultBlockState() : STONE_WOOD, 0);
+		}
+	}
+
+	private static final Skin LIMESTONE = (r, up) -> switch (r.nextInt(8)) {
+		case 0 -> Blocks.DIORITE.defaultBlockState();
+		case 1 -> Blocks.MOSSY_COBBLESTONE.defaultBlockState();
+		case 2 -> Blocks.TUFF.defaultBlockState();
+		default -> Blocks.CALCITE.defaultBlockState();
+	};
+
+	/**
+	 * Cenote karst: the ground opens into a round shaft of pale stone, vines and roots hanging down it, clear water at the
+	 * bottom. You can swim it or climb down the vines.
+	 */
+	private static void cenote(WorldGenLevel level, RandomSource r, BlockPos pos) {
+		double rad = 3.5 + r.nextDouble() * 3.5, turn = r.nextDouble() * 6;
+		int top = floor(level, pos.getX(), pos.getZ()), deep = 10 + r.nextInt(6), water = 4 + r.nextInt(3);
+		int reach = (int) Math.ceil(rad * 1.25) + 2;
+		for (int x = -reach; x <= reach; x++) for (int z = -reach; z <= reach; z++) {
+			double d = Math.hypot(x, z);
+			for (int h = 2; h >= -deep - 2; h--) {
+				double bell = rad * (h > -2 ? 0.85 : 1 + 0.15 * Math.sin(h * 0.4)) * (1 + 0.16 * Math.sin(Math.atan2(z, x) * 3 + turn));   // the shaft opens out below its lip
+				BlockPos p = new BlockPos(pos.getX() + x, top + h, pos.getZ() + z);
+				if (d <= bell && h >= -deep) {
+					force(level, p, h < -deep + water ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState());
+				} else if (d <= bell + 1.5 && h < 0 && h >= -deep - 2) {
+					if (!level.getBlockState(p).isAir()) force(level, p, LIMESTONE.at(r, 0));
+				}
+			}
+		}
+		// Vines and roots down the inside, from the lip.
+		for (int i = 0; i < 26; i++) {
+			double a = r.nextDouble() * Math.PI * 2;
+			for (int h = -1; h > -deep + water; h--) {
+				double bell = rad * (h > -2 ? 0.85 : 1 + 0.15 * Math.sin(h * 0.4)) * (1 + 0.16 * Math.sin(a * 3 + turn));
+				BlockPos p = BlockPos.containing(pos.getX() + 0.5 + Math.cos(a) * (bell - 0.6), top + h, pos.getZ() + 0.5 + Math.sin(a) * (bell - 0.6));
+				if (!level.getBlockState(p).isAir()) break;
+				Direction wall = Direction.getApproximateNearest(Math.cos(a), 0, Math.sin(a));
+				if (!level.getBlockState(p.relative(wall)).isFaceSturdy(level, p.relative(wall), wall.getOpposite())) break;
+				force(level, p, Blocks.VINE.defaultBlockState().setValue(side(wall), true));
+				if (r.nextInt(deep) == 0) break;
+			}
+		}
+	}
+
+	/** Cenote karst: a pale stone tower the rain left behind, green on its shoulders. */
+	private static void karstTower(WorldGenLevel level, RandomSource r, BlockPos pos) {
+		int tall = 8 + r.nextInt(15);
+		double wide = 2 + r.nextDouble() * 2.2, turn = r.nextDouble() * 6, ox = 0, oz = 0;
+		for (int h = -3; h <= tall; h++) {
+			double up = Math.max(0, h) / (double) tall;
+			ox += (r.nextDouble() - 0.5) * 0.4;
+			oz += (r.nextDouble() - 0.5) * 0.4;
+			disc(level, r, pos.getX() + ox, pos.getY() + h, pos.getZ() + oz, wide * (1.15 - 0.5 * up) * (1 + 0.15 * Math.sin(h * 0.8 + turn)), turn + h * 0.3, LIMESTONE, up);
+		}
+		flatBall(level, r, pos.getX() + ox, pos.getY() + tall + 1, pos.getZ() + oz, wide * 0.9, (rr, u) -> rr.nextInt(4) == 0 ? Blocks.MOSS_BLOCK.defaultBlockState()
+				: Blocks.JUNGLE_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
 	}
 
 	private static BlockState pickles(RandomSource r) {

@@ -1,0 +1,14 @@
+{
+	"placement": {
+		"type": "minecraft:random_spread",
+		"salt": 20261216,
+		"separation": 14,
+		"spacing": 36
+	},
+	"structures": [
+		{
+			"structure": "lanternring:giant_skeleton",
+			"weight": 1
+		}
+	]
+}

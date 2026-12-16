@@ -154,6 +154,25 @@ surface = seq(
     biome('baobab_savanna', seq(patch(-0.62, -0.38, seq(when(DRY, block('red_sand')), block('sand'))), patch(0.28, 0.45, block('coarse_dirt')),
                                 patch(0.7, 9, block('terracotta')), grass('red_sand')),
           seq(patch(-0.62, -0.38, block('red_sandstone')), block('dirt'))),
+    # BONEYARD (16 Dec): six new places.
+    biome('boneyard_plains', seq(patch(-0.7, -0.45, seq(when(DRY, block('coarse_dirt')), block('gravel'))), patch(0.34, 0.37, seq(when(DRY, block('bone_block')), block('gravel'))),
+                                 patch(0.62, 0.8, seq(when(DRY, block('rooted_dirt')), block('dirt'))), patch(1.1, 9, block('sand')), grass('coarse_dirt')),
+          seq(patch(-0.7, -0.45, block('gravel')), block('dirt'))),
+    biome('salt_flats', seq(when({'type': 'minecraft:not', 'invert': DRY}, block('sand')), patch(-9, -0.6, block('sand')), patch(-0.18, -0.12, block('diorite')),
+                            patch(0.18, 0.24, block('diorite')), patch(0.55, 0.9, block('smooth_quartz')), block('calcite')),
+          seq(patch(-9, -0.6, block('sandstone')), block('calcite'))),
+    biome('sulfur_springs', seq(patch(-0.5, -0.3, block('tuff')), patch(0.15, 0.4, seq(when(DRY, block('sulfur')), block('tuff'))),
+                                patch(0.62, 0.78, block('yellow_terracotta')), patch(0.95, 9, block('coarse_dirt')), grass('tuff')),
+          seq(patch(0.15, 0.4, block('sulfur')), block('tuff'))),
+    biome('ashen_barrens', seq(patch(-9, -0.55, block('basalt')), patch(-0.2, -0.05, block('gravel')), patch(0.3, 0.42, block('blackstone')),
+                               patch(0.8, 9, block('coarse_dirt')), block('light_gray_concrete_powder')),
+          seq(patch(-9, -0.55, block('basalt')), block('tuff'))),
+    biome('petrified_forest', seq(patch(-0.75, -0.45, seq(when(DRY, block('red_sand')), block('sand'))), patch(0.3, 0.42, block('coarse_dirt')),
+                                  patch(0.85, 9, block('granite')), grass()),
+          seq(patch(-0.75, -0.45, block('red_sandstone')), block('dirt'))),
+    biome('cenote_karst', seq(patch(-0.6, -0.42, block('calcite')), patch(0.25, 0.5, seq(when(DRY, block('moss_block')), block('dirt'))),
+                              patch(0.9, 9, block('rooted_dirt')), grass()),
+          seq(patch(-0.6, -0.42, block('calcite')), block('dirt'))),
 )
 out('worldgen/material_rule/sea_and_land', surface)
 rule = van('material_rule/overworld')
@@ -251,6 +270,27 @@ FEATURES = {
     'redwood_azalea': (9, simple(('azalea', 2), ('flowering_azalea', 1)), patches(1, 6, 5, rare=2)),
     'twilight_grass': (9, simple(('tall_seagrass', 1), ('seagrass', 3)), patches(3, 20, 6, water=True)),
     'savanna_grass': (9, simple(('short_dry_grass', 6), ('tall_dry_grass', 5), ('short_grass', 3), ('bush', 1)), patches(8, 20, 7)),
+    # BONEYARD (16 Dec)
+    'bone_arch': (2, landmark('bone_arch'), spot(rare=3, dry=True)),
+    'bone_litter': (2, landmark('bone_litter'), spot(2, dry=True)),
+    'boneyard_bones': (2, landmark('mammoth_bones'), spot(rare=5, dry=True)),
+    'salt_pillar': (2, landmark('salt_pillar'), spot(rare=2, dry=True)),
+    'salt_pool': (2, landmark('salt_pool'), spot(rare=3, dry=True)),
+    'sulfur_spring': (2, landmark('sulfur_spring'), spot(1, dry=True)),
+    'ember_vent': (2, landmark('ember_vent'), spot(rare=2, dry=True)),
+    'petrified_log': (2, landmark('petrified_log'), spot(rare=2, dry=True)),
+    'cenote': (2, landmark('cenote'), spot(rare=2, dry=True)),
+    'karst_tower': (2, landmark('karst_tower'), spot(rare=2, dry=True)),
+    'ash_boulder': (2, landmark('boulder'), spot(rare=4, dry=True)),
+    'charred_tree': (9, landmark('charred_tree'), spot(2, dry=True)),
+    'petrified_trunk': (9, landmark('petrified_trunk'), spot(2, dry=True)),
+    'petrified_oak': (9, 'minecraft:trees_savanna', spot(rare=6, dry=True) + survives('acacia_sapling')),
+    'bone_grass': (9, simple(('short_dry_grass', 7), ('tall_dry_grass', 3), ('dead_bush', 1)), patches(7, 18, 6)),
+    'salt_scrub': (9, simple(('dead_bush', 1), ('short_dry_grass', 2)), patches(1, 6, 5, rare=3)),
+    'sulfur_grass': (9, simple(('short_dry_grass', 4), ('short_grass', 4), ('fern', 1)), patches(5, 14, 6)),
+    'ash_scrub': (9, simple(('dead_bush', 3), ('short_dry_grass', 1)), patches(2, 6, 6)),
+    'petrified_grass': (9, simple(('short_dry_grass', 6), ('short_grass', 4), ('tall_dry_grass', 2), ('bush', 1)), patches(8, 18, 7)),
+    'cenote_ferns': (9, simple(('large_fern', 4), ('fern', 5), ('moss_carpet', 2), ('azalea', 1)), patches(5, 18, 6)),
 }
 for name, (_, feature, placement) in FEATURES.items():
     if isinstance(feature, str):   # a vanilla feature, placed our way
@@ -350,16 +390,93 @@ make('baobab_savanna', 'savanna', ('patch_tall_grass',), ['termite_mound', 'kopj
      spawns={'creature': [('horse', 6, 3, 6), ('camel', 3, 1, 2), ('armadillo', 6, 1, 3), ('llama', 4, 3, 5), ('rabbit', 3, 2, 3)]},
      temperature=2.0, downfall=0.0)
 
+# ---- BONEYARD (16 Dec): six new places, each with its own ground, sky, sound and one thing you remember it by.
+amb = lambda additions=None, chance=0.005, loop=None, mood='minecraft:ambient.cave': {k: v for k, v in {
+    'loop': loop, 'additions': {'sound': additions, 'tick_chance': chance} if additions else None,
+    'mood': {'block_search_extent': 8, 'offset': 2.0, 'sound': mood, 'tick_delay': 6000}}.items() if v}
+music = lambda m: {'default': {'max_delay': 24000, 'min_delay': 12000, 'sound': 'minecraft:music.' + m}}
+# Giant-skeleton plains: bleached grass, bone in the turf, the big dead on every skyline, and the pickers working them.
+make('boneyard_plains', 'savanna', ('trees_savanna', 'patch_tall_grass', 'flower_warm', 'patch_grass_savanna', 'patch_pumpkin'),
+     ['bone_arch', 'bone_litter', 'boneyard_bones', 'bone_grass'],
+     effects={'grass_color': '#c8bb86', 'foliage_color': '#a89a66', 'dry_foliage_color': '#b9a27a', 'water_color': '#5f8f8a'},
+     attributes={'visual/sky_color': '#c9c2a4', 'visual/fog_color': '#e4dcc0', 'visual/ambient_particles': snow('white_ash', 0.0025),
+                 'audio/ambient_sounds': amb('minecraft:ambient.soul_sand_valley.additions', 0.0035, mood='minecraft:ambient.soul_sand_valley.mood'),
+                 'audio/background_music': music('overworld.desert'), 'gameplay/creature_world_gen_spawn_probability': 0.05},
+     spawns={'creature': [('rabbit', 6, 2, 3), ('horse', 2, 2, 4)],
+             'monster': [('lanternring:bone_picker', 70, 2, 4), ('husk', 50, 2, 4), ('skeleton', 80, 2, 4), ('zombie', 40, 2, 4), ('spider', 50, 1, 2)]},
+     temperature=1.4, downfall=0.0)
+# Salt flats: white crust to the horizon, wind-cut pillars, brine pans that hold the sky.
+make('salt_flats', 'desert', ('patch_dry_grass_desert', 'patch_dead_bush_2', 'patch_sugar_cane_desert', 'patch_cactus_desert', 'flower_default', 'patch_grass_badlands', 'patch_pumpkin'),
+     ['salt_pillar', 'salt_pool', 'salt_scrub'],
+     effects={'grass_color': '#c8c48a', 'water_color': '#7fd6e0'},
+     attributes={'visual/sky_color': '#a9d2ff', 'visual/fog_color': '#f6f6f2', 'visual/ambient_particles': snow('white_ash', 0.0008),
+                 'audio/ambient_sounds': amb('minecraft:block.dry_grass.ambient', 0.008), 'audio/background_music': music('overworld.desert')},
+     spawns={'creature': [('rabbit', 4, 2, 3), ('camel', 2, 1, 2)]},
+     temperature=2.0, downfall=0.0)
+# Sulfur springs: yellow crusts, steaming terraces, and geysers that throw you in the air.
+make('sulfur_springs', 'savanna_plateau', ('patch_tall_grass', 'flower_warm', 'patch_grass_savanna', 'patch_pumpkin'),
+     ['sulfur_spring', 'sulfur_grass'],
+     effects={'grass_color': '#a8a450', 'foliage_color': '#8f9440', 'water_color': '#56c6a8'},
+     attributes={'visual/sky_color': '#b9c78e', 'visual/fog_color': '#ddd59a', 'visual/water_fog_color': '#2a7a5a',
+                 'visual/ambient_particles': snow('white_smoke', 0.0012),
+                 'audio/ambient_sounds': amb('minecraft:block.lava.ambient', 0.006), 'audio/background_music': music('overworld.sulfur_caves')},
+     spawns={'monster': [('sulfur_cube', 60, 1, 3), ('zombie', 60, 2, 4), ('skeleton', 60, 2, 4), ('creeper', 50, 1, 1)], 'creature': [('goat', 3, 1, 2)]},
+     temperature=1.6, downfall=0.3)
+# Ashen barrens: grey ash ground, burned trees standing black, the earth split with embers and smoke.
+make('ashen_barrens', 'desert', ('patch_dry_grass_desert', 'patch_dead_bush_2', 'patch_sugar_cane_desert', 'patch_cactus_desert', 'flower_default', 'patch_grass_badlands', 'patch_pumpkin'),
+     ['ember_vent', 'ash_boulder', 'charred_tree', 'ash_scrub'],
+     effects={'grass_color': '#8a8a7a', 'foliage_color': '#6f6a5f', 'water_color': '#5a6a6f'},
+     attributes={'visual/sky_color': '#948c84', 'visual/fog_color': '#a39a90', 'visual/ambient_particles': snow('ash', 0.03),
+                 'audio/ambient_sounds': amb('minecraft:ambient.basalt_deltas.additions', 0.006, 'minecraft:ambient.basalt_deltas.loop', 'minecraft:ambient.basalt_deltas.mood'),
+                 'audio/background_music': music('overworld.desert')},
+     spawns={'creature': [], 'monster': [('husk', 80, 2, 4), ('skeleton', 80, 2, 4), ('spider', 60, 1, 2), ('creeper', 50, 1, 1)]},
+     temperature=2.0, downfall=0.0)
+# Petrified forest: a wood that turned to stone, trunks still standing in rings of colour, lengths of it lying in red sand.
+make('petrified_forest', 'plains', ('trees_plains', 'flower_plains', 'patch_tall_grass_2', 'patch_grass_plain', 'patch_bush', 'patch_pumpkin'),
+     ['petrified_log', 'boulder', 'petrified_trunk', 'petrified_oak', 'petrified_grass'],
+     effects={'grass_color': '#a9a25c', 'foliage_color': '#8f9a4e', 'dry_foliage_color': '#b08a4a'},
+     attributes={'visual/sky_color': '#9fc2ea', 'visual/fog_color': '#e6d4b6', 'audio/ambient_sounds': amb('minecraft:block.dry_grass.ambient', 0.004),
+                 'audio/background_music': music('overworld.badlands'), 'gameplay/creature_world_gen_spawn_probability': 0.08},
+     spawns={'creature': [('horse', 4, 2, 4), ('armadillo', 5, 1, 2), ('rabbit', 5, 2, 3)]},
+     temperature=1.2, downfall=0.2)
+# Cenote karst: jungle over pale stone; round shafts drop to turquoise water, towers stand out of the canopy.
+make('cenote_karst', 'jungle', (), ['cenote', 'karst_tower', 'cenote_ferns'],
+     effects={'grass_color': '#4fae5a', 'foliage_color': '#3fa04e', 'water_color': '#18c8c0'},
+     attributes={'visual/sky_color': '#8cc8f4', 'visual/fog_color': '#d0eadb', 'visual/water_fog_color': '#0f7a78', 'visual/water_fog_end_distance': times(1.6),
+                 'visual/ambient_particles': snow('firefly', 0.0015),
+                 'audio/ambient_sounds': amb('minecraft:block.pointed_dripstone.drip_water', 0.02), 'audio/background_music': music('overworld.jungle')},
+     spawns={'creature': [('parrot', 6, 1, 2), ('ocelot', 2, 1, 1), ('frog', 4, 1, 3), ('chicken', 3, 2, 3)],
+             'water_ambient': [('tropical_fish', 20, 4, 8)], 'underground_water_creature': [('glow_squid', 6, 1, 3)]},
+     temperature=0.95, downfall=0.9)
+
+# The giant skeletons: anywhere warm and open, and thick on the boneyard plains.
+over = [{'type': 'lanternring:bone_picker', 'weight': 40, 'count': {'type': 'minecraft:uniform', 'min_inclusive': 2, 'max_inclusive': 3}},
+        {'type': 'lanternring:ossuary_lurker', 'weight': 25, 'count': {'type': 'minecraft:uniform', 'min_inclusive': 1, 'max_inclusive': 2}},
+        {'type': 'minecraft:skeleton', 'weight': 15, 'count': 2}]
+for name, tag, spacing, separation, salt in (('giant_skeleton', 'giant_skeleton', 36, 14, 20261216), ('boneyard_skeleton', 'boneyard_skeleton', 13, 9, 20261217)):
+    out('worldgen/structure/' + name, {'type': 'lanternring:giant_skeleton', 'biomes': '#lanternring:has_structure/' + tag, 'step': 'surface_structures',
+                                       'terrain_adaptation': 'none', 'spawn_overrides': {'monster': {'bounding_box': 'piece', 'spawns': over}}})
+    out('worldgen/structure_set/' + name, {'placement': {'type': 'minecraft:random_spread', 'salt': salt, 'separation': separation, 'spacing': spacing},
+                                            'structures': [{'structure': 'lanternring:' + name, 'weight': 1}]})
+out('tags/worldgen/biome/has_structure/giant_skeleton', {'values': ['lanternring:ashen_barrens', 'lanternring:salt_flats', 'lanternring:mammoth_steppe',
+                                                                     'lanternring:petrified_forest', 'minecraft:desert', 'minecraft:badlands', 'minecraft:savanna',
+                                                                     'minecraft:snowy_plains']})
+out('tags/worldgen/biome/has_structure/boneyard_skeleton', {'values': ['lanternring:boneyard_plains']})
+
 # ---- Tags: which vanilla things belong in ours -----------------------------------------------------------------------
 L = lambda *n: ['lanternring:' + x for x in n]
 SEA = L('kelp_cathedral', 'twilight_sea', 'abyssal_plain', 'vent_trench')
 LAND = L('mammoth_steppe', 'redwood_giants', 'basalt_coast', 'glow_marsh', 'baobab_savanna')
+NEW = L('boneyard_plains', 'salt_flats', 'sulfur_springs', 'ashen_barrens', 'petrified_forest', 'cenote_karst')
 TAGS = {
-    'is_overworld': SEA + LAND, 'is_ocean': SEA, 'is_taiga': L('redwood_giants'), 'is_forest': L('redwood_giants'), 'is_beach': L('basalt_coast'),
+    'is_overworld': SEA + LAND + NEW, 'is_ocean': SEA, 'is_jungle': L('cenote_karst'), 'is_badlands': L('sulfur_springs'), 'is_taiga': L('redwood_giants'), 'is_forest': L('redwood_giants'), 'is_beach': L('basalt_coast'),
     'is_savanna': L('baobab_savanna'), 'spawns_cold_variant_farm_animals': L('mammoth_steppe'), 'allows_surface_slime_spawns': L('glow_marsh'),
-    'has_structure/mineshaft': L('mammoth_steppe', 'glow_marsh', 'baobab_savanna'), 'has_structure/village_taiga': L('mammoth_steppe'),
+    'has_structure/mineshaft': L('mammoth_steppe', 'glow_marsh', 'baobab_savanna', 'boneyard_plains', 'salt_flats', 'ashen_barrens', 'petrified_forest', 'cenote_karst'),
+    'has_structure/mineshaft_mesa': L('sulfur_springs'), 'has_structure/jungle_temple': L('cenote_karst'), 'has_structure/desert_pyramid': L('ashen_barrens'),
+    'has_structure/ruined_portal_desert': L('ashen_barrens', 'salt_flats', 'boneyard_plains'), 'has_structure/village_desert': L('salt_flats'),
+    'has_structure/village_savanna': L('petrified_forest'), 'has_structure/village_taiga': L('mammoth_steppe'),
     'has_structure/village_plains': L('baobab_savanna'), 'has_structure/pillager_outpost': L('mammoth_steppe'),
-    'has_structure/swamp_hut': L('glow_marsh'), 'has_structure/trail_ruins': L('redwood_giants'), 'has_structure/trial_chambers': LAND,
+    'has_structure/swamp_hut': L('glow_marsh'), 'has_structure/trail_ruins': L('redwood_giants'), 'has_structure/trial_chambers': LAND + NEW,
     'has_structure/ruined_portal_standard': L('mammoth_steppe', 'baobab_savanna'), 'has_structure/ruined_portal_swamp': L('glow_marsh'),
     'has_structure/ocean_ruin_cold': L('kelp_cathedral', 'twilight_sea'),
 }

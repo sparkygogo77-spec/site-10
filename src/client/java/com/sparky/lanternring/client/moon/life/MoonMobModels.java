@@ -45,25 +45,25 @@ public final class MoonMobModels {
 		return ease(a, b, t) * (1 - ease(b, c, t));
 	}
 
-	abstract static class Rig extends EntityModel<MoonMobRenderer.State> {
+	public abstract static class Rig extends EntityModel<MoonMobRenderer.State> {
 		private final Function<String, ModelPart> parts;
 
-		Rig(ModelPart root) {
+		protected Rig(ModelPart root) {
 			super(root);
 			parts = root.createPartLookup();
 		}
 
 		/** A bone by name; a stand-in if the model was edited and lost it. */
-		ModelPart part(String name) {
+		protected ModelPart part(String name) {
 			ModelPart p = parts.apply(name);
 			return p != null ? p : new ModelPart(List.of(), Map.of());
 		}
 
-		ModelPart[] pair(String name) {
+		protected ModelPart[] pair(String name) {
 			return new ModelPart[] {part(name.formatted("l")), part(name.formatted("r"))};
 		}
 
-		void look(ModelPart neck, ModelPart head, MoonMobRenderer.State s, float share, float most) {
+		protected void look(ModelPart neck, ModelPart head, MoonMobRenderer.State s, float share, float most) {
 			float y = Mth.clamp(s.yRot, -most, most) * Mth.DEG_TO_RAD, x = Mth.clamp(s.xRot, -45, 45) * Mth.DEG_TO_RAD;
 			neck.yRot += y * (1 - share);
 			neck.xRot += x * (1 - share);
