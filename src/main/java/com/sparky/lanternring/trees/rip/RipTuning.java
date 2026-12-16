@@ -92,7 +92,7 @@ public final class RipTuning {
 	public static final Num LOG_TONNES = num("log_tonnes", "Weight of one log (tonnes)", 0.55, 0.05, 3, 0.05);
 	public static final Num LEAF_TONNES = num("leaf_tonnes", "Weight of one leaf block (tonnes)", 0.04, 0, 0.5, 0.01);
 	public static final Num ROOT_TONNES = num("root_tonnes", "Weight of one root or soil block (tonnes)", 0.35, 0, 2, 0.05);
-	public static final Num LEAVES_KEPT = num("leaves_kept", "Share of the crown that stays on a ripped tree", 0.45, 0, 1, 0.05);
+	public static final Num LEAVES_KEPT = num("leaves_kept", "Share of the crown that stays on a ripped tree", 0.35, 0, 1, 0.05);
 	// Roots (J: "we may need roots in the ground to rip it from")
 	static {
 		group = "Roots";
@@ -107,7 +107,7 @@ public final class RipTuning {
 	public static final Num RISE = num("rise_time", "Rip: time it takes to tear out (s)", 0.7, 0.1, 4, 0.05);
 	public static final Num RISE_HEIGHT = num("rise_height", "Rip: how high it rises before turning (blocks)", 3, 0, 12, 0.5);
 	public static final Num HOLD_DIST = num("hold_distance", "Held: how far ahead (blocks)", 9, 3, 24, 0.5);
-	public static final Num HOLD_RAISE = num("hold_raise", "Held: how far above the aim (blocks)", 2.6, -2, 8, 0.1);
+	public static final Num HOLD_RAISE = num("hold_raise", "Held: how far above the aim (blocks)", 3.4, -2, 8, 0.1);
 	public static final Num FAN = num("fan_degrees", "Held: degrees between trees in the fan", 11, 2, 40, 1);
 	public static final Num FOLLOW = num("follow", "Held: how quickly it follows the view (0-1, a tonne slows it)", 0.45, 0.05, 1, 0.05);
 	public static final Num POINT_TIME = num("point_time", "Held: time the sharp point takes to form (s)", 0.35, 0.05, 3, 0.05);

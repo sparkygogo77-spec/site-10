@@ -46,6 +46,11 @@ public class TreeRipShotsTest implements FabricClientGameTest {
 		ctx.takeScreenshot(TestScreenshotOptions.of("treerip_" + name).withSize(1280, 720));
 	}
 
+	/** A picture with the HUD or a screen in it, at the window's own size (the HUD is laid out for the window, not a bigger picture). */
+	private static void hud(ClientGameTestContext ctx, String name) {
+		ctx.takeScreenshot(TestScreenshotOptions.of("treerip_" + name));
+	}
+
 	private static void tree(ServerLevel level, BlockPos o, Block log, Block leaves, int tall, int wide) {
 		for (int y = 0; y < tall; y++) for (int dx = 0; dx < wide; dx++) for (int dz = 0; dz < wide; dz++) level.setBlock(o.offset(dx, y, dz), log.defaultBlockState(), 2);
 		int r = wide == 1 ? 2 : 3;
@@ -98,6 +103,8 @@ public class TreeRipShotsTest implements FabricClientGameTest {
 				tree(level, b3, Blocks.BIRCH_LOG, Blocks.BIRCH_LEAVES, 8, 1);
 				tree(level, red, Blocks.SPRUCE_LOG, Blocks.SPRUCE_LEAVES, 18, 2);
 				tree(level, drag, Blocks.DARK_OAK_LOG, Blocks.DARK_OAK_LEAVES, 12, 2);
+				// Bare hands: the power wants an empty hand.
+				me(s).getInventory().clearContent();
 				look(me(s), new Vec3(O.getX() + 0.5, O.getY() + 1.62, O.getZ() + 2.5), new Vec3(b2.getX() + 0.5, O.getY() + 2.5, b2.getZ() + 0.5));
 			});
 			world.getConnection().waitForChunksRender(false, 2400);
@@ -121,13 +128,14 @@ public class TreeRipShotsTest implements FabricClientGameTest {
 				z[0] = mob(s.overworld(), EntityTypes.ZOMBIE, new Vec3(O.getX() + 0.5, O.getY(), O.getZ() - 22.5), 0, false);
 				z[0].getAttribute(Attributes.MAX_HEALTH).setBaseValue(400);
 				z[0].setHealth(400);
+				z[0].setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LEATHER_HELMET));
 				look(me(s), new Vec3(O.getX() + 0.5, O.getY() + 1.62, O.getZ() + 2.5), z[0].getBoundingBox().getCenter());
 			});
 			ctx.waitTicks(20);
-			shot(ctx, "3a_aim_at_zombie");
+			hud(ctx, "3a_aim_at_zombie");
 			server.runOnServer(s -> TreeRip.throwOne(me(s)));
 			ctx.waitTicks(3);
-			shot(ctx, "3b_thrown");
+			hud(ctx, "3b_thrown");
 			ctx.waitTicks(30);
 			// 4. From the side: the zombie on the point where it stuck.
 			server.runOnServer(s -> {
@@ -144,7 +152,7 @@ public class TreeRipShotsTest implements FabricClientGameTest {
 				TreeRip.rip(me(s), drag.above(3));
 			});
 			ctx.waitTicks(60);
-			server.runOnServer(s -> me(s).teleportTo(s.overworld(), drag.getX() + 6.5, O.getY(), drag.getZ() + 6.5, Set.of(), 135, 10, true));
+			server.runOnServer(s -> me(s).teleportTo(s.overworld(), drag.getX() + 6.5, O.getY(), drag.getZ() + 6.5, Set.of(), 135, 38, true));
 			ctx.runOnClient(mc -> mc.options.setCameraType(CameraType.THIRD_PERSON_BACK));
 			ctx.waitTicks(40);
 			shot(ctx, "5_redwood_dragged");
@@ -171,17 +179,25 @@ public class TreeRipShotsTest implements FabricClientGameTest {
 				ServerLevel level = s.overworld();
 				tree(level, O.offset(-3, 0, -9), Blocks.BIRCH_LOG, Blocks.BIRCH_LEAVES, 8, 1);
 				Mob m = mob(level, EntityTypes.ZOMBIE, new Vec3(O.getX() + 3.5, O.getY(), O.getZ() - 14.5), 180, false);
+				m.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LEATHER_HELMET));
 				look(me(s), new Vec3(O.getX() + 0.5, O.getY() + 1.62, O.getZ() + 3.5), new Vec3(O.getX() + 0.6, O.getY() + 1.8, O.getZ() - 10));
 			});
 			ctx.runOnClient(mc -> AimZonesClient.set(AimZonesClient.sizes().withOverlay(2)));
 			ctx.waitTicks(20);
-			shot(ctx, "7_zones_on_view");
+			hud(ctx, "7_zones_on_view");
 			ctx.runOnClient(mc -> mc.setScreenAndShow(new AimZoneScreen(null)));
 			ctx.waitTicks(10);
-			shot(ctx, "8_zone_screen");
+			hud(ctx, "8_zone_screen");
+			// Wider zones (as if he dragged both rings out): the rings grow.
+			ctx.runOnClient(mc -> {
+				AimZonesClient.set(AimZonesClient.sizes().withTreeGrab(5).withMobDeg(20));
+				mc.setScreenAndShow(new AimZoneScreen(null));
+			});
+			ctx.waitTicks(4);
+			hud(ctx, "8b_zones_wider");
 			ctx.runOnClient(mc -> {
 				mc.setScreenAndShow(null);
-				AimZonesClient.set(AimZonesClient.sizes().withOverlay(1));
+				AimZonesClient.set(com.sparky.lanternring.input.aimzones.AimZones.Sizes.DEFAULT);
 			});
 		}
 	}

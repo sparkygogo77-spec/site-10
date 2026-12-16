@@ -20,7 +20,7 @@ import net.minecraft.network.chat.Component;
  * What a click would do now is written under the crosshair as he looks round. Every change is his own, saved and sent.
  */
 public final class AimZoneScreen extends Screen {
-	private static final int WIDE = 180, ROW = 22;
+	private static final int WIDE = 140, ROW = 22;
 	private final Screen back;
 	/** The tree ring is drawn for a tree this many blocks away. */
 	private static double ringAt = 10;
@@ -38,9 +38,9 @@ public final class AimZoneScreen extends Screen {
 	@Override
 	protected void init() {
 		int left = 8, top = height - 6 * ROW - 8;
-		addRenderableWidget(new Num(left, top, "Tree grab (blocks off the trunk)", 0, AimZones.Sizes.GRAB_MAX, 0.1, z -> z.treeGrab(), v -> s().withTreeGrab((float) v)));
+		addRenderableWidget(new Num(left, top, "Tree grab (blocks)", 0, AimZones.Sizes.GRAB_MAX, 0.1, z -> z.treeGrab(), v -> s().withTreeGrab((float) v)));
 		addRenderableWidget(new Num(left, top + ROW, "Tree reach (blocks)", 2, AimZones.Sizes.REACH_MAX, 1, z -> z.treeReach(), v -> s().withTreeReach((float) v)));
-		addRenderableWidget(new Num(left, top + 2 * ROW, "Mob zone (degrees off the aim)", 0, AimZones.Sizes.DEG_MAX, 0.5, z -> z.mobDeg(), v -> s().withMobDeg((float) v)));
+		addRenderableWidget(new Num(left, top + 2 * ROW, "Mob zone (degrees)", 0, AimZones.Sizes.DEG_MAX, 0.5, z -> z.mobDeg(), v -> s().withMobDeg((float) v)));
 		addRenderableWidget(new Num(left, top + 3 * ROW, "Mob reach (blocks)", 2, AimZones.Sizes.MOB_REACH_MAX, 1, z -> z.mobReach(), v -> s().withMobReach((float) v)));
 		addRenderableWidget(new RingAt(left, top + 4 * ROW));
 		addRenderableWidget(Button.builder(Component.literal(overlayText()), b -> {
@@ -59,9 +59,9 @@ public final class AimZoneScreen extends Screen {
 
 	private static String overlayText() {
 		return switch (s().overlay()) {
-			case 0 -> "Zones while playing: off";
-			case 1 -> "Zones while playing: the one in use";
-			default -> "Zones while playing: all";
+			case 0 -> "Shown: off";
+			case 1 -> "Shown: the one in use";
+			default -> "Shown: all";
 		};
 	}
 
@@ -91,18 +91,21 @@ public final class AimZoneScreen extends Screen {
 		AimZonesClient.ring(g, cx, cy, tr - 3, 0x556FE08A, 1);
 		g.fill(cx - 4, cy, cx + 5, cy + 1, 0xFFFFFFFF);
 		g.fill(cx, cy - 4, cx + 1, cy + 5, 0xFFFFFFFF);
-		g.text(font, "Mob zone " + fmt(s().mobDeg()) + "°", cx + (int) (mr * 0.72) + 4, cy - (int) (mr * 0.72) - 10, AimZonesClient.MOB);
-		g.text(font, "Tree grab " + fmt(s().treeGrab()) + " blocks (at " + fmt(ringAt) + ")", cx + (int) (tr * 0.72) + 4, cy + (int) (tr * 0.72) + 2, AimZonesClient.TREE);
+		// Labels above the rings (mob right, tree left), kept under the words at the top and clear of the buttons below.
+		g.text(font, "Mob zone " + fmt(s().mobDeg()) + "°", Math.min(width - 70, cx + (int) (mr * 0.72) + 4), Math.max(64, cy - (int) (mr * 0.72) - 10), AimZonesClient.MOB);
+		String treeLabel = "Tree grab " + fmt(s().treeGrab()) + " blocks (at " + fmt(ringAt) + ")";
+		g.text(font, treeLabel, Math.max(4, cx - (int) (tr * 0.72) - 4 - font.width(treeLabel)), Math.max(64, cy - (int) (tr * 0.72) - 10), AimZonesClient.TREE);
 		g.centeredText(font, title, cx, 8, 0xFFE8F4FF);
-		g.centeredText(font, "Drag a ring to size its zone. Inside the red ring a mob takes the click; inside the green one a tree does;", cx, 20, 0xFFB9C6D8);
-		g.centeredText(font, "anything else goes to what you hold. The crosshair on a tree always rips it.", cx, 30, 0xFFB9C6D8);
+		g.centeredText(font, "Drag a ring to size its zone.", cx, 20, 0xFFB9C6D8);
+		g.centeredText(font, "Red ring: a mob takes the click. Green: a tree does.", cx, 30, 0xFFB9C6D8);
+		g.centeredText(font, "Anything else goes to what you hold.", cx, 40, 0xFFB9C6D8);
 		AimZones.Target t = AimZonesClient.now();
 		String what = switch (t.kind()) {
 			case TREE -> "Now: a tree" + (t.off() > 0 ? ", " + fmt(t.off()) + " blocks off" : "") + " (use rips it)";
 			case MOB -> "Now: " + (t.mob() == null ? "a mob" : t.mob().getName().getString()) + " in the mob zone";
 			default -> "Now: nothing in a zone (the held item's own)";
 		};
-		g.centeredText(font, what, cx, cy + Math.max(mr, tr) + 14, t.kind() == AimZones.Kind.TREE ? AimZonesClient.TREE : t.kind() == AimZones.Kind.MOB ? AimZonesClient.MOB : 0xFFE0E0E0);
+		g.centeredText(font, what, cx, 54, t.kind() == AimZones.Kind.TREE ? AimZonesClient.TREE : t.kind() == AimZones.Kind.MOB ? AimZonesClient.MOB : 0xFFE0E0E0);
 	}
 
 	private static String fmt(double v) {
@@ -142,6 +145,8 @@ public final class AimZoneScreen extends Screen {
 		double ang = Math.atan(r / AimZonesClient.pxPerRad(minecraft, height));
 		if (dragging == 1) AimZonesClient.set(s().withMobDeg((float) (Math.round(Math.toDegrees(ang) * 2) / 2.0)));
 		else AimZonesClient.set(s().withTreeGrab((float) (Math.round(Math.tan(ang) * ringAt * 10) / 10.0)));
+		// The sliders show the new sizes.
+		rebuildWidgets();
 	}
 
 	@Override
@@ -192,7 +197,7 @@ public final class AimZoneScreen extends Screen {
 
 		@Override
 		protected void updateMessage() {
-			setMessage(Component.literal("Green ring drawn for a tree at: " + fmt(ringAt)));
+			setMessage(Component.literal("Ring drawn at: " + fmt(ringAt)));
 		}
 
 		@Override
