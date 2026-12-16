@@ -1,6 +1,7 @@
 {
 	"_readme": "The What's New book (WhatsNew.java). One entry per player-facing change, newest first within each date. Add new entries at the top with every jar. pass: the Blender pass label as written on the review site, or empty. steps: how to get there, one short line each. triggers: ids passed to WhatsNew.done (server) or sent by the client (lab.<row key>.<value> when a Ring Lab row is set); a trailing * matches any id starting with the rest. No triggers = ticked with Mark done only.",
 	"entries": [
+		{"id":"cities2","date":"2026-12-16","pass":"CITIES2 · Cities on their own land","title":"Cities climb their hills, rich ones have towers, and everyone can fight","steps":["Find a city on uneven land: its streets climb with stairs, and houses dig into the slope or stand on plinths","Look up between the houses: covered bridges join the upper floors across the lanes, and a ladder goes up where nobody lives opposite","Cities differ: a poor one has a log stockade, a rich one a high wall, a walk along its top and round towers","Look at a townsman for a moment to read what he is thinking; Shift+right-click him to hear it","If something turns on a city the bell rings: they arm, circle anything big, shoot from towers and bridges, and can bring down an iron golem","Help a town fight, then talk (Shift+right-click) to someone good at his work: he may show you something"],"triggers":[]},
 		{
 			"id": "biometen2",
 			"date": "2026-12-16",

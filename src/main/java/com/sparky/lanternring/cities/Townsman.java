@@ -45,6 +45,12 @@ public class Townsman extends CorpsVillager {
 	private @Nullable Spot goal;
 	private double lastX, lastZ;
 	private boolean climbing;
+	// CITIES2: the bell. What he holds, whom he is after, where he shoots from; and what he is thinking, which you can read by looking at him.
+	boolean armed;
+	int guardCd;
+	net.minecraft.world.entity.@Nullable LivingEntity foe;
+	@Nullable Spot post;
+	private String thought = "";
 
 	public Townsman(EntityType<? extends Townsman> type, Level level) {
 		super(type, level);
@@ -108,6 +114,23 @@ public class Townsman extends CorpsVillager {
 		return coins;
 	}
 
+	/** What he is thinking now, in his own words. Never his skill. */
+	public String thought() {
+		return thought;
+	}
+
+	void think(String s) {
+		thought = s;
+	}
+
+	public boolean armed() {
+		return armed;
+	}
+
+	boolean walkTo(Spot s, double speed) {
+		return go(s, speed);
+	}
+
 	// ---- the day ------------------------------------------------------------------------------------------------------
 
 	@Override
@@ -119,6 +142,11 @@ public class Townsman extends CorpsVillager {
 			doing(Act.TALK);
 			return;
 		}
+		if (town.alarm) {
+			if (Defence.step(this, town, level)) return;
+			afraid = Math.max(afraid, 60);
+		} else if (armed) Defence.disarm(this);
+		if (!town.alarm && tickCount % 40 == 0 && getHealth() < getMaxHealth()) heal(1);
 		if (tickCount % 20 == getId() % 20 && afraid < 60 && !level.getEntitiesOfClass(Monster.class, getBoundingBox().inflate(11, 4, 11), m -> m.isAlive() && m.hasLineOfSight(this)).isEmpty()) afraid = 240;
 		if (afraid > 0) afraid--;
 		long t = level.getOverworldClockTime() % 24000;
@@ -154,6 +182,7 @@ public class Townsman extends CorpsVillager {
 			goal = null;
 			setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
 			if (role.equals("stall")) town.close(trade);
+			think(afraid > 0 ? "Not out there. Home, and bar the door." : "Late. Home.");
 		}
 		doing(Act.NONE);
 		if (go(b, afraid > 0 ? 0.9 : 0.6) && afraid == 0) {
@@ -208,10 +237,24 @@ public class Townsman extends CorpsVillager {
 			good = need;
 			set("buy", town.first("buyer:" + need, "well"));
 		} else if (coins < 5) set("earn", town.random("garden", random));
-		else set("stroll", town.random(random.nextInt(3) == 0 ? "well" : "customer", random));
+		else set("stroll", town.random(random.nextInt(3) == 0 ? "well" : random.nextInt(3) == 0 && !town.kind("walk").isEmpty() ? "walk" : "customer", random));
 	}
 
 	private void set(String what, @Nullable Spot where) {
+		Town town = CityLife.town((ServerLevel) level(), city);
+		think(switch (what) {
+			case "sell" -> "Set out the " + trade + " before the crowd comes.";
+			case "work" -> role.equals("wizard") ? "Read first. Then try it again, slower." : "Bench work. It's better done slowly.";
+			case "serve" -> "Somebody will want something. Back to the counter.";
+			case "fetch" -> "The " + good + " stall is nearly bare. I'll bring more.";
+			case "buy" -> "We're short of " + good + " at home." + (town != null ? " It's " + town.price(good) + " today." : "");
+			case "earn" -> "No coin left. The gardens pay a little.";
+			case "lamps" -> "Dark soon. The lamps.";
+			case "wonder" -> "Dusk. Let's see if it works tonight.";
+			case "whale" -> "The well. Today, I think.";
+			case "mend" -> "Something's broken. I can put it back.";
+			default -> where != null && where.kind().equals("walk") ? "Up on the bridge. You can see the whole street from there." : "Nothing needed. A walk, then.";
+		});
 		errand = what;
 		goal = where;
 		stuck = repath = 0;
@@ -372,6 +415,11 @@ public class Townsman extends CorpsVillager {
 	@Override
 	public InteractionResult mobInteract(Player player, InteractionHand hand) {
 		if (!isAlive() || isSleeping() || getTradingPlayer() != null || isBaby()) return InteractionResult.PASS;
+		// Shift: talk instead of trade. He says what he is thinking; if you fought for his town he may show you something.
+		if (player.isShiftKeyDown()) {
+			if (level() instanceof ServerLevel level && player instanceof net.minecraft.server.level.ServerPlayer sp) talk(level, sp);
+			return InteractionResult.SUCCESS;
+		}
 		if (level() instanceof ServerLevel level) {
 			if (role.equals("stall")) offers = null;   // a stall sells what is on it now
 			if (getOffers().isEmpty()) {
@@ -382,6 +430,56 @@ public class Townsman extends CorpsVillager {
 			openTradingScreen(player, getDisplayName(), 0);
 		}
 		return InteractionResult.SUCCESS;
+	}
+
+	/**
+	 * Note 109: villagers teach. Someone who fought beside the town and talks to a man who is good at what he does is shown
+	 * how he does it, once: a smith how to put weight behind a blow, a wizard how to see in the dark, a guard how to keep his
+	 * feet. Nothing names it; you feel it.
+	 */
+	private void talk(ServerLevel level, net.minecraft.server.level.ServerPlayer p) {
+		Town town = CityLife.town(level, city);
+		doing(Act.TALK);
+		getLookControl().setLookAt(p);
+		p.sendSystemMessage(net.minecraft.network.chat.Component.literal("\u201c" + (thought.isEmpty() ? "Fine day." : thought) + "\u201d"));
+		if (town == null || !town.helpers.contains(p.getUUID()) || skill < 1 || !town.taught.add(p.getUUID() + role + trade)) return;
+		String said;
+		java.util.List<net.minecraft.world.effect.MobEffectInstance> give = new java.util.ArrayList<>();
+		int long_ = 20 * 60 * (5 + skill * 5);
+		switch (role.equals("shop") && trade.equals("smith") ? "smith" : role) {
+			case "smith" -> {
+				said = "\u201cYou fought for us. Here: the weight comes from the hip, not the arm.\u201d";
+				give.add(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.STRENGTH, long_, skill >= 3 ? 1 : 0));
+			}
+			case "wizard" -> {
+				said = "\u201cClose your eyes. Now open them slowly. See?\u201d";
+				give.add(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.NIGHT_VISION, long_, 0));
+				if (skill >= 3) give.add(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION, 20 * 30, 0));
+			}
+			case "porter", "stall" -> {
+				said = "\u201cShorter steps on a hill. You'll tire less.\u201d";
+				give.add(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SPEED, long_, 0));
+			}
+			default -> {
+				said = "\u201cKeep your feet under you when it swings. Like this.\u201d";
+				give.add(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.RESISTANCE, long_, 0));
+			}
+		}
+		p.sendSystemMessage(net.minecraft.network.chat.Component.literal(said));
+		for (var e : give) p.addEffect(e, this);
+		level.sendParticles(net.minecraft.core.particles.ParticleTypes.HAPPY_VILLAGER, p.getX(), p.getY() + 1, p.getZ(), 12, 0.4, 0.6, 0.4, 0.02);
+		doing(Act.CHEER);
+	}
+
+	/** Nobody in a city hurts his own, by blow or by arrow; whoever hurts one of them is the town's enemy for a while. */
+	@Override
+	public boolean hurtServer(ServerLevel level, net.minecraft.world.damagesource.DamageSource source, float amount) {
+		if (source.getEntity() instanceof Townsman) return false;
+		if (source.getEntity() instanceof net.minecraft.world.entity.LivingEntity e) {
+			Town town = CityLife.town(level, city);
+			if (town != null) town.enemy(e);
+		}
+		return super.hurtServer(level, source, amount);
 	}
 
 	@Override

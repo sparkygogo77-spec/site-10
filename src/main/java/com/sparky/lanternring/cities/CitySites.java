@@ -23,8 +23,11 @@ import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
  * of Dread Warrens and T-rex arenas. Everything follows from the world's seed, so every chunk agrees without asking.
  */
 public final class CitySites {
-	/** One city: its middle, the height of its paving, which plan, whether it has a cathedral (1 in 6), and its look (0 dark, 1 cold, 2 hot). */
-	public record City(int x, int y, int z, int plan, boolean cathedral, int look, long seed) {
+	/**
+	 * One city: its middle, the height of its paving, which plan, whether it has a cathedral (1 in 6), its look (0 dark, 1 cold,
+	 * 2 hot), its rank (0 a poor stockaded town to 3 a rich walled one) and the land's heights under it (see {@link CityPlan#GRID}).
+	 */
+	public record City(int x, int y, int z, int plan, boolean cathedral, int look, long seed, int rank, int[] lift) {
 		Builds.Look materials() {
 			return look == 1 ? Builds.COLD : look == 2 ? Builds.HOT : Builds.DARK;
 		}
@@ -35,10 +38,10 @@ public final class CitySites {
 	}
 
 	/** Blocks across one region, the chance it has a city, and how uneven the ground under one may be. */
-	static final int REGION = 1280, MARGIN = CityPlan.R + CityPlan.EASE + 8, ROUGH = 26;
+	static final int REGION = 1280, MARGIN = CityPlan.R + CityPlan.EASE + 8, ROUGH = 34;
 	static final float CHANCE = 0.9f;
 
-	/** Set by tests before a world is made: the one city, at {x, y, z, plan, cathedral 1/0, look}; land or not. */
+	/** Set by tests before a world is made: the one city, at {x, y, z, plan, cathedral 1/0, look[, rank]}; land or not. */
 	public static volatile int[] testCity;
 
 	private static final Map<Long, Optional<City>> KNOWN = new ConcurrentHashMap<>();
@@ -50,7 +53,7 @@ public final class CitySites {
 	/** The city of region (rx, rz), or null. */
 	public static City in(long seed, int rx, int rz, ChunkGenerator gen, RandomState random, LevelHeightAccessor heights) {
 		int[] t = testCity;
-		if (t != null) return Math.floorDiv(t[0], REGION) == rx && Math.floorDiv(t[2], REGION) == rz ? new City(t[0], t[1], t[2], t[3], t[4] == 1, t[5], 11 + t[3]) : null;
+		if (t != null) return Math.floorDiv(t[0], REGION) == rx && Math.floorDiv(t[2], REGION) == rz ? new City(t[0], t[1], t[2], t[3], t[4] == 1, t[5], 11 + t[3], t.length > 6 ? t[6] : 1, null) : null;
 		if (KNOWN.size() > 4096) KNOWN.clear();
 		return KNOWN.computeIfAbsent(seed * 31 + ((long) rx << 32 ^ rz & 0xffffffffL), k -> Optional.ofNullable(find(seed, rx, rz, gen, random, heights))).orElse(null);
 	}
@@ -86,7 +89,18 @@ public final class CitySites {
 		if (bestRough > ROUGH) return null;
 		Climate.TargetPoint land = random.createClimateSampler(SamplerContext.EMPTY_UNCACHED).sample(bx >> 2, by >> 2, bz >> 2);
 		float warm = Climate.unquantizeCoord(land.temperature());
-		return new City(bx, by, bz, r.nextInt(3), r.nextInt(6) == 0, warm < -0.35f ? 1 : warm > 0.5f ? 2 : 0, r.nextLong());
+		int plan = r.nextInt(3);
+		boolean cathedral = r.nextInt(6) == 0;
+		long citySeed = r.nextLong();
+		// Most towns are middling; a few are poor, a few rich. A cathedral town is never poor.
+		int q = r.nextInt(100), rank = q < 28 ? 0 : q < 62 ? 1 : q < 88 ? 2 : 3;
+		if (cathedral) rank = Math.max(rank, 2);
+		int[] lift = new int[CityPlan.GRID * CityPlan.GRID];
+		for (int i = 0; i < CityPlan.GRID; i++) for (int j = 0; j < CityPlan.GRID; j++) {
+			int sx = bx - 64 + i * CityPlan.STEP, sz = bz - 64 + j * CityPlan.STEP;
+			lift[i * CityPlan.GRID + j] = gen.getBaseHeight(sx, sz, Heightmap.Types.OCEAN_FLOOR_WG, heights, random) - 1 - by;
+		}
+		return new City(bx, by, bz, plan, cathedral, warm < -0.35f ? 1 : warm > 0.5f ? 2 : 0, citySeed, rank, lift);
 	}
 
 	private static boolean clear(long seed, int x, int z) {

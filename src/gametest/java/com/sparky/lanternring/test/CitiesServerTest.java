@@ -54,6 +54,54 @@ public class CitiesServerTest {
 		h.succeed();
 	}
 
+	/** CITIES2: every rank on every kind of land: real blocks, no step over one block in the ground, towers and bridges as the rank says. */
+	@GameTest
+	public void everyRankOnEveryLand(GameTestHelper h) {
+		var blocks = h.getLevel().registryAccess().lookupOrThrow(Registries.BLOCK);
+		StringBuilder bad = new StringBuilder();
+		Set<String> states = new HashSet<>();
+		for (int land = 0; land < 3; land++) for (int rank = 0; rank < 4; rank++) {
+			int[] lift = new int[CityPlan.GRID * CityPlan.GRID];
+			for (int i = 0; i < CityPlan.GRID; i++) for (int j = 0; j < CityPlan.GRID; j++) {
+				double x = -64 + i * 8, z = -64 + j * 8;
+				lift[i * CityPlan.GRID + j] = (int) Math.round(land == 0 ? 0 : land == 1 ? (x * 0.6 - z) * 0.16 : Math.abs(z) * 0.22 - 3);
+			}
+			int plan = (land + rank) % 3;
+			CityPlan c = new CityPlan(30 + rank, plan, rank >= 2, Builds.DARK, rank, lift);
+			states.addAll(c.plot.blocks.values());
+			for (int x = -CityPlan.R; x < CityPlan.R; x++) for (int z = -CityPlan.R; z < CityPlan.R; z++) {
+				if (Math.abs(c.level(x + 1, z) - c.level(x, z)) > 1 || Math.abs(c.level(x, z + 1) - c.level(x, z)) > 1) {
+					bad.append(" land ").append(land).append(" rank ").append(rank).append(" steps at ").append(x).append(',').append(z);
+					break;
+				}
+			}
+			if (rank == 3 && c.towers < 8) bad.append(" rank 3 has ").append(c.towers).append(" towers");
+			if (rank == 2 && c.towers < 4) bad.append(" rank 2 has ").append(c.towers).append(" towers");
+			if (rank < 2 && c.towers > 0) bad.append(" rank ").append(rank).append(" has towers");
+			if (rank == 0 && c.bridges > 0) bad.append(" rank 0 has bridges");
+			if (rank == 3 && c.bridges < 3) bad.append(" rank 3 on land ").append(land).append(" has only ").append(c.bridges).append(" bridges");
+			if (land > 0 && rank == 1) {
+				int lo = 99, hi = -99;
+				for (int x = -60; x <= 60; x += 4) for (int z = -60; z <= 60; z += 4) {
+					lo = Math.min(lo, c.level(x, z));
+					hi = Math.max(hi, c.level(x, z));
+				}
+				if (hi - lo < 6) bad.append(" land ").append(land).append(" is flattened: ").append(lo).append("..").append(hi);
+			}
+		}
+		Set<String> unreal = new TreeSet<>();
+		for (String s : states) {
+			try {
+				BlockStateParser.parseForBlock(blocks, s, false);
+			} catch (Exception e) {
+				unreal.add(s);
+			}
+		}
+		if (!unreal.isEmpty()) bad.append(" not real: ").append(unreal);
+		h.assertTrue(bad.isEmpty(), "Cities:" + bad);
+		h.succeed();
+	}
+
 	@GameTest
 	public void everyBuildingCanBeUsed(GameTestHelper h) {
 		StringBuilder bad = new StringBuilder();
