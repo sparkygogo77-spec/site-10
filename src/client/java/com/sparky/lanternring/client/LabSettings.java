@@ -414,10 +414,25 @@ public final class LabSettings {
 	public enum DashStrike { R3A3, OFF }
 
 	/**
+	 * 💚 RINGLAB (J, 16 Dec: "i want my shield redone, drill, blast, beam, wall, saw, hammer, dome blackhole portal"): each
+	 * power's feel. CLASSIC is what it did before; F1 to F3 are three remakes drawn by PowerFeels, switched live.
+	 */
+	public enum PowerFeel { F1, F2, F3, CLASSIC }
+
+	/** 💚 RINGLAB, note 56: the ring charging from its centre outward in rings, like grooves, until it is fully green. */
+	public enum ChargeRings { GROOVES, SPIRAL, PULSE, OFF }
+
+	/** 💚 RINGLAB: green fog round the ring while it charges. */
+	public enum ChargeFog { MIST, HALO, SHAFTS, OFF }
+
+	/** 💚 RINGLAB, note 92 picture 2: the ring on a villager's finger, sized like the player's (BIG is the old 1.6x block). */
+	public enum VillagerRing { FINGER, SNUG, BIG }
+
+	/**
 	 * The Ring Lab's tabs, in order: each row belongs to one (J, 2026-10-14: "the system should have been worked on to make
 	 * the options easier to navigate"). Updates holds the updater rather than rows.
 	 */
-	public enum Group { MOVEMENT, FLIGHT, COMBAT, BEAMS, CONSTRUCTS, RING, LANTERN, CORPS, EFFECTS, FEEL, UPDATES }
+	public enum Group { POWERS, MOVEMENT, FLIGHT, COMBAT, BEAMS, CONSTRUCTS, RING, LANTERN, CORPS, EFFECTS, FEEL, UPDATES }
 
 	/** 🌬 FEEL: everything the view does with the game (Feel.java): on, calm (half), or off for motion comfort. */
 	public enum FeelAll {
@@ -523,6 +538,15 @@ public final class LabSettings {
 	public ConstructRays constructRays = ConstructRays.OFF;   // J dropped D2 ("game breaking unusable"): its white streaks hid every Dome and Wall
 	public RamBarrierModel ramBarrierModel = RamBarrierModel.PARTICLES;
 	public DreadKill dreadKill = DreadKill.OFF;
+	/** 💚 RINGLAB: power key (PowerFeels.Power.key) -> its feel. */
+	public Map<String, PowerFeel> feels = new TreeMap<>();
+	public ChargeRings chargeRings = ChargeRings.GROOVES;
+	public ChargeFog chargeFog = ChargeFog.MIST;
+	public VillagerRing villagerRing = VillagerRing.FINGER;
+	/** 💚 RINGLAB: "option.VALUE" -> J's score out of 10 (nothing counts as good until a 10). */
+	public Map<String, Integer> scores = new TreeMap<>();
+	/** 💚 RINGLAB: "power.size" / "power.speed" / "power.glow" -> percent (100 = as made). */
+	public Map<String, Integer> powerTune = new TreeMap<>();
 	/** Bumped when a new default should replace what older saved files picked. */
 	public int version;
 	/** The Ring Lab tab last open (null: the first) and the row picked on it. */
@@ -655,6 +679,20 @@ public final class LabSettings {
 	private static final LabSettings DEFAULTS = new LabSettings();
 
 	public static final List<Option<?>> OPTIONS = List.of(
+			// 💚 RINGLAB: every ring power remade, three feels each, plus the charge and the villagers' ring
+			new Option<>(Group.POWERS, "feel_shield", PowerFeel.class, s -> s.feels.get("shield"), (s, v) -> s.feels.put("shield", v)).withPick(PowerFeel.F1).withPreview("power:shield"),
+			new Option<>(Group.POWERS, "feel_drill", PowerFeel.class, s -> s.feels.get("drill"), (s, v) -> s.feels.put("drill", v)).withPick(PowerFeel.F1).withPreview("power:drill"),
+			new Option<>(Group.POWERS, "feel_blast", PowerFeel.class, s -> s.feels.get("blast"), (s, v) -> s.feels.put("blast", v)).withPick(PowerFeel.F1).withPreview("power:blast"),
+			new Option<>(Group.POWERS, "feel_beam", PowerFeel.class, s -> s.feels.get("beam"), (s, v) -> s.feels.put("beam", v)).withPick(PowerFeel.F1).withPreview("power:beam"),
+			new Option<>(Group.POWERS, "feel_wall", PowerFeel.class, s -> s.feels.get("wall"), (s, v) -> s.feels.put("wall", v)).withPick(PowerFeel.F1).withPreview("power:wall"),
+			new Option<>(Group.POWERS, "feel_saw", PowerFeel.class, s -> s.feels.get("saw"), (s, v) -> s.feels.put("saw", v)).withPick(PowerFeel.F1).withPreview("power:saw"),
+			new Option<>(Group.POWERS, "feel_hammer", PowerFeel.class, s -> s.feels.get("hammer"), (s, v) -> s.feels.put("hammer", v)).withPick(PowerFeel.F1).withPreview("power:hammer"),
+			new Option<>(Group.POWERS, "feel_dome", PowerFeel.class, s -> s.feels.get("dome"), (s, v) -> s.feels.put("dome", v)).withPick(PowerFeel.F1).withPreview("power:dome"),
+			new Option<>(Group.POWERS, "feel_black_hole", PowerFeel.class, s -> s.feels.get("black_hole"), (s, v) -> s.feels.put("black_hole", v)).withPick(PowerFeel.F1).withPreview("power:black_hole"),
+			new Option<>(Group.POWERS, "feel_portal", PowerFeel.class, s -> s.feels.get("portal"), (s, v) -> s.feels.put("portal", v)).withPick(PowerFeel.F1).withPreview("power:portal"),
+			new Option<>(Group.POWERS, "charge_rings", ChargeRings.class, s -> s.chargeRings, (s, v) -> s.chargeRings = v).withPreview("power:charge"),
+			new Option<>(Group.POWERS, "charge_fog", ChargeFog.class, s -> s.chargeFog, (s, v) -> s.chargeFog = v).withPreview("power:charge"),
+			new Option<>(Group.POWERS, "villager_ring", VillagerRing.class, s -> s.villagerRing, (s, v) -> s.villagerRing = v),
 			// Movement: sprint, super jump, take-off, landing, ground flight
 			new Option<>(Group.MOVEMENT, "super_sprint", SuperSprint.class, s -> s.superSprint, (s, v) -> s.superSprint = v),
 			new Option<>(Group.MOVEMENT, "sprint_carry", SprintCarry.class, s -> s.sprintCarry, (s, v) -> s.sprintCarry = v).withPick(SprintCarry.S5B),
@@ -821,6 +859,14 @@ public final class LabSettings {
 				out.append('\n');
 			}
 		}
+		if (!scores.isEmpty()) {
+			out.append("Scores (out of 10):\n");
+			scores.forEach((k, v) -> out.append("- ").append(k).append(": ").append(v).append("/10\n"));
+		}
+		if (!powerTune.isEmpty()) {
+			out.append("Power tuning (percent):\n");
+			powerTune.forEach((k, v) -> out.append("- ").append(k).append(": ").append(v).append("%\n"));
+		}
 		for (String reset : resets) out.append("reset: ").append(reset).append('\n');
 		String durations = RingTuning.report();
 		if (!durations.isEmpty()) out.append("Durations changed:\n").append(durations);
@@ -892,6 +938,10 @@ public final class LabSettings {
 		if (touched == null) touched = new java.util.TreeSet<>();
 		if (seenPicks == null) seenPicks = new TreeMap<>();
 		if (inboxDraft == null) inboxDraft = "";
+		if (feels == null) feels = new TreeMap<>();
+		feels.values().removeIf(java.util.Objects::isNull);
+		if (scores == null) scores = new TreeMap<>();
+		if (powerTune == null) powerTune = new TreeMap<>();
 		resets = new java.util.ArrayList<>();
 		ratings.values().removeIf(r -> r == null || r == Rating.NONE);
 		notes.values().removeIf(n -> n == null || n.isBlank());
@@ -1046,6 +1096,27 @@ public final class LabSettings {
 			}
 		}
 		if (inDurations) RingTuning.save();
+	}
+
+	/** J's score for a take out of 10, or 0 when he hasn't scored it. */
+	public int score(String key) {
+		return scores.getOrDefault(key, 0);
+	}
+
+	public void setScore(String key, int score) {
+		if (score <= 0) scores.remove(key);
+		else scores.put(key, Math.min(10, score));
+	}
+
+	/** A power's tuning in percent (size, speed, glow), 100 when untouched. */
+	public int tune(String power, String what) {
+		return powerTune.getOrDefault(power + "." + what, 100);
+	}
+
+	public void setTune(String power, String what, int percent) {
+		percent = Math.clamp(percent, 25, 300);
+		if (percent == 100) powerTune.remove(power + "." + what);
+		else powerTune.put(power + "." + what, percent);
 	}
 
 	public void save() {

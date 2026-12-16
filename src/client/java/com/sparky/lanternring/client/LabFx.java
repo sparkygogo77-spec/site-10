@@ -117,16 +117,20 @@ public final class LabFx {
 		// Powers that leave a ring start, on every client, at that ring as it is drawn there (the
 		// server sends where the hand roughly is); a flash on the ring face goes with them.
 		Vec3 from = b != null ? RingEmit.shotOrigin(b) : fx.from();
+		// 💚 RINGLAB: the remade powers (PowerFeels) play first; Blast and Beam then skip their old lines.
+		PowerFeels.onFx(fx, b, b != null ? from : fx.from());
 		switch (fx.kind()) {
 			case BLAST -> {
 				if (b != null) RingEmit.muzzle(b, from, fx.to(), 1.3f + 0.35f * Math.max(0, fx.variant() - 1));
 				// Pass 502 P2b: the kick, the free hand following the ring hand's recoil 25% (third person).
 				if (b != null) CombatPoses.blast(b.getId());
-				blast(b != null ? from : fx.from(), fx.to(), fx.value(), fx.variant());
+				if (!PowerFeels.replaces(PowerFeels.Power.BLAST)) blast(b != null ? from : fx.from(), fx.to(), fx.value(), fx.variant());
 			}
 			case BEAM, TETHER, CONSTRUCT -> {
 				if (b != null) RingEmit.muzzle(b, from, fx.to(), fx.kind() == RingFxPayload.Kind.CONSTRUCT ? 0.8f : 1f);
-				if (fx.kind() == RingFxPayload.Kind.BEAM && laser()) LaserBeams.fire(from, fx.to(), s().beamLook, false, true, bearer);
+				if (fx.kind() == RingFxPayload.Kind.BEAM && PowerFeels.replaces(PowerFeels.Power.BEAM)) {
+					// drawn by PowerFeels
+				} else if (fx.kind() == RingFxPayload.Kind.BEAM && laser()) LaserBeams.fire(from, fx.to(), s().beamLook, false, true, bearer);
 				else useLine(from, fx.to(), fx.kind() != RingFxPayload.Kind.CONSTRUCT);
 			}
 			case EMIT -> {
