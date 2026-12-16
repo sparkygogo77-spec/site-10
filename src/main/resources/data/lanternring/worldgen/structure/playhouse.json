@@ -1,0 +1,8 @@
+{
+	"type": "lanternring:zm_place",
+	"place": "playhouse",
+	"biomes": "#lanternring:has_structure/playhouse",
+	"step": "surface_structures",
+	"terrain_adaptation": "none",
+	"spawn_overrides": {}
+}

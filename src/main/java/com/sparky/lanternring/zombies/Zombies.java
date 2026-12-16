@@ -76,6 +76,11 @@ public final class Zombies {
 		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(out -> Guns.items().forEach(out::accept));
 		ServerTickEvents.START_SERVER_TICK.register(ZombieGun::tickServer);
 		com.sparky.lanternring.zombies.kino.Kino.init();
+		// 🧟 ZOMBIEPOI: the Ember Bow, the places that grow in the world, and /zm <place>.
+		com.sparky.lanternring.zombies.kino.ZmQuest.init();
+		com.sparky.lanternring.zombies.kino.ZmStructure.register();
+		CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.COMBAT).register(out -> out.accept(com.sparky.lanternring.zombies.kino.ZmQuest.EMBER_BOW));
+		CommandRegistrationCallback.EVENT.register((dispatcher, registries, environment) -> dispatcher.register(com.sparky.lanternring.zombies.kino.Kino.places()));
 		FabricDefaultAttributeRegistry.register(ROTWALKER, Rotwalker.createAttributes());
 		ServerTickEvents.END_SERVER_TICK.register(server -> { for (ServerLevel l : server.getAllLevels()) ZombieGame.tickAll(l); });
 		net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STOPPING.register(server -> new ArrayList<>(ZombieGame.GAMES).forEach(ZombieGame::stop));
