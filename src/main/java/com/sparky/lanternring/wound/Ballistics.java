@@ -231,8 +231,9 @@ public final class Ballistics {
 		BodyMap.Hit first = hits.get(0), last = hits.get(hits.size() - 1);
 		double dist = b.flown + first.in().distanceTo(b.pos), k = b.damageX * share(b);
 		// 🎯 GUNFEEL (J, 15 Dec: "my pistols do way too much damage"): every pistol's round hits at PISTOL_X of what it did.
-		double px = PISTOLS.contains(b.gun.id) ? PISTOL_X : 1;
-		double f = ZombieRules.damageAt(dist, b.gun, false) / one.damage * k * px, hf = ZombieRules.damageAt(dist, b.gun, true) / (one.damage * one.headshot_x) * k * px;
+		// Only the hearts it takes: the hole, what comes out and whether a hide stops it stay as the round's own force.
+		double f = ZombieRules.damageAt(dist, b.gun, false) / one.damage * k, hf = ZombieRules.damageAt(dist, b.gun, true) / (one.damage * one.headshot_x) * k;
+		WoundRules.heartsX = PISTOLS.contains(b.gun.id) ? PISTOL_X : 1;
 		double power = Math.max(0.6, Math.min(2.2, Math.pow(Math.max(0.05, f), 0.4)));
 		boolean held = false;
 		if (!(any instanceof LivingEntity e)) WoundRules.thing(b.level, b.shooter, any, first, dir, f, power);
@@ -246,6 +247,7 @@ public final class Ballistics {
 				break;
 			}
 		}
+		WoundRules.heartsX = 1;
 		// It goes on through as many bodies as its gun always did.
 		if (held || b.bodies >= Math.max(1, b.gun.pierce)) {
 			stop(b, first.in());
