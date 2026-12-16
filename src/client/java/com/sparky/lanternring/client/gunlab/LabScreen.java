@@ -59,7 +59,7 @@ import org.joml.Vector3f;
  * Every setting row carries a chip J clicks to mark it for players (P) or for him only (D); the Marks group lists them all.
  */
 public class LabScreen extends Screen {
-	static final int INK = 0xFFEDEFF4, GREY = 0xFF9AA0AA, DIM = 0xFF5D6470, LINE = 0xFF3A3F4A, PANEL = 0xE0141821, RAIL = 0xE80F1218, GREEN = 0xFF4CFF8A,
+	static final int INK = 0xFFEDEFF4, GREY = 0xFF9AA0AA, DIM = 0xFF5D6470, LINE = 0xFF3A3F4A, PANEL = 0xF8141821, RAIL = 0xFF0F1218, GREEN = 0xFF4CFF8A,
 			AMBER = 0xFFFFC04A, RED = 0xFFFF6A5A, PICK = 0xFF2BD66A;
 
 	/** The groups, in the order the rail lists them. Their icons are 9 x 9 pixels; a resource pack picture replaces one. */
@@ -392,20 +392,25 @@ public class LabScreen extends Screen {
 
 	/** Under the gun: its moves, to watch as often as he likes. */
 	private void clipBar(GuiGraphicsExtractor g) {
-		int y = center.bottom() + 3, x = center.x(), w = (center.w() - 4 * (CLIPS.length + 1)) / (CLIPS.length + 2);
+		// Short words so every button reads whole; the pause key is a small "||" at the end.
+		// Each button as wide as its word plus an even share of what is left, so no word is cut.
+		int y = center.bottom() + 3, x = center.x(), pw = 18, n = CLIPS.length + 1, text = 0;
+		int[] ww = new int[n];
+		for (int i = 0; i < n; i++) text += ww[i] = font.width(say(i < CLIPS.length ? "clipbar." + CLIPS[i] : "clipbar.loop")) + 8;
+		int spare = Math.max(0, center.w() - pw - 4 * n - text) / n;
 		GunSpec s = gun();
 		TexModel m = s == null ? null : GunModels.of(s).model();
-		for (String c : CLIPS) {
+		for (int i = 0; i < CLIPS.length; i++) {
+			String c = CLIPS[i];
 			boolean has = m != null && (m.seconds(c) > 0 || c.equals("g_idle"));
-			button(g, say("clip." + c), x, y, w, 15, c.equals(clip), has, () -> {
+			button(g, say("clipbar." + c), x, y, ww[i] + spare, 15, c.equals(clip), has, () -> {
 				clip = c;
 				clipAt = System.nanoTime();
 			});
-			x += w + 4;
+			x += ww[i] + spare + 4;
 		}
-		int lw = (center.right() - x - 4) / 2;
-		button(g, say(loop ? "loop_on" : "loop_off"), x, y, lw, 15, loop, true, () -> loop = !loop);
-		button(g, say(paused ? "play" : "pause"), x + lw + 4, y, center.right() - x - lw - 4, 15, paused, true, this::togglePause);
+		button(g, say("clipbar.loop"), x, y, center.right() - x - pw - 4, 15, loop, true, () -> loop = !loop);
+		button(g, Component.literal(paused ? ">" : "||"), center.right() - pw, y, pw, 15, paused, true, this::togglePause);
 	}
 
 	/* ---------------- controls ---------------- */
