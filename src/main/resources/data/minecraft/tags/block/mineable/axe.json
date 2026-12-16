@@ -2,6 +2,8 @@
 	"replace": false,
 	"values": [
 		"lanternring:gun_bench",
-		"lanternring:shooting_target"
+		"lanternring:shooting_target",
+		"lanternring:redwood_log",
+		"lanternring:redwood_wood"
 	]
 }

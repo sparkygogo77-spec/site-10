@@ -1494,5 +1494,7 @@
 	"bench.lanternring.num.light_wide": "Light is wide",
 	"bench.lanternring.unit.light_wide": "%s°",
 	"bench.lanternring.num.laser_reach": "Laser reaches",
-	"bench.lanternring.unit.laser_reach": "%s blocks"
+	"bench.lanternring.unit.laser_reach": "%s blocks",
+	"block.lanternring.redwood_log": "Redwood Log",
+	"block.lanternring.redwood_wood": "Redwood Bark"
 }

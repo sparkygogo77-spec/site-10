@@ -6,6 +6,7 @@ import java.util.Locale;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
 import net.minecraft.world.level.WorldGenLevel;
@@ -71,8 +72,8 @@ public record LandmarkFeature(Kind kind) implements Feature {
 			case WHALE_FALL -> skeleton(level, r, pos, 15 + r.nextInt(5), 3.6, true);
 			case MAMMOTH_BONES -> skeleton(level, r, pos, 7 + r.nextInt(2), 2.4, false);
 			case BLACK_SMOKER -> blackSmoker(level, r, pos);
-			case REDWOOD -> redwood(level, r, pos, 36 + r.nextInt(24), 1.7 + r.nextDouble() * 1.1);
-			case YOUNG_REDWOOD -> redwood(level, r, pos, 13 + r.nextInt(11), 0.5);
+			case REDWOOD -> redwood(level, r, pos, 74 + r.nextInt(38), 2.3 + r.nextDouble() * 1.2);
+			case YOUNG_REDWOOD -> redwood(level, r, pos, 18 + r.nextInt(15), 0.55 + r.nextDouble() * 0.3);
 			case FALLEN_REDWOOD -> fallenRedwood(level, r, pos);
 			case BASALT_STACK -> basaltStack(level, r, pos);
 			case GLOW_CAP -> glowCap(level, r, pos);
@@ -234,48 +235,175 @@ public record LandmarkFeature(Kind kind) implements Feature {
 
 	// ---- The land
 
-	/** A redwood: buttressed foot, a long bare trunk, then short drooping limbs to a narrow crown. */
+	/**
+	 * BIOMETEN2 (16 Dec, J's note 45): a coast redwood as it really grows. A fluted, buttressed foot that can hold a fire
+	 * hollow and carry vines; a trunk that runs straight and bare for half its height with only dead stubs on it; then real
+	 * limbs, thick where they leave the trunk, that rise, fork and droop, carrying flat sprays of needles; an old giant often
+	 * splits near the top into two or three leaders. Giants keep 12 blocks between trunks and young ones 6, so the floor stays
+	 * open under a closed roof.
+	 */
 	private static void redwood(WorldGenLevel level, RandomSource r, BlockPos pos, int tall, double wide) {
 		BlockState below = level.getBlockState(pos.below());
 		if (!below.is(BlockTags.DIRT) && !below.is(Blocks.GRASS_BLOCK) && !below.is(Blocks.PODZOL) && !below.is(Blocks.COARSE_DIRT)
 				&& !below.is(Blocks.MOSS_BLOCK)) return;
-		if (pos.getY() + tall > 300) return;
-		double cx = pos.getX() + 0.5, cz = pos.getZ() + 0.5, turn = r.nextDouble() * 6;
-		boolean giant = wide > 1;
-		BlockState bark = Blocks.MANGROVE_WOOD.defaultBlockState(), log = Blocks.MANGROVE_LOG.defaultBlockState();
-		int reach = (int) Math.ceil(wide * 2.1) + 1;
-		for (int ox = -reach; ox <= reach; ox++) {
-			for (int oz = -reach; oz <= reach; oz++) {
-				double d = Math.hypot(ox, oz), ridge = Math.cos(Math.atan2(oz, ox) * 5 + turn);
-				for (int h = tall; h >= -5; h--) {
-					double up = Math.max(0, h) / (double) tall;
-					double flare = giant ? Math.exp(-Math.max(0, h) / 3.2) * (1.1 + 0.9 * ridge) : 0;
-					double rad = wide * (1 - up * 0.75) + flare + (giant ? 0.16 * ridge : 0);
+		boolean giant = wide > 1.5;
+		tall = Math.min(tall, 300 - pos.getY());
+		if (tall < (giant ? 50 : 12)) return;
+		if (crowded(level, pos, giant ? 12 : 6, giant ? 14 : 4)) return;
+		BlockState bark = WorldBlocks.REDWOOD_WOOD.defaultBlockState(), heart = WorldBlocks.REDWOOD_LOG.defaultBlockState();
+		double turn = r.nextDouble() * 6, swayA = r.nextDouble() * 6, swayX = (r.nextDouble() - 0.5) * 1.6, swayZ = (r.nextDouble() - 0.5) * 1.6;
+		double[] tx = new double[tall + 1], tz = new double[tall + 1], tr = new double[tall + 1];
+		for (int h = 0; h <= tall; h++) {
+			double up = h / (double) tall;
+			tx[h] = pos.getX() + 0.5 + swayX * Math.sin(up * 2.4 + swayA) * up;   // a slow bend, never a zigzag
+			tz[h] = pos.getZ() + 0.5 + swayZ * Math.sin(up * 2.1 + swayA) * up;
+			tr[h] = 0.45 + (wide - 0.45) * Math.pow(1 - up, 1.15);
+		}
+		boolean hollow = giant && r.nextInt(3) == 0;
+		double hollowYaw = r.nextDouble() * Math.PI * 2;
+		int hollowTall = 5 + r.nextInt(6), reach = (int) Math.ceil(wide + 3);
+		for (int h = -5; h <= tall; h++) {
+			int k = Math.max(0, h);
+			for (int ox = -reach; ox <= reach; ox++) {
+				for (int oz = -reach; oz <= reach; oz++) {
+					int bx = (int) Math.floor(tx[k]) + ox, bz = (int) Math.floor(tz[k]) + oz;
+					double dx = bx + 0.5 - tx[k], dz = bz + 0.5 - tz[k], d = Math.hypot(dx, dz), ang = Math.atan2(dz, dx);
+					double ridge = Math.cos(ang * 5 + turn + k * 0.02);
+					double flare = giant ? Math.exp(-k / 3.6) * (1.3 + 1.1 * ridge) : 0;
+					double flute = giant && k < tall * 0.45 ? 0.28 * ridge : 0;   // the deep vertical grooves of an old trunk
+					double rad = tr[k] + flare + flute;
 					if (d > rad) continue;
-					BlockPos p = BlockPos.containing(cx + ox, pos.getY() + h, cz + oz);
-					if (h < 0 && level.getBlockState(p).isFaceSturdy(level, p, Direction.UP)) break;
-					put(level, p, h < 7 || h > tall - 2 || d > rad - 0.6 ? bark : log);   // no red log ends where the trunk steps in
+					BlockPos p = new BlockPos(bx, pos.getY() + h, bz);
+					if (h < 0 && level.getBlockState(p).isFaceSturdy(level, p, Direction.UP)) continue;
+					if (hollow && h >= 0 && h < hollowTall && d > rad * 0.12 && Math.abs(Mth.wrapDegrees(Math.toDegrees(ang - hollowYaw))) < 28 * (1.15 - h / (double) hollowTall)) {
+						if (d > rad * 0.4) continue;   // the fire hollow: a dark cave into the foot of the tree, lined with bark
+						force(level, p, bark);
+						continue;
+					}
+					put(level, p, h < 7 || h >= tall - 1 || d > rad - 1.0 ? bark : heart);
 				}
 			}
 		}
 		Skin leaf = (rr, up) -> Blocks.SPRUCE_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, 2);
-		double start = tall * (giant ? 0.42 + r.nextDouble() * 0.12 : 0.22);
-		for (double h = start; h < tall; h += giant ? 1.5 + r.nextDouble() * 1.3 : 1 + r.nextDouble()) {
-			double up = (h - start) / (tall - start);
-			double len = (giant ? 5.6 : 2.6) * Math.pow(1 - up, 0.65) * (0.7 + r.nextDouble() * 0.5) + 0.8;
-			int limbs = giant ? 2 + r.nextInt(2) : 2;
+		double crown = tall * (giant ? 0.47 + r.nextDouble() * 0.1 : 0.16);
+		// Dead stubs below the crown: the limbs it shed as it grew out of the shade.
+		for (double h = tall * 0.18; giant && h < crown - 3; h += 3 + r.nextDouble() * 4) {
+			if (r.nextBoolean()) continue;
+			int k = (int) h;
+			limb(level, r, tx[k], pos.getY() + h, tz[k], tr[k], r.nextDouble() * Math.PI * 2, 1.2 + r.nextDouble() * 2.2, -0.15, 0, bark, null, 1, false);
+		}
+		double yaw = r.nextDouble() * Math.PI * 2;
+		for (double h = crown; h < tall - 2; h += giant ? 1.7 + r.nextDouble() * 1.8 : 0.9 + r.nextDouble()) {
+			int k = (int) h;
+			double up = (h - crown) / (tall - crown);
+			int limbs = giant ? (r.nextInt(3) == 0 ? 2 : 1) : 2;
 			for (int i = 0; i < limbs; i++) {
-				double yaw = r.nextDouble() * Math.PI * 2, droop = 0.06 + r.nextDouble() * 0.05;
-				for (double t = 0; t <= len; t += 0.7) {
-					double x = cx + Math.cos(yaw) * (wide * 0.5 + t), y = pos.getY() + h - t * t * droop, z = cz + Math.sin(yaw) * (wide * 0.5 + t);
-					BlockPos p = BlockPos.containing(x, y, z);
-					if (t < len - 1.2) put(level, p, bark);
-					if (t > len * 0.3) flatBall(level, r, x, y + 0.4, z, 1.1 + r.nextDouble() * 0.9, leaf);
+				yaw += 2.4 + (r.nextDouble() - 0.5) * 0.7;   // the golden turn: limbs spiral round the trunk, never in a stack
+				double len = giant ? (3.5 + 7 * Math.pow(1 - up, 0.8)) * (0.8 + r.nextDouble() * 0.3) : (1.4 + 3.2 * (1 - up)) * (0.8 + r.nextDouble() * 0.4);
+				double rise = giant ? 0.22 + r.nextDouble() * 0.25 : 0.12, droop = giant ? 0.035 + r.nextDouble() * 0.03 : 0.09;
+				limb(level, r, tx[k], pos.getY() + h, tz[k], tr[k], yaw, len, rise, droop, bark, leaf, giant ? 0 : 1, giant && len > 6.5);
+			}
+		}
+		crownTop(level, r, tx[tall], pos.getY() + tall, tz[tall], giant, leaf, bark);
+		if (giant && r.nextInt(3) == 0) {   // an old giant whose top broke long ago: two or three new leaders from below the break
+			int split = (int) (tall * (0.8 + r.nextDouble() * 0.06)), leaders = 2 + r.nextInt(2);
+			double ly = r.nextDouble() * Math.PI * 2;
+			for (int i = 0; i < leaders; i++, ly += Math.PI * 2 / leaders + r.nextDouble() * 0.5) {
+				double lean = 0.12 + r.nextDouble() * 0.1, x = tx[split], z = tz[split];
+				int len = 9 + r.nextInt(9);
+				for (int s = 0; s <= len; s++) {
+					x += Math.cos(ly) * lean * (s < 4 ? 2 : 1);
+					z += Math.sin(ly) * lean * (s < 4 ? 2 : 1);
+					double y = pos.getY() + split + s;
+					put(level, BlockPos.containing(x, y, z), bark);
+					if (s < len * 0.5) for (Direction d : Direction.Plane.HORIZONTAL) if (r.nextInt(3) == 0) put(level, BlockPos.containing(x, y, z).relative(d), bark);
+					if (s > 3 && s % 2 == 0) limb(level, r, x, y, z, 0.5, r.nextDouble() * Math.PI * 2, 2 + r.nextDouble() * 2.5, 0.1, 0.08, bark, leaf, 1, false);
+				}
+				crownTop(level, r, x, pos.getY() + split + len + 1, z, false, leaf, bark);
+			}
+		}
+		if (giant) trunkVines(level, r, pos, tx, tz, tr, wide);
+	}
+
+	/**
+	 * One limb from the trunk's skin outwards: up a little, then over and down under its own weight. A thick one is two blocks
+	 * deep where it leaves the trunk and forks twice; needles grow on its outer part as flat sprays.
+	 */
+	private static void limb(WorldGenLevel level, RandomSource r, double cx, double y0, double cz, double from, double yaw, double len,
+			double rise, double droop, BlockState bark, Skin leaf, int depth, boolean thick) {
+		double cos = Math.cos(yaw), sin = Math.sin(yaw);
+		double fork1 = len * (0.45 + r.nextDouble() * 0.1), fork2 = len * (0.72 + r.nextDouble() * 0.1);
+		boolean f1 = false, f2 = false;
+		int step = 0;
+		for (double t = 0; t <= len; t += 0.5, step++) {
+			double x = cx + cos * (from + t), z = cz + sin * (from + t), y = y0 + rise * t - droop * t * t;
+			BlockPos p = BlockPos.containing(x, y, z);
+			if (t < len - 0.7) put(level, p, bark);
+			if (thick && t < len * 0.4) put(level, p.below(), bark);
+			if (leaf != null && t > len * 0.35 && step % 2 == 0) {
+				double size = depth == 0 ? 1.6 + r.nextDouble() * 1.1 : 1.1 + r.nextDouble() * 0.6;
+				flatBall(level, r, x, y + 0.6, z, size, leaf);
+			}
+			if (depth == 0 && !f1 && t >= fork1) {
+				f1 = true;
+				limb(level, r, x, y, z, 0, yaw + 0.6 + r.nextDouble() * 0.4, len * 0.38, rise * 0.6, droop * 1.5, bark, leaf, 1, false);
+			}
+			if (depth == 0 && !f2 && t >= fork2) {
+				f2 = true;
+				limb(level, r, x, y, z, 0, yaw - 0.6 - r.nextDouble() * 0.4, len * 0.3, rise * 0.6, droop * 1.5, bark, leaf, 1, false);
+			}
+		}
+		if (leaf != null) flatBall(level, r, cx + cos * (from + len), y0 + rise * len - droop * len * len + 0.5, cz + sin * (from + len), depth == 0 ? 2.2 : 1.4, leaf);
+	}
+
+	/** The narrow spire at the very top. */
+	private static void crownTop(WorldGenLevel level, RandomSource r, double x, double y, double z, boolean giant, Skin leaf, BlockState bark) {
+		for (int h = -3; h < 4; h++) flatBall(level, r, x, y + h, z, (giant ? 2.6 : 1.9) - (h + 3) * 0.33, leaf);
+		put(level, BlockPos.containing(x, y, z), bark);
+		put(level, BlockPos.containing(x, y + 4, z), Blocks.SPRUCE_LEAVES.defaultBlockState().setValue(LeavesBlock.DISTANCE, 4));
+	}
+
+	/** True when another redwood's trunk already stands within {@code room} blocks, looked for {@code above} blocks up (over the buttresses). */
+	private static boolean crowded(WorldGenLevel level, BlockPos pos, int room, int above) {
+		for (int lift : new int[] {above, above + 8}) {
+			for (int x = -room; x <= room; x++) {
+				for (int z = -room; z <= room; z++) {
+					if (x * x + z * z > room * room) continue;
+					BlockState s = level.getBlockState(pos.offset(x, lift, z));
+					if (s.is(WorldBlocks.REDWOOD_WOOD) || s.is(WorldBlocks.REDWOOD_LOG)) return true;
 				}
 			}
 		}
-		for (int h = 0; h < 4; h++) flatBall(level, r, cx, pos.getY() + tall - 1 + h, cz, 1.9 - h * 0.45, leaf);
-		if (giant) put(level, BlockPos.containing(cx, pos.getY() + tall + 1, cz), bark);
+		return false;
+	}
+
+	/** A few strands of vine climbing the foot of a giant, jungle fashion, on the shady sides of the flutes. */
+	private static void trunkVines(WorldGenLevel level, RandomSource r, BlockPos pos, double[] tx, double[] tz, double[] tr, double wide) {
+		int strands = 2 + r.nextInt(4);
+		for (int i = 0; i < strands; i++) {
+			double yaw = r.nextDouble() * Math.PI * 2;
+			Direction in = Math.abs(Math.cos(yaw)) > Math.abs(Math.sin(yaw)) ? (Math.cos(yaw) > 0 ? Direction.WEST : Direction.EAST)
+					: (Math.sin(yaw) > 0 ? Direction.NORTH : Direction.SOUTH);
+			int top = 8 + r.nextInt(22);
+			for (int h = 1; h < top && h < tr.length; h++) {
+				for (double out = tr[h] + 4; out > 0; out -= 1) {
+					BlockPos p = BlockPos.containing(tx[h] + Math.cos(yaw) * out, pos.getY() + h, tz[h] + Math.sin(yaw) * out);
+					BlockState wall = level.getBlockState(p.relative(in));
+					if (!wall.is(WorldBlocks.REDWOOD_WOOD)) continue;
+					if (level.getBlockState(p).isAir()) set(level, p, Blocks.VINE.defaultBlockState().setValue(side(in), true));
+					break;
+				}
+			}
+		}
+	}
+
+	private static net.minecraft.world.level.block.state.properties.BooleanProperty side(Direction d) {
+		return switch (d) {
+			case NORTH -> BlockStateProperties.NORTH;
+			case SOUTH -> BlockStateProperties.SOUTH;
+			case EAST -> BlockStateProperties.EAST;
+			default -> BlockStateProperties.WEST;
+		};
 	}
 
 	/** An old giant on its side, hollow enough to walk through, mossed on top. */
@@ -283,7 +411,7 @@ public record LandmarkFeature(Kind kind) implements Feature {
 		boolean alongX = r.nextBoolean();
 		int half = 7 + r.nextInt(6);
 		double rad = 2.3 + r.nextDouble() * 0.6;
-		BlockState log = Blocks.MANGROVE_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS, alongX ? Direction.Axis.X : Direction.Axis.Z);
+		BlockState log = WorldBlocks.REDWOOD_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS, alongX ? Direction.Axis.X : Direction.Axis.Z);
 		int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
 		for (int s = -half; s <= half; s += half) {
 			int f = floor(level, pos.getX() + (alongX ? s : 0), pos.getZ() + (alongX ? 0 : s));
@@ -429,7 +557,7 @@ public record LandmarkFeature(Kind kind) implements Feature {
 	private static void redwoodStump(WorldGenLevel level, RandomSource r, BlockPos pos) {
 		double rad = 2 + r.nextDouble() * 1.4;
 		int tall = 2 + r.nextInt(4);
-		BlockState bark = Blocks.MANGROVE_WOOD.defaultBlockState();
+		BlockState bark = WorldBlocks.REDWOOD_WOOD.defaultBlockState();
 		int reach = (int) Math.ceil(rad) + 1;
 		for (int x = -reach; x <= reach; x++) {
 			for (int z = -reach; z <= reach; z++) {

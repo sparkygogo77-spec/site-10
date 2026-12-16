@@ -42,7 +42,9 @@ public class DeepSeasTest implements FabricClientGameTest {
 			s.setSeed(SEED);
 			s.setAllowCommands(true);
 		}).create()) {
-			List<Spot> spots = world.getServer().computeOnServer(this::survey);
+			List<Spot> spots = new ArrayList<>(world.getServer().computeOnServer(this::survey));
+			String only = System.getenv("DEEPSEAS_ONLY");   // BIOMETEN2: e.g. redwood_giants, to picture one place only
+			if (only != null && !only.isBlank()) spots.removeIf(s -> !s.name.startsWith(only));
 			world.getServer().runCommand("gamemode spectator @a");
 			world.getServer().runCommand("gamerule advance_time false");
 			world.getServer().runCommand("gamerule advance_weather false");
@@ -87,6 +89,11 @@ public class DeepSeasTest implements FabricClientGameTest {
 				java.util.Arrays.sort(sorted);
 				fps.append(s.name).append('\t').append(sorted[2]).append('\t').append(sorted[0]).append('\n');   // middle, worst
 				ctx.takeScreenshot("deepseas_" + s.name);
+				if (s.name.equals("redwood_giants_eye")) {   // BIOMETEN2: the same spot looking up the giants, to show their height and limbs
+					world.getServer().runCommand("tp @p " + s.x + " " + s.y + " " + s.z + " " + s.yaw + " -38");
+					ctx.waitTicks(40);
+					ctx.takeScreenshot("deepseas_redwood_giants_up");
+				}
 			}
 			try {
 				Files.writeString(FabricLoader.getInstance().getGameDir().resolve("screenshots/biometen_fps.tsv"), fps);
@@ -211,7 +218,7 @@ public class DeepSeasTest implements FabricClientGameTest {
 			// BIOMETEN: one picture at eye height (1.6 blocks over the ground or sea floor), one wide view from above, both at noon.
 			spots.add(new Spot(b + "_eye", x, floor[i], z, 0, floor[i] < 55 ? 4 : 0));
 			if (floor[i] < 55) spots.add(new Spot(b + "_wide", x, Math.min(floor[i] + 20, 58), z - 22, 0, 32));
-			else spots.add(new Spot(b + "_wide", x, floor[i] + (b.equals("redwood_giants") ? 78 : 42), z - (b.equals("redwood_giants") ? 90 : 60), 0, 30));
+			else spots.add(new Spot(b + "_wide", x, floor[i] + (b.equals("redwood_giants") ? 170 : 42), z - (b.equals("redwood_giants") ? 160 : 60), 0, b.equals("redwood_giants") ? 34 : 30));   // BIOMETEN2: over the taller giants
 		}
 		int edge = -1, isle = -1;
 		for (int i = 0; i < N * N; i++) {

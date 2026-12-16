@@ -95,6 +95,14 @@ public final class DeepSeasBiomeSource extends BiomeSource {
 	private Holder<Biome> pick(int qx, int y, int qz, Climate.TargetPoint at0) {
 		float depth0 = Climate.unquantizeCoord(at0.depth());
 		float floor = 128 * depth0;
+		// BIOMETEN2: the air over one of our land places keeps that place, or the crowns of 110-block redwoods stand in a peak
+		// biome's snow. Vanilla land keeps its own sky (snowy peaks stay snowy).
+		if (floor >= 60 && y > floor) {
+			Holder<Biome> ground = vanilla.value().parameters().findValue(new Climate.TargetPoint(at0.temperature(), at0.humidity(),
+					at0.continentalness(), at0.erosion(), Climate.quantizeCoord(0), at0.weirdness()));
+			ResourceKey<Biome> g = ours(qx, (int) floor, qz, at0, floor, ground);
+			if (g != null) return this.ours.get(g);
+		}
 		Holder<Biome> base = vanilla.value().parameters().findValue(new Climate.TargetPoint(at0.temperature(), at0.humidity(),
 				at0.continentalness(), at0.erosion(), Climate.quantizeCoord(depth0 - y / 128f), at0.weirdness()));
 		if (y < floor - 16) return base;   // underground: caves stay as they are
@@ -122,7 +130,7 @@ public final class DeepSeasBiomeSource extends BiomeSource {
 		if (t > 0.1f && h < 0.05f && (SHORE.contains(b) || c < 0.01f && WARM_LAND.contains(b))) return BASALT;
 		if (b == Biomes.SWAMP ? h > -0.1f : b == Biomes.MANGROVE_SWAMP && w > 0) return GLOW_MARSH;
 		if (t > -0.5f && t < -0.17f && h < -0.02f && OPEN_COOL.contains(b)) return STEPPE;
-		if (t > -0.22f && t < 0.06f && h > 0.08f && WOODS.contains(b)) return REDWOOD;
+		if (t > -0.22f && t < 0.12f && h > 0.02f && WOODS.contains(b)) return REDWOOD;   // BIOMETEN2: wider on the warm, wet side (never into snow), so the giants run as huge treelines
 		if (t > 0.2f && t < 0.5f && h < -0.12f && c > 0.05f && w > 0.04f && WARM_LAND.contains(b)) return BAOBAB;
 		return null;
 	}

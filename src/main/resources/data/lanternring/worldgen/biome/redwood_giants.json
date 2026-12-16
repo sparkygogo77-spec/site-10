@@ -222,6 +222,7 @@
 			"lanternring:fallen_redwood",
 			"lanternring:redwood",
 			"lanternring:young_redwood",
+			"lanternring:redwood_bush",
 			"lanternring:redwood_floor",
 			"lanternring:redwood_ferns",
 			"lanternring:redwood_azalea"
@@ -231,5 +232,5 @@
 		]
 	],
 	"has_precipitation": true,
-	"temperature": 0.5
+	"temperature": 0.85
 }

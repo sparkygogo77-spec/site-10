@@ -226,7 +226,9 @@ FEATURES = {
     'mammoth_bones': (2, landmark('mammoth_bones'), spot(rare=24, dry=True)),
     'fallen_redwood': (9, landmark('fallen_redwood'), spot(rare=7, dry=True)),
     'redwood': (9, landmark('redwood'), spot(2, dry=True)),
-    'young_redwood': (9, landmark('young_redwood'), spot(1, dry=True)),
+    'young_redwood': (9, landmark('young_redwood'), spot(2, dry=True)),
+    # BIOMETEN2: jungle undergrowth between the giants (each giant keeps 12 blocks of room, so the floor is open but never bare).
+    'redwood_bush': (9, 'minecraft:jungle_bush', spot(3, dry=True) + survives('oak_sapling')),
     'glow_cap': (9, landmark('glow_cap'), spot(4, dry=True)),
     'giant_kelp': (9, landmark('giant_kelp'), spot(7)),
     'lantern_stalk': (9, landmark('lantern_stalk'), spot(1)),
@@ -245,7 +247,7 @@ FEATURES = {
     'steppe_tussock': (9, simple(('tall_dry_grass', 6), ('tall_grass', 2), ('short_dry_grass', 3)), patches(6, 16, 6)),
     'steppe_flowers': (9, simple(('cornflower', 2), ('oxeye_daisy', 2), ('allium', 1)), patches(1, 14, 5, rare=3)),
     'steppe_frost': (9, simple(('snow', 1)), patches(1, 60, 6, rare=9)),
-    'redwood_ferns': (9, simple(('large_fern', 4), ('fern', 4), ('moss_carpet', 3)), patches(6, 24, 7)),
+    'redwood_ferns': (9, simple(('large_fern', 6), ('fern', 4), ('moss_carpet', 3)), patches(9, 30, 7)),
     'redwood_azalea': (9, simple(('azalea', 2), ('flowering_azalea', 1)), patches(1, 6, 5, rare=2)),
     'twilight_grass': (9, simple(('tall_seagrass', 1), ('seagrass', 3)), patches(3, 20, 6, water=True)),
     'savanna_grass': (9, simple(('short_dry_grass', 6), ('tall_dry_grass', 5), ('short_grass', 3), ('bush', 1)), patches(8, 20, 7)),
@@ -320,12 +322,12 @@ make('mammoth_steppe', 'plains', ('patch_tall_grass_2', 'trees_plains', 'patch_g
      temperature=0.25, downfall=0.3)
 # B: same giants, but spaced round clearings, stumps and fallen trunks, ferns to the knee, azaleas, spores drifting in the light.
 make('redwood_giants', 'old_growth_pine_taiga', ('trees_old_growth_pine_taiga', 'patch_dead_bush'),
-     ['redwood_stump', 'boulder', 'fallen_redwood', 'redwood', 'young_redwood', 'redwood_floor', 'redwood_ferns', 'redwood_azalea'],
+     ['redwood_stump', 'boulder', 'fallen_redwood', 'redwood', 'young_redwood', 'redwood_bush', 'redwood_floor', 'redwood_ferns', 'redwood_azalea'],
      effects={'grass_color': '#5f9a45', 'foliage_color': '#4f8a3c', 'water_color': '#3f7f9a'},
      attributes={'visual/sky_color': '#b4cfe0', 'visual/fog_color': '#cfdcd2', 'visual/ambient_particles': snow('spore_blossom_air', 0.003),
                  'gameplay/creature_world_gen_spawn_probability': 0.12},
      spawns={'creature': [('fox', 8, 2, 4), ('wolf', 6, 3, 5), ('rabbit', 6, 2, 3), ('chicken', 3, 2, 3), ('frog', 2, 1, 2)]},
-     temperature=0.5, downfall=0.9)
+     temperature=0.85, downfall=0.9)   # BIOMETEN2: warm enough that no snow sits on crowns 200 blocks up
 # D: the columns now step down from the grass into the surf as a causeway; arches offshore, driftwood and pickles in the shallows.
 make('basalt_coast', 'beach', ('flower_default', 'patch_grass_badlands', 'patch_pumpkin', 'disk_sand', 'disk_clay'),
      ['causeway', 'basalt_stack', 'sea_arch', 'driftwood', 'coast_scrub', 'sea_meadow'],
