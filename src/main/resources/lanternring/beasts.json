@@ -1,0 +1,155 @@
+{
+  "_readme": "MODPOLISH (J 16 Dec: 'make my mod as finished as my most polished pieces for everything'). One row per creature of J's in the game, from the take he rated highest (rating). looks: lmob:<file> (assets/lanternring/lmob, vertex colours) or cube:<file> (assets/lanternring/cuberig, pixel-textured boxes), one per look. size: width, height, eye in blocks (his sandbox size: the Builder's glb is 1:1). speed: the walk attribute; run: how much faster it runs; walkBps/runBps: blocks a clip second covers (feet that do not slide). home: land, water (never beaches) or both. hostile: goes for players; shy: keeps away unless cornered (and throws). flee: below this share of health it runs. eats: entity ids it hunts when hungry. weak: body parts a round does most to (BodyPart keys). weight: kg. burrows: blocks it digs down. clips: state -> clip in the model (idle walk run attack hurt death special swim eat). attackSeconds/attackHitAt: the strike clip's length and where in it the blow lands. spawn: weight, min, max (0: never by itself). subpar: out of natural spawning while config/lanternring-mobs.json says subparSpawns false.",
+
+  "trex": {
+    "rating": "7 (victory roar clip; die side 2: 6); body 5 polished. trex_r3_t3a_a101.glb",
+    "looks": ["lmob:trex"], "size": [5.5, 11.5, 10.4],
+    "health": 300, "armour": 10, "toughness": 4, "attack": 26, "reach": 7, "knockback": 2.5,
+    "speed": 0.26, "run": 1.7, "walkBps": 2.6, "runBps": 7.5, "weight": 7000,
+    "home": "land", "hostile": true, "flee": 0,
+    "eats": ["minecraft:cow", "minecraft:sheep", "minecraft:pig", "minecraft:horse", "minecraft:goat", "lanternring:mammoth", "player"],
+    "weak": ["head_left", "head_right", "neck"], "armourWords": "scaled hide", "thinks": "stalks at a walk, runs the last stretch, one huge bite, eats what it kills, roars over it",
+    "biomes": ["minecraft:savanna", "minecraft:savanna_plateau", "minecraft:windswept_savanna", "minecraft:wooded_badlands"],
+    "spawn": [1, 1, 1],
+    "clips": {"idle": "trex_idle", "walk": "trex_walk", "run": "trex_run", "attack": "trex_chase_bite", "hurt": "trex_hurt", "death": "trex_die_side_2", "special": "trex_victory_roar", "eat": "trex_eat", "swim": "trex_swim"},
+    "attackSeconds": 1.4, "attackHitAt": 0.45, "specialSeconds": 4,
+    "sounds": {"ambient": "minecraft:entity.ravager.ambient", "hurt": "minecraft:entity.ravager.hurt", "death": "minecraft:entity.ravager.death", "attack": "minecraft:entity.ravager.attack", "special": "minecraft:entity.ravager.roar", "step": "minecraft:entity.ravager.step"},
+    "pitch": 0.45, "volume": 4,
+    "drops": [["minecraft:bone", 4, 9], ["minecraft:beef", 6, 12], ["minecraft:bone_block", 1, 2]]
+  },
+
+  "theropod": {
+    "rating": "8 (all three: the Death-fix round); lab hybrid clips idle and hurt 8. theropod_t1g_spinosaurus / t2g_carnotaurus / t3g_stalker.glb",
+    "looks": ["cube:theropod_spino", "cube:theropod_carno", "cube:theropod_stalker"], "size": [4.2, 10, 8.5],
+    "health": 150, "armour": 6, "toughness": 2, "attack": 16, "reach": 6, "knockback": 1.5,
+    "speed": 0.3, "run": 1.9, "walkBps": 3, "runBps": 9, "weight": 3500,
+    "home": "land", "hostile": true, "flee": 0.2,
+    "eats": ["minecraft:cow", "minecraft:sheep", "minecraft:pig", "minecraft:salmon", "minecraft:cod", "lanternring:croc", "player"],
+    "weak": ["head_left", "head_right", "neck", "belly"], "armourWords": "pebbled hide, armoured on the stalker", "thinks": "runs prey down, bites and shakes, backs off when it is badly hurt",
+    "biomes": ["minecraft:jungle", "minecraft:sparse_jungle", "minecraft:bamboo_jungle", "minecraft:mangrove_swamp"],
+    "spawn": [2, 1, 2],
+    "clips": {"idle": "spino_idle", "walk": "spino_walk", "run": "spino_run", "attack": "spino_bite", "hurt": "spino_hurt", "death": "spino_death", "special": "spino_roar"},
+    "attackSeconds": 1.5, "attackHitAt": 0.5, "specialSeconds": 3,
+    "sounds": {"ambient": "minecraft:entity.hoglin.ambient", "hurt": "minecraft:entity.ravager.hurt", "death": "minecraft:entity.ravager.death", "attack": "minecraft:entity.evoker_fangs.attack", "special": "minecraft:entity.ravager.roar", "step": "minecraft:entity.ravager.step"},
+    "pitch": 0.7, "volume": 3,
+    "drops": [["minecraft:bone", 3, 6], ["minecraft:beef", 3, 7]]
+  },
+
+  "croc": {
+    "rating": "8 (High walk clip; stalk 7); the r3 Purussaurus. croc_r3_t1.glb",
+    "looks": ["lmob:croc"], "size": [2.8, 1.4, 1.0],
+    "health": 100, "armour": 9, "toughness": 3, "attack": 15, "reach": 3.5, "knockback": 0.6,
+    "speed": 0.17, "run": 2.6, "walkBps": 1.1, "runBps": 4.5, "weight": 3000,
+    "home": "both", "hostile": true, "flee": 0.25,
+    "eats": ["minecraft:cow", "minecraft:sheep", "minecraft:pig", "minecraft:chicken", "minecraft:wolf", "minecraft:salmon", "minecraft:cod", "player"],
+    "weak": ["head_left", "head_right", "belly"], "armourWords": "plated back (rounds glance off the back, not the belly)", "burrows": 1, "thinks": "waits low at the water's edge, bursts out, bites and rolls, drags it under",
+    "biomes": ["minecraft:swamp", "minecraft:mangrove_swamp", "minecraft:river"],
+    "spawn": [3, 1, 1],
+    "clips": {"idle": "croc_idle", "walk": "croc_walk", "run": "croc_stalk", "attack": "croc_bite", "hurt": "croc_hurt", "death": "croc_death", "special": "croc_threat", "swim": "croc_swim", "eat": "croc_death_roll"},
+    "attackSeconds": 1.6, "attackHitAt": 0.4, "specialSeconds": 4,
+    "sounds": {"ambient": "minecraft:entity.hoglin.angry", "hurt": "minecraft:entity.hoglin.hurt", "death": "minecraft:entity.hoglin.death", "attack": "minecraft:entity.evoker_fangs.attack", "special": "minecraft:entity.hoglin.angry", "step": "minecraft:entity.turtle.shamble"},
+    "pitch": 0.5, "volume": 2,
+    "drops": [["minecraft:leather", 2, 5], ["minecraft:beef", 2, 4], ["minecraft:turtle_scute", 0, 2]]
+  },
+
+  "megalodon": {
+    "rating": "no score (J marked the shark line pick; megalodon size answered). megalodon_r3_t1.glb",
+    "looks": ["lmob:megalodon"], "size": [6, 6, 3.5],
+    "health": 280, "armour": 6, "toughness": 2, "attack": 24, "reach": 8, "knockback": 2,
+    "speed": 1.3, "run": 1.8, "walkBps": 3, "runBps": 9, "weight": 50000,
+    "home": "water", "hostile": true, "flee": 0,
+    "eats": ["minecraft:dolphin", "minecraft:squid", "minecraft:glow_squid", "minecraft:cod", "minecraft:salmon", "minecraft:turtle", "lanternring:crab", "player"],
+    "weak": ["head_left", "head_right", "gills", "belly"], "armourWords": "thick hide", "thinks": "circles below, comes up fast for one bite; never leaves the water",
+    "biomes": ["minecraft:deep_ocean", "minecraft:deep_lukewarm_ocean", "minecraft:warm_ocean", "minecraft:deep_cold_ocean"],
+    "spawn": [1, 1, 1],
+    "clips": {"idle": "mega_swim", "walk": "mega_swim", "run": "mega_swim_fast", "swim": "mega_swim", "attack": "mega_bite_lunge", "hurt": "mega_hurt", "death": "mega_death", "special": "mega_breach", "eat": "mega_bite_shake"},
+    "attackSeconds": 1.3, "attackHitAt": 0.5, "specialSeconds": 3,
+    "sounds": {"hurt": "minecraft:entity.guardian.hurt", "death": "minecraft:entity.elder_guardian.death", "attack": "minecraft:entity.evoker_fangs.attack", "special": "minecraft:entity.generic.splash"},
+    "pitch": 0.4, "volume": 3,
+    "drops": [["minecraft:cod", 6, 12], ["minecraft:prismarine_shard", 2, 6], ["minecraft:bone", 2, 5]]
+  },
+
+  "kraken": {
+    "rating": "no score (anim rounds only). kraken_a101.glb",
+    "looks": ["lmob:kraken"], "size": [12, 9, 6],
+    "health": 420, "armour": 4, "toughness": 2, "attack": 22, "reach": 12, "knockback": 1.5,
+    "speed": 0.9, "run": 1.8, "walkBps": 2, "runBps": 7, "weight": 30000,
+    "home": "water", "hostile": true, "flee": 0.15,
+    "eats": ["lanternring:megalodon", "minecraft:dolphin", "minecraft:squid", "minecraft:cod", "minecraft:salmon", "player"],
+    "weak": ["eye_left", "eye_right", "head", "beak"], "armourWords": "none: soft body, thick arms", "thinks": "hides deep, reaches up and grabs, inks and jets off when badly hurt",
+    "biomes": ["minecraft:deep_ocean", "minecraft:deep_frozen_ocean", "minecraft:deep_cold_ocean"],
+    "spawn": [1, 1, 1],
+    "clips": {"idle": "kraken_idle", "walk": "kraken_crawl", "swim": "kraken_swim_glide", "run": "kraken_swim_jet", "attack": "kraken_grab", "hurt": "kraken_hurt", "death": "kraken_death", "special": "kraken_slam_arms", "eat": "kraken_feed"},
+    "attackSeconds": 1.8, "attackHitAt": 0.5, "specialSeconds": 3.5,
+    "sounds": {"ambient": "minecraft:entity.elder_guardian.ambient", "hurt": "minecraft:entity.elder_guardian.hurt", "death": "minecraft:entity.elder_guardian.death", "attack": "minecraft:entity.squid.squirt", "special": "minecraft:entity.glow_squid.squirt"},
+    "pitch": 0.45, "volume": 3,
+    "drops": [["minecraft:ink_sac", 6, 14], ["minecraft:glow_ink_sac", 2, 6], ["minecraft:nautilus_shell", 0, 2]]
+  },
+
+  "bigfoot": {
+    "rating": "no score (my pick A, The Film One, in the six; J pressed nothing lower). bigfoot_film_r1.glb",
+    "looks": ["cube:bigfoot"], "size": [1.1, 2.4, 2.15],
+    "health": 90, "armour": 2, "attack": 12, "reach": 2.2, "knockback": 1.5,
+    "speed": 0.3, "run": 2.0, "walkBps": 1.6, "runBps": 6, "weight": 300,
+    "home": "land", "hostile": false, "shy": true, "flee": 0.3,
+    "eats": ["minecraft:chicken", "minecraft:rabbit", "minecraft:salmon"],
+    "weak": ["head_left", "head_right", "forehead", "neck", "chest"], "armourWords": "thick fur", "thinks": "keeps out of sight; at range it throws rocks, close up it swipes; runs when hurt",
+    "biomes": ["minecraft:old_growth_pine_taiga", "minecraft:old_growth_spruce_taiga", "minecraft:taiga", "minecraft:dark_forest", "minecraft:windswept_forest", "minecraft:grove", "minecraft:snowy_taiga"],
+    "spawn": [1, 1, 1],
+    "clips": {"idle": "idle", "walk": "walk", "run": "run", "attack": "swipe_right", "hurt": "hurt_front", "death": "death_front", "special": "howl", "swim": "swim", "eat": "eat"},
+    "attackSeconds": 1.0, "attackHitAt": 0.5, "specialSeconds": 3.2,
+    "sounds": {"ambient": "minecraft:entity.polar_bear.ambient", "hurt": "minecraft:entity.polar_bear.hurt", "death": "minecraft:entity.polar_bear.death", "attack": "minecraft:entity.player.attack.strong", "special": "minecraft:entity.wolf.howl"},
+    "pitch": 0.6, "volume": 1.5,
+    "drops": [["minecraft:leather", 2, 4], ["minecraft:rabbit_hide", 1, 3]]
+  },
+
+  "lizardman": {
+    "rating": "7 (C Helmet stalker). lizardman_r4_tH.glb",
+    "looks": ["cube:lizardman"], "size": [0.9, 3.4, 3.0],
+    "health": 55, "armour": 5, "attack": 9, "reach": 2.4, "knockback": 0.6,
+    "speed": 0.32, "run": 1.9, "walkBps": 1.8, "runBps": 6.5, "weight": 160,
+    "home": "both", "hostile": true, "flee": 0.25,
+    "eats": ["minecraft:chicken", "minecraft:frog", "minecraft:salmon", "minecraft:cod", "player"],
+    "weak": ["head_left", "head_right", "forehead", "neck"], "armourWords": "helmet scales on the head", "thinks": "stalks through swamp water, rushes, bites and claws",
+    "biomes": ["minecraft:swamp", "minecraft:mangrove_swamp", "minecraft:jungle"],
+    "spawn": [2, 1, 2],
+    "clips": {"idle": "lz_idle", "walk": "lz_walk", "run": "lz_run", "attack": "lz_bite", "hurt": "lz_hurt", "death": "lz_death", "special": "lz_roar", "swim": "lz_swim"},
+    "attackSeconds": 1.0, "attackHitAt": 0.45, "specialSeconds": 2,
+    "sounds": {"ambient": "minecraft:entity.frog.ambient", "hurt": "minecraft:entity.hoglin.hurt", "death": "minecraft:entity.hoglin.death", "attack": "minecraft:entity.evoker_fangs.attack", "special": "minecraft:entity.hoglin.angry"},
+    "pitch": 0.6, "volume": 1.2,
+    "drops": [["minecraft:leather", 1, 3], ["minecraft:turtle_scute", 0, 1]]
+  },
+
+  "crab": {
+    "rating": "6 (F The living wreck; hide and harpoon clips 6). mt_crab_F.glb",
+    "looks": ["cube:crab"], "size": [8, 7.5, 6],
+    "health": 160, "armour": 16, "toughness": 6, "attack": 14, "reach": 7, "knockback": 1.2,
+    "speed": 0.14, "run": 1.7, "walkBps": 1, "runBps": 3, "weight": 6000,
+    "home": "both", "hostile": false, "flee": 0,
+    "eats": ["minecraft:cod", "minecraft:salmon", "minecraft:tropical_fish", "minecraft:turtle"],
+    "weak": ["eye_left", "eye_right", "belly", "mouth"], "armourWords": "a wreck for a shell: rounds glance off it", "thinks": "slow, minds its own; lunges and harpoons what bothers it",
+    "biomes": ["minecraft:beach", "minecraft:stony_shore", "minecraft:warm_ocean", "minecraft:lukewarm_ocean"],
+    "spawn": [1, 1, 1],
+    "clips": {"idle": "crab_idle", "walk": "crab_walk", "run": "crab_sidestep", "attack": "crab_attack_lunge", "hurt": "crab_hurt", "death": "crab_dormant", "special": "crab_harpoon", "swim": "crab_float", "eat": "crab_feed_walk"},
+    "attackSeconds": 3, "attackHitAt": 0.5, "specialSeconds": 6,
+    "sounds": {"hurt": "lanternring:mob.spider_hurt", "death": "minecraft:entity.turtle.death", "attack": "minecraft:entity.zombie.attack_wooden_door", "step": "minecraft:entity.spider.step"},
+    "pitch": 0.5, "volume": 2,
+    "drops": [["minecraft:oak_planks", 4, 10], ["minecraft:turtle_scute", 1, 3], ["minecraft:nautilus_shell", 0, 1]]
+  },
+
+  "cthulhu": {
+    "rating": "7 (B The mountain that walked, tied with A The idol); J set its size 1.70x on 14 Dec. cthulhu_r1_B.glb",
+    "looks": ["cube:cthulhu"], "size": [44, 120, 100],
+    "health": 3000, "armour": 20, "toughness": 12, "attack": 40, "reach": 26, "knockback": 3,
+    "speed": 0.24, "run": 1.4, "walkBps": 6, "runBps": 14, "weight": 9000000,
+    "home": "both", "hostile": true, "boss": true, "flee": 0,
+    "eats": [],
+    "weak": ["head", "eye_left", "eye_right", "mouth"], "armourWords": "hide like the sea floor", "thinks": "the ultimate boss: rises from the deep when called; three phases (swats and stomps; then the mind, the sky and its children; then wrath), a bar, lightning, waves and whispers",
+    "biomes": [], "spawn": [0, 1, 1],
+    "clips": {"idle": "ct_idle", "walk": "ct_walk", "run": "ct_charge", "attack": "ct_swat", "hurt": "ct_hurt", "death": "ct_death", "special": "ct_scream", "swim": "ct_swim"},
+    "attackSeconds": 3.9, "attackHitAt": 0.55, "specialSeconds": 5.5,
+    "sounds": {"ambient": "minecraft:entity.warden.ambient", "hurt": "minecraft:entity.elder_guardian.hurt", "death": "minecraft:entity.wither.death", "attack": "minecraft:entity.warden.attack_impact", "special": "minecraft:entity.warden.roar", "step": "minecraft:entity.warden.step"},
+    "pitch": 0.4, "volume": 8,
+    "drops": [["minecraft:nether_star", 1, 1], ["minecraft:heart_of_the_sea", 2, 3], ["minecraft:trident", 1, 1], ["minecraft:echo_shard", 6, 12], ["minecraft:nautilus_shell", 4, 8]]
+  }
+}

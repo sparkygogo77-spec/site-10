@@ -145,6 +145,12 @@ public class WoundsAllServerTest {
 					e.discard();
 					continue;
 				}
+				// MODPOLISH: Cthulhu floated at the test's height reaches past the top of the world (320), where no round flies;
+				// on the sea floor it stands well under it.
+				if (a.at().y > h.getLevel().getMaxY() - 1) {
+					e.discard();
+					continue;
+				}
 				Vec3 from = a.at().subtract(a.in().scale(1.6));
 				List<BodyMap.Hit> hit = BodyMap.trace(e, from, a.at().add(a.in().scale(0.1)));
 				Ballistics.fire(h.getLevel(), null, Guns.byId("awm"), false, 1, from, a.in());

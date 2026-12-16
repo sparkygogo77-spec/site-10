@@ -123,11 +123,14 @@ public class TubeBorer extends Monster {
 		return false;
 	}
 
-	/** The floor of the tube here, or its own height where there is none. */
+	/**
+	 * The floor of the tube here; off the moon's tubes (an egg in the overworld, a summon) the top of the ground, so it
+	 * lies on it and never hangs in the air (MODPOLISH, J 15 Dec: "still floats in game").
+	 */
 	private double floor(double x, double z) {
 		double[] tube = tube(x, z);
-		if (tube != null && tube[0] < tube[4]) return Math.floor(tube[3] - 5.5) + 1;
-		return getY();
+		if (tube != null) return tube[0] < tube[4] ? Math.floor(tube[3] - 5.5) + 1 : getY();
+		return level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(x), Mth.floor(z));
 	}
 
 	private double @Nullable [] tube(double x, double z) {
@@ -354,6 +357,11 @@ public class TubeBorer extends Monster {
 		if (tickCount % 24 == 0) playSound(SoundEvents.RAVAGER_STEP, 2.4f, 0.4f);
 		if (tickCount % 70 == 0) playSound(SoundEvents.WARDEN_AGITATED, 2.4f, 0.5f);
 		if (lost || wait > 0) return;
+		// Off the moon's tubes it goes under: far prey is reached through the ground, and it comes up beneath it.
+		if (tube(getX(), getZ()) == null && d > 14 && t > 40 && random.nextInt(30) == 0) {
+			setState(DIVE);
+			return;
+		}
 		float off = Math.abs(Mth.wrapDegrees((float) (Mth.atan2(to.z - getZ(), to.x - getX()) * Mth.RAD_TO_DEG) - 90 - getYRot()));
 		if (d < 10.5 && off < 28 && Math.abs(to.y - getY()) < 7) {
 			setState(LUNGE);
@@ -437,7 +445,7 @@ public class TubeBorer extends Monster {
 			dust(level, new Vec3(getX(), floor(getX(), getZ()), getZ()), 12, 1.6);
 			return;
 		}
-		Vec3 to = prey != null && inTube(prey.position()) ? prey.position() : nest;
+		Vec3 to = prey != null && (inTube(prey.position()) || tube(prey.getX(), prey.getZ()) == null) ? prey.position() : nest;
 		if (t < 80) {
 			// Under him, unseen; the floor trembles where it will come up.
 			Vec3 d = new Vec3(to.x - getX(), 0, to.z - getZ());
@@ -534,7 +542,7 @@ public class TubeBorer extends Monster {
 				unheard = 0;
 			}
 			if (state() == SLEEP) setState(LISTEN);
-			if (!dived && getHealth() < getMaxHealth() * 0.4f && state() != STUNNED && MoonWorld.is(level)) {
+			if (!dived && getHealth() < getMaxHealth() * 0.4f && state() != STUNNED) {
 				dived = true;
 				setState(DIVE);
 			}

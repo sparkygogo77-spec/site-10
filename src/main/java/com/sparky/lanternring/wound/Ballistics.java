@@ -187,7 +187,9 @@ public final class Ballistics {
 			Entity body = null;
 			List<BodyMap.Hit> hits = List.of();
 			double best = Double.MAX_VALUE;
-			for (Entity e : b.level.getEntities(b.shooter, new AABB(at, reach).inflate(REACH), x -> target(x) && !b.met.contains(x.getId()))) {
+			List<Entity> near = new java.util.ArrayList<>(b.level.getEntities(b.shooter, new AABB(at, reach).inflate(REACH), x -> target(x) && !b.met.contains(x.getId())));
+			for (Entity g : com.sparky.lanternring.mob.Beast.giants(b.level)) if (!near.contains(g) && g != b.shooter && target(g) && !b.met.contains(g.getId())) near.add(g);
+			for (Entity e : near) {
 				// Players of one zombies game do not hurt each other.
 				if (e instanceof ServerPlayer && b.shooter != null && ZombieGame.of(b.shooter) != null) continue;
 				List<BodyMap.Hit> t = BodyMap.trace(e, at, reach);

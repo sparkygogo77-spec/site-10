@@ -26,9 +26,47 @@ def prim_arrays(g, b, prim):
         C = C[:, :3]
     else:
         m = g["materials"][prim["material"]] if "material" in prim else {}
-        bc = m.get("pbrMetallicRoughness", {}).get("baseColorFactor", [0.5, 0.5, 0.5, 1])[:3]
+        pbr = m.get("pbrMetallicRoughness", {})
+        bc = pbr.get("baseColorFactor", [0.5, 0.5, 0.5, 1])[:3]
         C = np.tile(np.array(bc), (len(P), 1))
+        # MODPOLISH: a textured part takes its colours from its own picture (each corner's pixel), not one flat grey.
+        if "TEXCOORD_0" in at and "baseColorTexture" in pbr:
+            img = texture_image(g, b, g["textures"][pbr["baseColorTexture"]["index"]]["source"])
+            uv = acc_read(g, b, at["TEXCOORD_0"]).astype(np.float64)
+            px = np.clip((uv[:, 0] % 1.0) * img.shape[1], 0, img.shape[1] - 1).astype(int)
+            py = np.clip((uv[:, 1] % 1.0) * img.shape[0], 0, img.shape[0] - 1).astype(int)
+            C = img[py, px, :3] / 255.0 * np.array(bc)
     return P, C, idx
+
+
+_IMAGES = {}
+
+
+def texture_image(g, b, idx):
+    if idx not in _IMAGES:
+        import io
+        from PIL import Image
+        v = g["bufferViews"][g["images"][idx]["bufferView"]]
+        data = b[v.get("byteOffset", 0): v.get("byteOffset", 0) + v["byteLength"]]
+        _IMAGES[idx] = np.array(Image.open(io.BytesIO(data)).convert("RGBA"))
+    return _IMAGES[idx]
+
+
+def under_root(nodes, parent):
+    """MODPOLISH: the creature alone. A Builder glb carries props for its clips (boats it sinks, prey, boulders, splashes,
+    blood) beside a node named *_root; when there is one, only meshes under it are kept."""
+    roots = [i for i, n in enumerate(nodes) if (n.get("name") or "").endswith("_root")]
+    if not roots:
+        return None
+    keep = set()
+    for i in range(len(nodes)):
+        j = i
+        while j >= 0:
+            if j in roots:
+                keep.add(i)
+                break
+            j = parent[j]
+    return keep
 
 
 def cluster(P, C, T, cell):
@@ -100,6 +138,7 @@ def main():
     # MODMOBS2: parts whose node name contains a key keep their own share (tusks and trunk are thin: clustering eats them).
     ap.add_argument("--part-keep", default="", help="e.g. tusk=1.0,trunk=0.8,ear=0.6")
     ap.add_argument("--thicken", default="", help="e.g. tusk=1.6: grow the cross-section of matching parts about their own centre line")
+    ap.add_argument("--all-parts", action="store_true", help="keep the clip props too (boats, prey, boulders)")
     a = ap.parse_args()
     g, b = read_glb(a.src)
     nodes = g["nodes"]
@@ -110,8 +149,10 @@ def main():
         for c in n.get("children", []): parent[c] = i
     meshes = []; mesh_of = {}
     tris_before = tris_after = 0
+    only = None if a.all_parts else under_root(nodes, parent)
     for i, n in enumerate(nodes):
         if "mesh" not in n: continue
+        if only is not None and i not in only: continue
         Ps, Cs, Ts = [], [], []; off = 0
         for pr in g["meshes"][n["mesh"]]["primitives"]:
             P, C, T = prim_arrays(g, b, pr)

@@ -45,7 +45,9 @@ public class MammothRenderer extends EntityRenderer<Mammoth, MammothRenderer.Sta
 	public static void load(String fileSuffix, float exponent, float mulR, float mulG, float mulB, float brightness, int lightFloor) {
 		LmobModel[] fresh = new LmobModel[3];
 		for (int v = 0; v < 3; v++) {
-			fresh[v] = LmobModel.load("/assets/lanternring/lmob/mammoth_t" + new int[] {1, 3, 4}[v] + fileSuffix + ".lmob");
+			// MODPOLISH: the steppe look is the polished r3 J rated 6 (texpolish-mammoth-1), with its own hurt and death clips.
+			String file = v == 0 && fileSuffix.isEmpty() ? "mammoth_r3" : "mammoth_t" + new int[] {1, 3, 4}[v] + fileSuffix;
+			fresh[v] = LmobModel.load("/assets/lanternring/lmob/" + file + ".lmob");
 			// The snow look (variant 2) keeps its frost white: the warm multiplier is for the two brown looks only.
 			fresh[v].style(exponent, v == 2 ? 1f : mulR, v == 2 ? 1f : mulG, v == 2 ? 1f : mulB);
 			for (int c = 0; c < CLIPS.length; c++) {
