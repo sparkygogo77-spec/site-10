@@ -225,6 +225,7 @@ public class LanternRingClient implements ClientModInitializer {
 		OmegaFx.register();
 		// 🩸 BULLETWOUND: shots, wounds, holes and what flies off.
 		com.sparky.lanternring.client.wound.WoundClient.register();
+		com.sparky.lanternring.flight.slam.client.FlySlamClient.register();
 		// 🥤 TOOLKIT: the vending machine's coils, drinks, buttons and bin.
 		com.sparky.lanternring.client.drinks.DrinksClient.register();
 

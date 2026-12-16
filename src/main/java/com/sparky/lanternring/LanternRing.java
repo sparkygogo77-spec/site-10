@@ -87,6 +87,7 @@ public class LanternRing implements ModInitializer {
 		// 🌙 MOONFLIGHT: fly past the build height to the moon and back.
 		com.sparky.lanternring.moon.MoonFlight.register();
 		RingFlight.register();
+		com.sparky.lanternring.flight.slam.FlySlam.register();
 		// 🩸 BULLETWOUND: rounds in the air, wounds, J's hitboxes and rates of fire.
 		com.sparky.lanternring.wound.Ballistics.register();
 		// 🩸 BODIES: bodies stay and react, skinning, swords that catch, the dead everywhere.

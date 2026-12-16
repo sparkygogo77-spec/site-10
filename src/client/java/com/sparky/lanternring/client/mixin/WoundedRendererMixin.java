@@ -23,6 +23,7 @@ public abstract class WoundedRendererMixin {
 		WoundedModel.extract(e, state, partial);
 		com.sparky.lanternring.client.wound.GunPoses.extract(e, state);
 		com.sparky.lanternring.client.toolkit.ToolPoses.extract(e, state);
+		com.sparky.lanternring.flight.slam.client.SlamPoses.extract(e, state, partial);
 	}
 
 	@Inject(method = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V", at = @At("HEAD"))
@@ -32,6 +33,7 @@ public abstract class WoundedRendererMixin {
 
 	@Inject(method = "setupRotations", at = @At("TAIL"))
 	private void lanternring$lieDown(LivingEntityRenderState state, PoseStack stack, float bodyRot, float scale, CallbackInfo ci) {
+		com.sparky.lanternring.flight.slam.client.SlamPoses.lie(state, stack);
 		WoundedModel.lieDown(state, stack);
 		com.sparky.lanternring.client.wound.CorpseClient.lie(state, stack);
 		com.sparky.lanternring.client.wound.SwayClient.lean(state, stack);
