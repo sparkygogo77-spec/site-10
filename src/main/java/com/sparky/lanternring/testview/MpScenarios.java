@@ -264,15 +264,20 @@ public final class MpScenarios {
 			ChainsawItem.set(saw, ChainsawItem.IDLE);
 			a.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, saw);
 		});
-		at(560, "toolkit", () -> a.startUsingItem(net.minecraft.world.InteractionHand.MAIN_HAND));
+		// Held use, as the server runs it each tick (a real client cancels a use the server forces on it: its key is not down).
+		for (int k = 1; k <= 15; k++) {
+			int held = k;
+			at(559 + k, "toolkit", () -> a.getMainHandItem().getItem().onUseTick(level, a, a.getMainHandItem(), 72000 - held));
+		}
 		at(575, "toolkit", () -> {
+			// Held use this tick too: the saw drops back to idle each tick no use is held, so look right after the use tick.
+			a.getMainHandItem().getItem().onUseTick(level, a, a.getMainHandItem(), 72000 - 16);
 			int st = ChainsawItem.state(a.getMainHandItem());
 			check("toolkit: a's chainsaw revs on the server", st >= ChainsawItem.REV, "state " + st);
 			check("toolkit: b still sees a", sees(b, a), "");
 			shot("toolkit_chainsaw");
 		});
 		at(590, "toolkit", () -> {
-			a.releaseUsingItem();
 			ChainsawItem.stop(level, a, a.getMainHandItem(), false);
 		});
 

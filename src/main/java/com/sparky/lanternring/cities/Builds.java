@@ -26,6 +26,12 @@ public final class Builds {
 
 	static final String LAMP = "soul_lantern[hanging=false]", HUNG = "soul_lantern[hanging=true]", CHAIN = "iron_chain[axis=y]", GLOW = "lanternring:hope_lamp";
 
+	/** 🥤 TOOLKIT: a drinks vending machine, both halves, its front the way given (in the building's own directions). */
+	public static void vending(Pen b, int x, int y, int z, String facing) {
+		b.s(x, y, z, "lanternring:vending_machine[facing=" + facing + ",half=lower]");
+		b.s(x, y + 1, z, "lanternring:vending_machine[facing=" + facing + ",half=upper]");
+	}
+
 	/** One storey: posts at the corners and every third block, filled panels between, a beam over it. */
 	private static void storey(Pen b, Look k, int x0, int z0, int x1, int z1, int y, int h, String fill) {
 		for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
@@ -204,6 +210,8 @@ public final class Builds {
 		b.s(w - 2, 1, d - 2, bench);
 		b.spot("work", w - 2, 1, d - 3, 0);
 		b.spot("job:" + job, w - 2, 1, d - 3, 0);
+		// Every other shop has a drinks machine on the street beside its door.
+		if ((b.house & 1) == 0) vending(b, w - 2, 1, -1, "north");
 		// Its yard is the block past the wall, on the side nobody walks.
 		switch (job) {
 			case "farmer" -> {
@@ -326,6 +334,9 @@ public final class Builds {
 			b.s(x, 5, 4, CHAIN);
 			b.s(x, 4, 4, HUNG);
 		}
+		// Two drinks machines under the roof, looking out over the market.
+		vending(b, 4, 1, 1, "north");
+		vending(b, 14, 1, 1, "north");
 		b.walls(8, top - 2, 3, 10, top + 1, 5, k.log + "[axis=y]");
 		b.box(8, top + 2, 3, 10, top + 3, 5, "light_blue_stained_glass");
 		b.box(9, top + 2, 4, 9, top + 3, 4, GLOW);
@@ -342,5 +353,6 @@ public final class Builds {
 		b.box(2, 3, 2, 2, 5, 2, CHAIN);
 		b.s(2, 2, 2, "cauldron");
 		b.spot("well", 2, 1, -1, 0);
+		vending(b, -2, 1, 2, "west");
 	}
 }
