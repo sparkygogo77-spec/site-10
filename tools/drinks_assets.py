@@ -450,7 +450,7 @@ def item_display(boxes, kind="bottle"):
         }
     g = round(min(14.5 / H, 14.5 / (W * 1.15)), 3)
     ty = round(-(cy - 8) * g, 3)
-    hand = round(min(0.62, 8.5 / H), 3)
+    hand = round(min(0.42, 6.0 / H), 3)
     third = round(min(0.55, 7.5 / H), 3)
     return {
         "gui": {"rotation": [15, -30, 0], "translation": [0, ty, 0], "scale": [g, g, g]},
@@ -459,8 +459,8 @@ def item_display(boxes, kind="bottle"):
         "head": {"rotation": [0, 180, 0], "translation": [0, 13, 7], "scale": [1, 1, 1]},
         "thirdperson_righthand": {"rotation": [75, 0, 0], "translation": [0, 1.5, 1.5], "scale": [third, third, third]},
         "thirdperson_lefthand": {"rotation": [75, 0, 0], "translation": [0, 1.5, 1.5], "scale": [third, third, third]},
-        "firstperson_righthand": {"rotation": [0, -20, 4], "translation": [0.5, 2.2, 0.5], "scale": [hand, hand, hand]},
-        "firstperson_lefthand": {"rotation": [0, 20, -4], "translation": [0.5, 2.2, 0.5], "scale": [hand, hand, hand]},
+        "firstperson_righthand": {"rotation": [0, -20, 4], "translation": [-0.5, 4.5, -1.5], "scale": [hand, hand, hand]},
+        "firstperson_lefthand": {"rotation": [0, 20, -4], "translation": [-0.5, 4.5, -1.5], "scale": [hand, hand, hand]},
     }
 
 

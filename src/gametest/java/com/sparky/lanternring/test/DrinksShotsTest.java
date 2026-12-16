@@ -83,17 +83,17 @@ public class DrinksShotsTest implements FabricClientGameTest {
 			});
 			// 1. The six bottles on display, labelled.
 			for (int i = 0; i < 6; i++) {
-				double x = o.getX() + 0.5 + (i - 2.5) * 1.25, y = o.getY() + 1.9, z = o.getZ() + 0.5;
+				double x = o.getX() + 0.5 + (i - 2.5) * 1.25, y = o.getY() + 2.25, z = o.getZ() + 0.5;
 				String id = "lanternring:" + Drink.values()[i].id;
 				server.runCommand("summon minecraft:item_display " + f(x) + " " + f(y) + " " + f(z) + " {item:{id:\"" + id + "\",count:1},item_display:\"gui\",Rotation:[0f,0f],"
 						+ "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[1.15f,1.15f,1.15f]}}");
 				server.runCommand("summon minecraft:text_display " + f(x) + " " + f(y + 0.78) + " " + f(z) + " {text:\"" + (i + 1) + "  " + NAMES[i] + "\",billboard:\"center\",background:1610612736,"
 						+ "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[0.55f,0.55f,0.55f]}}");
-				server.runCommand("summon minecraft:text_display " + f(x) + " " + f(y - 0.95) + " " + f(z) + " {text:\"" + DRINKS[i] + "\",billboard:\"center\",background:1610612736,"
+				server.runCommand("summon minecraft:text_display " + f(x) + " " + f(y - 0.9) + " " + f(z) + " {text:\"" + DRINKS[i] + "\",billboard:\"center\",background:1610612736,"
 						+ "transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[0.42f,0.42f,0.42f]}}");
 			}
 			ctx.waitTicks(30);
-			view(ctx, server, "bottles_six", Vec3.atCenterOf(o).add(0, 1.55, 4.6), Vec3.atCenterOf(o).add(0, 1.4, 0));
+			view(ctx, server, "bottles_six", Vec3.atCenterOf(o).add(0, 1.85, 4.6), Vec3.atCenterOf(o).add(0, 1.75, 0));
 			view(ctx, server, "bottles_six_side", Vec3.atCenterOf(o).add(-3.2, 2.2, 3.6), Vec3.atCenterOf(o).add(-0.5, 1.4, 0));
 			server.runCommand("kill @e[type=minecraft:item_display]");
 			server.runCommand("kill @e[type=minecraft:text_display]");
