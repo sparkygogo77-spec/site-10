@@ -6,6 +6,7 @@
 	"environment": "*",
 	"entrypoints": {
 		"fabric-gametest": [
+			"com.sparky.lanternring.test.FlySlamServerTest",
 			"com.sparky.lanternring.test.MpSyncServerTest",
 			"com.sparky.lanternring.test.SlideSlamServerTest",
 			"com.sparky.lanternring.test.WebGrabGameTest",
@@ -203,6 +204,7 @@
 			"com.sparky.lanternring.test.BlockHolesShotsTest",
 			"com.sparky.lanternring.test.BeastShotsTest",
 			"com.sparky.lanternring.test.Bodies2ShotsTest",
+			"com.sparky.lanternring.test.FlySlamShotsTest",
 			"com.sparky.lanternring.test.BoneyardShotsTest",
 			"com.sparky.lanternring.test.ToolkitShotsTest",
 			"com.sparky.lanternring.test.DrinksShotsTest",

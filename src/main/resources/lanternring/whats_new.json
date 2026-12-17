@@ -2,6 +2,22 @@
 	"_readme": "The What's New book (WhatsNew.java). One entry per player-facing change, newest first within each date. Add new entries at the top with every jar. pass: the Blender pass label as written on the review site, or empty. steps: how to get there, one short line each. triggers: ids passed to WhatsNew.done (server) or sent by the client (lab.<row key>.<value> when a Ring Lab row is set); a trailing * matches any id starting with the rest. No triggers = ticked with Mark done only.",
 	"entries": [
 		{
+			"id": "flyslam_grab_fly",
+			"date": "2026-12-16",
+			"pass": "FLYSLAM · Grab a mob in flight and drag it through the ground",
+			"title": "Fly low into a mob to grab it, drag it through hills, trees and walls, slam it, bury it",
+			"steps": [
+				"Ring flight on, fly low (5 blocks or less) and fast into a zombie or any mob: you catch it and hold it out in front, head first. Dead bodies and players too.",
+				"Look down so it touches the ground: you drag it face down, ploughing a trench and throwing the dirt up beside you. Hills, trees and walls break by your speed and their hardness; each block slows you.",
+				"Hit something that will not break: a pin, crush, splatter or break apart, by how fast you were going.",
+				"Dive steeply into the ground (50 degrees or more): the body is driven in. Stop and it stays where it is, paralysed for a while by how strong it is.",
+				"Every number: /flyslam, and /flyslam set <name> <value> (ops)."
+			],
+			"triggers": [
+				"flyslam.*"
+			]
+		},
+		{
 			"id": "gunplay_specials",
 			"date": "2026-12-16",
 			"pass": "GUNPLAY · Special guns, grenades, wall chalk",
