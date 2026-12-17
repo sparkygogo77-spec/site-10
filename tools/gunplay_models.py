@@ -274,6 +274,50 @@ def common(m, trigger=(0.115, 0.0), flash_x=0.8, flash_y=0.04, case=(0.17, 0.06)
 BLACK, POLY, STEEL, DARK = 0x232427, 0x2D2E31, 0x3B3D40, 0x18191B
 
 
+M16_EYE = 0.114  # 🔭 GUNREFINE4: the line of sight, the peep's hole and the post's tip (gun_parts.json irons.m16 must match)
+
+
+def m16_irons(m, r):
+    """🔭 GUNREFINE4 (J, 17 Dec: "give me this iron sight ... THE IRON SIGHT ON THE RIGHT for the m16"): the real M16A2 sights.
+    The carry handle with the rear sight at its back: a flip plate with a hole you look through (a frame of four boxes round an
+    empty middle, so the post shows through it), the other aperture folded flat behind it, the protective ears either side,
+    the elevation drum under it and the windage knob on the right. Up front the A-frame on the barrel with its post between two
+    ears. The hole's middle and the post's tip are both at M16_EYE, so aiming puts the post in the middle of the peep."""
+    e, h = M16_EYE, 0.0062   # eye line, half the hole: the large aperture, made big enough to read at the game's eye distance (5 px at real size)
+    m.box(r, (0.0, 0.075, -0.012), (0.20, 0.079, 0.012), BLACK)                # top of the upper
+    # carry handle: rear sight housing, front leg, the bar between (below the eye line, with its slot)
+    m.box(r, (0.012, 0.079, -0.0145), (0.064, 0.098, 0.0145), BLACK, "rivet")
+    m.box(r, (0.064, 0.098, -0.008), (0.19, 0.106, 0.008), BLACK)
+    m.box(r, (0.075, 0.1, -0.0085), (0.17, 0.103, 0.0085), DARK)                # the slot on its top
+    m.box(r, (0.165, 0.079, -0.009), (0.20, 0.098, 0.009), BLACK)
+    m.box(r, (0.19, 0.079, -0.007), (0.205, 0.092, 0.007), BLACK)
+    m.box(r, (0.1, 0.079, 0.006), (0.13, 0.098, 0.008), DARK)                  # the handle's window (seen from the side)
+    m.box(r, (0.1, 0.079, -0.008), (0.13, 0.098, -0.006), DARK)
+    # elevation drum (knurled, past both sides) and the windage knob on the right
+    m.box(r, (0.024, 0.093, -0.018), (0.054, 0.1, 0.018), STEEL, "rings")
+    m.box(r, (0.031, 0.104, 0.0145), (0.047, 0.12, 0.022), STEEL, "rings")
+    m.box(r, (0.036, 0.109, 0.022), (0.042, 0.115, 0.025), DARK)
+    # the ears either side of the aperture, standing over it
+    for s in (1, -1):
+        m.box(r, (0.02, 0.1, min(s * 0.0105, s * 0.0145)), (0.058, 0.133, max(s * 0.0105, s * 0.0145)), BLACK)
+    # the flip aperture: a plate with a hole through it; the other aperture lies folded behind
+    a0, a1 = 0.035, 0.04
+    m.box(r, (a0, 0.1, -0.0105), (a1, e - h, 0.0105), STEEL)
+    m.box(r, (a0, e + h, -0.0105), (a1, 0.129, 0.0105), STEEL)
+    m.box(r, (a0, e - h, -0.0105), (a1, e + h, -h), STEEL)
+    m.box(r, (a0, e - h, h), (a1, e + h, 0.0105), STEEL)
+    m.box(r, (0.022, 0.1, -0.009), (0.035, 0.103, 0.009), STEEL)
+    # front sight: the ring on the barrel, the A-frame narrowing up, the ears and the post with its tip on the eye line
+    m.box(r, (0.584, 0.024, -0.012), (0.616, 0.058, 0.012), BLACK)
+    m.box(r, (0.586, 0.058, -0.009), (0.614, 0.074, 0.009), BLACK)
+    m.box(r, (0.589, 0.074, -0.0075), (0.611, 0.088, 0.0075), BLACK)
+    m.box(r, (0.592, 0.088, -0.006), (0.608, 0.098, 0.006), BLACK)
+    for s in (1, -1):
+        m.box(r, (0.593, 0.098, min(s * 0.0045, s * 0.0075)), (0.607, e + 0.01, max(s * 0.0045, s * 0.0075)), BLACK)
+    m.box(r, (0.598, 0.098, -0.0018), (0.602, e, 0.0018), STEEL)
+    m.box(r, (0.59, 0.012, -0.004), (0.606, 0.024, 0.004), BLACK)               # bayonet lug
+
+
 def m16():
     m = Model("gun_m16")
     m.parts["g_root"] = ["", (0, 0, 0), []]
@@ -283,13 +327,11 @@ def m16():
     m.box(r, (-0.30, -0.06, -0.022), (-0.26, 0.06, 0.022), POLY)
     m.box(r, (-0.04, 0.02, -0.014), (0.0, 0.05, 0.014), BLACK)
     m.box(r, (0.0, -0.005, -0.022), (0.30, 0.075, 0.022), BLACK, "rivet")
-    m.box(r, (0.0, 0.075, -0.012), (0.27, 0.088, 0.012), DARK, "rings")
-    m.box(r, (0.03, 0.088, -0.01), (0.06, 0.11, 0.01), DARK)
-    m.box(r, (0.30, 0.0, -0.027), (0.60, 0.075, 0.027), POLY, "vent")
+    m16_irons(m, r)
+    m.box(r, (0.30, 0.0, -0.027), (0.578, 0.075, 0.027), POLY, "vent")
     m.box(r, (0.29, -0.005, -0.03), (0.31, 0.08, 0.03), STEEL)
-    m.box(r, (0.60, 0.032, -0.009), (0.80, 0.05, 0.009), STEEL)
-    m.box(r, (0.585, 0.05, -0.008), (0.61, 0.125, 0.008), BLACK)
-    m.box(r, (0.59, 0.115, -0.012), (0.605, 0.135, 0.012), BLACK)
+    m.box(r, (0.576, 0.01, -0.02), (0.584, 0.066, 0.02), STEEL)  # handguard cap
+    m.box(r, (0.584, 0.032, -0.009), (0.80, 0.05, 0.009), STEEL)
     m.box(r, (0.08, -0.10, -0.016), (0.125, -0.005, 0.016), POLY, "stipple")
     m.box(r, (0.095, -0.045, -0.008), (0.17, -0.038, 0.008), BLACK)
     m.box(r, (0.235, -0.03, -0.023), (0.25, 0.0, 0.023), STEEL)  # mag well lip

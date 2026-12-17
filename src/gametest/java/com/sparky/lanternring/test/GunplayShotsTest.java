@@ -146,6 +146,11 @@ public class GunplayShotsTest implements FabricClientGameTest {
 			});
 			// 3. Each new gun in the hand (HUD back on to draw the hand).
 			ctx.runOnClient(mc -> mc.gui.hud.toggle());
+			// 🔭 GUNREFINE4: the panel and the chat sit in the middle of the view; off, so the guns and the M16's sights show.
+			ctx.runOnClient(mc -> {
+				com.sparky.lanternring.client.PanelSettings.get().shown = false;
+				mc.gui.hud.getChat().clearMessages(false);
+			});
 			for (String g : new String[] {"m16", "lift_gun", "pup_ray", "vacuum_gun", "rift_cannon"}) {
 				server.runOnServer(s -> {
 					ServerPlayer p = me(s);
@@ -154,6 +159,14 @@ public class GunplayShotsTest implements FabricClientGameTest {
 				});
 				ctx.waitTicks(30);
 				shot(ctx, "hand_" + g);
+				if (g.equals("m16")) {
+					// 🔭 GUNREFINE4: down the M16's irons, the front post must sit in the middle of the rear peep's hole.
+					ctx.getInput().holdKey(k -> k.keyUse);
+					ctx.waitTicks(26);
+					shot(ctx, "aim_m16");
+					ctx.getInput().releaseKey(k -> k.keyUse);
+					ctx.waitTicks(10);
+				}
 			}
 			server.runOnServer(s -> {
 				ServerPlayer p = me(s);
