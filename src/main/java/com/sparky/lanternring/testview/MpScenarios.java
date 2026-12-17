@@ -424,12 +424,12 @@ public final class MpScenarios {
 		double[] hurlFrom = {0};
 		at(860, "doom", () -> {
 			com.sparky.lanternring.doom.DoomPowers.stop(a);
-			b.teleportTo(level, a.getX(), a.getY() + 3, a.getZ() + 8, java.util.Set.of(), 0, 0, true);
+			b.teleportTo(level, a.getX(), a.getY() + 0.6, a.getZ() + 8, java.util.Set.of(), 0, 0, true); // in the beam's line (at +3 it passed under his feet)
 			b.getAbilities().mayfly = true;
 			b.getAbilities().flying = true;
 			b.onUpdateAbilities();
 			hurlFrom[0] = a.getZ() + 8;
-			Vec3 aim = new Vec3(a.getX(), a.getY() + 4, a.getZ() + 80);
+			Vec3 aim = new Vec3(a.getX(), a.getEyeY(), a.getZ() + 80);
 			com.sparky.lanternring.doom.DoomPowers.begin(a, com.sparky.lanternring.doom.DoomPowers.Power.GAUNTLET, false, () -> aim);
 		});
 		at(874, "doom", () -> {
