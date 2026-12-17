@@ -363,25 +363,114 @@ public final class MpScenarios {
 		});
 		at(739, "melee", () -> com.sparky.lanternring.melee.Melee.guard(b, false));
 
+		// 🎭 DOOMGAME: a wears Doom's mask and cuts a ravine; b, standing beside, is sent the suit, the beams and the new ground.
+		BlockPos rav = base.offset(0, 0, 40);
+		StringBuilder ravWhy = new StringBuilder();
+		at(740, "doom", () -> {
+			for (int x = -6; x <= 10; x++) for (int z = -10; z <= 5; z++) for (int y = (x >= -5 && x <= 5 && z >= -5 ? -38 : -2); y <= -1; y++) // deep stone to cut, and a floor both stand on
+				level.setBlock(rav.offset(x, y, z), Blocks.STONE.defaultBlockState(), 2);
+			a.teleportTo(level, o.x, o.y, o.z + 32, java.util.Set.of(), 0, 35, true);
+			b.teleportTo(level, o.x + 8, o.y, o.z + 36, java.util.Set.of(), 120, 20, true);
+			com.sparky.lanternring.doom.DoomSuit.wear(a);
+		});
+		at(752, "doom", () -> shot("doom_suit_spreading"));
+		at(775, "doom", () -> {
+			check("doom: a's suit is on", com.sparky.lanternring.doom.DoomSuit.ready(a), "");
+			check("doom: b is sent a (and so the suit)", sees(b, a), "");
+			shot("doom_suit");
+			Vec3 aim = Vec3.atCenterOf(rav.below());
+			com.sparky.lanternring.doom.DoomPowers.begin(a, com.sparky.lanternring.doom.DoomPowers.Power.GAUNTLET, true, () -> aim);
+		});
+		at(795, "doom", () -> {
+			var dc = com.sparky.lanternring.doom.DoomPowers.casting(a);
+			check("doom: a's beam is firing", dc != null, "");
+			ravWhy.append("a at ").append(a.blockPosition().toShortString()).append(", beam lands ")
+					.append(dc == null ? "-" : BlockPos.containing(com.sparky.lanternring.doom.DoomPowers.endA(dc)).toShortString())
+					.append(", top block ").append(level.getBlockState(rav.below()).getBlock().getName().getString())
+					.append(", cut so far ").append(com.sparky.lanternring.doom.DoomCut.cutCount);
+			shot("doom_beam");
+		});
+		at(815, "doom", () -> {
+			com.sparky.lanternring.doom.DoomPowers.stop(a);
+			int cut = 0; // the beam enters the stone's top a little short of the aim, so look at that column and the aim's
+			for (int dz = -3; dz <= 0; dz++) {
+				int here = 0;
+				for (int y = -1; y >= -30; y--) if (level.getBlockState(rav.offset(0, y, dz)).isAir()) here++;
+				cut = Math.max(cut, here);
+			}
+			int[] box = {99, -99, 99, -99, 99, -99, 0};
+			for (int x = -6; x <= 10; x++) for (int z = -10; z <= 5; z++) for (int y = -38; y <= -1; y++) {
+				if (!(x >= -5 && x <= 5 && z >= -5) && y < -2) continue;
+				if (!level.getBlockState(rav.offset(x, y, z)).isAir()) continue;
+				box[0] = Math.min(box[0], x); box[1] = Math.max(box[1], x); box[2] = Math.min(box[2], y); box[3] = Math.max(box[3], y);
+				box[4] = Math.min(box[4], z); box[5] = Math.max(box[5], z); box[6]++;
+			}
+			ravWhy.append(", air ").append(box[6]).append(" in x ").append(box[0]).append("..").append(box[1]).append(" y ").append(box[2]).append("..")
+					.append(box[3]).append(" z ").append(box[4]).append("..").append(box[5]);
+			check("doom: the beam cut a ravine (both see the world)", cut >= 25, cut + " of 30 blocks down are gone; " + ravWhy + ", cut in all " + com.sparky.lanternring.doom.DoomCut.cutCount);
+			b.teleportTo(level, o.x + 8, o.y, o.z + 39, java.util.Set.of(), 90, 50, true); // well back from the lips, which crumble
+		});
+		at(825, "doom", () -> {
+			shot("doom_ravine");
+			Vec3 aim = Vec3.atCenterOf(rav.offset(0, -1, -3));
+			com.sparky.lanternring.doom.DoomPowers.begin(a, com.sparky.lanternring.doom.DoomPowers.Power.TWIN, true, () -> aim);
+		});
+		at(845, "doom", () -> {
+			var c = com.sparky.lanternring.doom.DoomPowers.casting(a);
+			check("doom: twin beams land side by side", c != null && com.sparky.lanternring.doom.DoomPowers.gap(c) > 0.3, c == null ? "no cast" : "gap " + com.sparky.lanternring.doom.DoomPowers.gap(c));
+			shot("doom_twin");
+		});
+		// J, 16 Dec: a flying player the beam meets is hurled far along it, tumbling (DoomHurl; the flips are b's camera).
+		double[] hurlFrom = {0};
+		at(860, "doom", () -> {
+			com.sparky.lanternring.doom.DoomPowers.stop(a);
+			b.teleportTo(level, a.getX(), a.getY() + 3, a.getZ() + 8, java.util.Set.of(), 0, 0, true);
+			b.getAbilities().mayfly = true;
+			b.getAbilities().flying = true;
+			b.onUpdateAbilities();
+			hurlFrom[0] = a.getZ() + 8;
+			Vec3 aim = new Vec3(a.getX(), a.getY() + 4, a.getZ() + 80);
+			com.sparky.lanternring.doom.DoomPowers.begin(a, com.sparky.lanternring.doom.DoomPowers.Power.GAUNTLET, false, () -> aim);
+		});
+		at(874, "doom", () -> {
+			check("doom: the beam hurls the flying player", com.sparky.lanternring.doom.DoomHurl.flying(b), "b at " + b.blockPosition().toShortString());
+			shot("doom_hurl");
+		});
+		at(886, "doom", () -> {
+			com.sparky.lanternring.doom.DoomPowers.stop(a);
+			double went = b.getZ() - hurlFrom[0];
+			check("doom: b is thrown far along the beam", went > 40, Math.round(went) + " blocks; b alive " + b.isAlive() + " at " + b.blockPosition().toShortString());
+			b.getAbilities().flying = false;
+			b.getAbilities().mayfly = b.isCreative();
+			b.onUpdateAbilities();
+			b.teleportTo(level, o.x + 8, o.y, o.z + 32, java.util.Set.of(), 135, 30, true);
+			a.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, ItemStack.EMPTY);
+		});
+		at(896, "doom", () -> {
+			check("doom: mask off, suit off", !com.sparky.lanternring.doom.DoomSuit.on(a), "");
+			check("doom: nobody was kicked", !a.hasDisconnected() && !b.hasDisconnected(), "");
+			shot("doom_suit_off");
+		});
+
 		// 7. One leaves in the middle of a power: a lasso and a beam out, then a is dropped; the server and b carry on.
-		at(740, "drop", () -> {
+		at(900, "drop", () -> {
 			for (ServerPlayer p : List.of(a, b)) {
 				if (MoonTrips.travelling(p)) p.teleportTo(level, o.x, o.y, o.z, java.util.Set.of(), 0, 0, true);
 			}
 		});
-		at(760, "drop", () -> {
+		at(920, "drop", () -> {
 			RingPowers.activate(RingMode.WALL, level, a);
 			RingPowers.beam(level, a, true);
 			MoveGrace.give(a);
 			a.connection.disconnect(Component.literal("MPSYNC: dropped in the middle of a power"));
 		});
-		at(800, "drop", () -> {
+		at(960, "drop", () -> {
 			check("drop: b is still on", !b.hasDisconnected(), "");
 			check("drop: a's move grace is gone", !MoveGrace.active(a), "");
 			check("drop: the server still ticks", server.isRunning(), "");
 			shot("after_drop");
 		});
-		at(820, "end", () -> {
+		at(980, "end", () -> {
 		});
 	}
 

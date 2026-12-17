@@ -8,6 +8,7 @@
 		"fabric-gametest": [
 			"com.sparky.lanternring.test.FlySlamServerTest",
 			"com.sparky.lanternring.test.MpSyncServerTest",
+			"com.sparky.lanternring.test.DoomServerTest",
 			"com.sparky.lanternring.test.SlideSlamServerTest",
 			"com.sparky.lanternring.test.WebGrabGameTest",
 			"com.sparky.lanternring.test.WebShooterServerTest",
@@ -48,6 +49,7 @@
 			"com.sparky.lanternring.test.ViewModelServerTest"
 		],
 		"fabric-client-gametest": [
+			"com.sparky.lanternring.test.DoomPicturesTest",
 			"com.sparky.lanternring.test.RingLabTest",
 			"com.sparky.lanternring.test.WeighTest",
 			"com.sparky.lanternring.test.BodyTableMaker",

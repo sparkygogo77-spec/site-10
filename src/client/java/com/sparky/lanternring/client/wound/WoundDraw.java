@@ -76,7 +76,8 @@ final class WoundDraw {
 		return switch (limb) {
 			case BodyMap.HEAD -> w.head != 0;
 			case BodyMap.JAW -> w.off(BodyPart.JAW);
-			case BodyMap.BODY -> w.dentL + w.dentR > 0;
+			// 🎭 DOOMGAME: a body cut in two by Doom's beam: the half with the legs has no chest.
+			case BodyMap.BODY -> w.dentL + w.dentR > 0 || w.off(BodyPart.CHEST);
 			default -> BodyMap.left(w, limb) < 1;
 		};
 	}
@@ -87,7 +88,9 @@ final class WoundDraw {
 			case BodyMap.HEAD -> s.head().skin(~w.head, at, pose, vc, light, overlay, tint);
 			case BodyMap.JAW -> {
 			}
-			case BodyMap.BODY -> s.dent(w.dentL, w.dentR).quads().draw(at, pose, vc, light, overlay, tint);
+			case BodyMap.BODY -> {
+				if (!w.off(BodyPart.CHEST)) s.dent(w.dentL, w.dentR).quads().draw(at, pose, vc, light, overlay, tint);
+			}
 			default -> s.limb(BodyMap.left(w, limb)).left().draw(at, pose, vc, light, overlay, tint);
 		}
 	}

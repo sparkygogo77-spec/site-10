@@ -83,6 +83,8 @@ public class LanternRingClient implements ClientModInitializer {
 		LanternShift.register(CATEGORY);
 		// ⚡ SUPERSPEED: super speed on C (tap on/off, hold to build, Shift + tap: next feel).
 		SuperSpeedClient.register(CATEGORY);
+		// 🎭 DOOMGAME: the mask key (Z; Shift+Z the next power), Shift + use to cast, the Doom page (O), and all of Doom drawn.
+		com.sparky.lanternring.client.doom.DoomClient.register(CATEGORY);
 
 		// The coordinator book (J, 2026-12-06): Polio's coordinator panel as a book over the game.
 		// J's in-game tools (MCPANEL2): the toggle, screenshot, freeze and Lab keys live in PanelHost.

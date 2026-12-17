@@ -108,6 +108,8 @@ public abstract class CameraMixin {
 			feelPitch += own[0] * k;
 			feelYaw += own[1] * k;
 			feelRoll += own[2] * k;
+			// 🎭 DOOMGAME: hurled by Doom's beam, the view goes head over heels (full turns, in both views).
+			feelPitch += com.sparky.lanternring.client.doom.DoomTumble.pitch(partialTicks);
 		}
 		slideRoll += feelRoll;
 		if (RingShake.pitch == 0f && RingShake.yaw == 0f && RingShake.roll == 0f && tilt == 0f && slideRoll == 0f && feelPitch == 0f && feelYaw == 0f) return;

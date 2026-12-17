@@ -691,7 +691,8 @@ public final class WoundedModel {
 			bend(f, state, b);
 			for (Node n : f.nodes) if (n.part.visible && changed(n, w)) {
 				WoundDraw.Shape s = shape(n, true);
-				if (s != null) WoundDraw.raw(s, n.limb, w, n.place(), pose, vc, light, 0xFFFFFFFF);
+				// 🎭 DOOMGAME: a cut by Doom's beam is singed black (DoomTumble keeps which bodies).
+				if (s != null) WoundDraw.raw(s, n.limb, w, n.place(), pose, vc, light, com.sparky.lanternring.client.doom.DoomTumble.singeTint(b.id()));
 			}
 			if (toModel == null) {
 				WoundDraw.made = null;

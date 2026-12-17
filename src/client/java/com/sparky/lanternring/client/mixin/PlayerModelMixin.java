@@ -60,5 +60,7 @@ public abstract class PlayerModelMixin {
 		com.sparky.lanternring.powers.wild.client.WildMotion.pose((PlayerModel) (Object) this, state);
 		// 🗡 Sword patterns, guard, parry, reel, the quick knife and kneeling to skin.
 		com.sparky.lanternring.client.melee.MeleePoses.pose((PlayerModel) (Object) this, state);
+		// 🎭 DOOMGAME: casting Doom's powers (gauntlet, twin, sphere, nova), over everything else.
+		com.sparky.lanternring.client.doom.DoomPoses.pose((PlayerModel) (Object) this, state, state.id);
 	}
 }

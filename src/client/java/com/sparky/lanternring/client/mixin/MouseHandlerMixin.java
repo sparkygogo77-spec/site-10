@@ -13,12 +13,12 @@ public abstract class MouseHandlerMixin {
 	/** 🔧 GUNBENCH: zoomed in, the mouse turns you as much less as the view is nearer. */
 	@org.spongepowered.asm.mixin.injection.ModifyArg(method = "turnPlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;turn(DD)V"), index = 0)
 	private double lanternring$aimTurn(double x) {
-		return x * com.sparky.lanternring.client.zombies.GunInput.fov();
+		return x * com.sparky.lanternring.client.zombies.GunInput.fov() * com.sparky.lanternring.client.doom.DoomTumble.control();
 	}
 
 	@org.spongepowered.asm.mixin.injection.ModifyArg(method = "turnPlayer", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;turn(DD)V"), index = 1)
 	private double lanternring$aimTilt(double y) {
-		return y * com.sparky.lanternring.client.zombies.GunInput.fov();
+		return y * com.sparky.lanternring.client.zombies.GunInput.fov() * com.sparky.lanternring.client.doom.DoomTumble.control();
 	}
 
 	/**
