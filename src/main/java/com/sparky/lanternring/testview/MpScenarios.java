@@ -392,11 +392,11 @@ public final class MpScenarios {
 		});
 		at(815, "doom", () -> {
 			com.sparky.lanternring.doom.DoomPowers.stop(a);
-			int cut = 0; // the beam enters the stone's top a little short of the aim, so look at that column and the aim's
+			int ravCut = 0; // the beam enters the stone's top a little short of the aim, so look at that column and the aim's
 			for (int dz = -3; dz <= 0; dz++) {
 				int here = 0;
 				for (int y = -1; y >= -30; y--) if (level.getBlockState(rav.offset(0, y, dz)).isAir()) here++;
-				cut = Math.max(cut, here);
+				ravCut = Math.max(ravCut, here);
 			}
 			int[] box = {99, -99, 99, -99, 99, -99, 0};
 			for (int x = -6; x <= 10; x++) for (int z = -10; z <= 5; z++) for (int y = -38; y <= -1; y++) {
@@ -407,7 +407,7 @@ public final class MpScenarios {
 			}
 			ravWhy.append(", air ").append(box[6]).append(" in x ").append(box[0]).append("..").append(box[1]).append(" y ").append(box[2]).append("..")
 					.append(box[3]).append(" z ").append(box[4]).append("..").append(box[5]);
-			check("doom: the beam cut a ravine (both see the world)", cut >= 25, cut + " of 30 blocks down are gone; " + ravWhy + ", cut in all " + com.sparky.lanternring.doom.DoomCut.cutCount);
+			check("doom: the beam cut a ravine (both see the world)", ravCut >= 25, ravCut + " of 30 blocks down are gone; " + ravWhy + ", cut in all " + com.sparky.lanternring.doom.DoomCut.cutCount);
 			b.teleportTo(level, o.x + 8, o.y, o.z + 39, java.util.Set.of(), 90, 50, true); // well back from the lips, which crumble
 		});
 		at(825, "doom", () -> {

@@ -156,7 +156,7 @@ public final class DoomHurl {
 				boolean four = Creatures.of(top).plan() != Creatures.Plan.PERSON;
 				Vector3f b = Corpses.toBody(top.yBodyRot, dir);
 				float[] fall = CorpseState.fall(four, b.x, b.z, level.getRandom().nextBoolean());
-				top.setAttached(CorpseState.TYPE, new CorpseState((int) fall[0], fall[1], 0.6f, top.yBodyRot, level.getGameTime(), 0));
+				top.setAttached(CorpseState.TYPE, new CorpseState((int) fall[0], fall[1], 0.6f, top.yBodyRot, level.getGameTime(), 0, 0f));
 				top.setHealth(0);
 				top.setNoGravity(false);
 				top.refreshDimensions();
