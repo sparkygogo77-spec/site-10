@@ -51,7 +51,7 @@ public class WildPowersServerTest {
 	private static synchronized BlockPos ground(GameTestHelper h) {
 		ServerLevel level = h.getLevel();
 		WildSettings.defaults();
-		BlockPos o = new BlockPos(-61008 - 160 * made++, 150, -31008);
+		BlockPos o = new BlockPos(-66008 - 160 * made++, 150, -46008);
 		for (int x = (o.getX() - 48) >> 4; x <= (o.getX() + 48) >> 4; x++) for (int z = (o.getZ() - 48) >> 4; z <= (o.getZ() + 48) >> 4; z++) level.setChunkForced(x, z, true);
 		for (BlockPos p : BlockPos.betweenClosed(o.offset(-20, -8, -20), o.offset(20, 40, 20)))
 			level.setBlock(p, p.getY() < o.getY() - 5 ? Blocks.STONE.defaultBlockState() : p.getY() < o.getY() ? Blocks.DIRT.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);

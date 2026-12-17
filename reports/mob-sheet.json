@@ -7033,7 +7033,7 @@
         "known": true
       },
       "traits": {
-        "weight": 124.54499,
+        "weight": 77.16375,
         "speed": 4.0,
         "armour": "",
         "turns": 0.0,
@@ -7098,7 +7098,7 @@
         "known": true
       },
       "traits": {
-        "weight": 121.67999,
+        "weight": 91.259995,
         "speed": 4.0,
         "armour": "",
         "turns": 0.0,
@@ -7163,7 +7163,7 @@
         "known": true
       },
       "traits": {
-        "weight": 1520.6401,
+        "weight": 1140.4801,
         "speed": 4.0,
         "armour": "",
         "turns": 0.0,
@@ -7215,6 +7215,267 @@
       "kind": "other",
       "brain": "head_left",
       "health": 120.0,
+      "keepsBody": true,
+      "skinnable": true
+    },
+    "lanternring:brood_queen": {
+      "creature": {
+        "plan": "spider",
+        "hide": 0.4,
+        "flinch": 0.8,
+        "stuff": "chitin",
+        "blood": "3E7C86",
+        "brain": true,
+        "known": true
+      },
+      "traits": {
+        "weight": 739.81433,
+        "speed": 4.0,
+        "armour": "",
+        "turns": 0.0,
+        "weak": [
+          "head_left",
+          "head_right"
+        ],
+        "burrows": 0,
+        "eats": "",
+        "thinks": "",
+        "leather": [
+          1,
+          2,
+          2
+        ],
+        "written": false
+      },
+      "hearts": {
+        "head_left": 8.0,
+        "head_right": 8.0,
+        "forehead": 8.0,
+        "crown": 8.0,
+        "jaw": 5.0,
+        "head_back": 8.0,
+        "neck": 6.0,
+        "chest": 4.0,
+        "side_left": 3.0,
+        "side_right": 3.0,
+        "belly": 3.0,
+        "upper_arm_left": 2.5,
+        "upper_arm_right": 2.5,
+        "lower_arm_left": 2.5,
+        "lower_arm_right": 2.5,
+        "hand_left": 1.5,
+        "hand_right": 1.5,
+        "upper_leg_left": 2.5,
+        "upper_leg_right": 2.5,
+        "lower_leg_left": 2.5,
+        "lower_leg_right": 2.5,
+        "foot_left": 1.5,
+        "foot_right": 1.5,
+        "tail": 1.0,
+        "wing_left": 1.5,
+        "wing_right": 1.5,
+        "trunk": 2.0,
+        "horn": 0.5,
+        "shell": 2.0
+      },
+      "kind": "other",
+      "brain": "head_left",
+      "health": 420.0,
+      "keepsBody": true,
+      "skinnable": true
+    },
+    "lanternring:egg_sac": {
+      "creature": {
+        "plan": "blob",
+        "hide": 0.0,
+        "flinch": 1.2,
+        "stuff": "slime",
+        "blood": "none",
+        "brain": false,
+        "known": true
+      },
+      "traits": {
+        "weight": 104.04001,
+        "speed": 4.0,
+        "armour": "",
+        "turns": 0.0,
+        "weak": [
+          "head_left",
+          "head_right"
+        ],
+        "burrows": 0,
+        "eats": "",
+        "thinks": "",
+        "leather": [
+          1,
+          2
+        ],
+        "written": false
+      },
+      "hearts": {
+        "head_left": 8.0,
+        "head_right": 8.0,
+        "forehead": 8.0,
+        "crown": 8.0,
+        "jaw": 5.0,
+        "head_back": 8.0,
+        "neck": 6.0,
+        "chest": 4.0,
+        "side_left": 3.0,
+        "side_right": 3.0,
+        "belly": 3.0,
+        "upper_arm_left": 2.5,
+        "upper_arm_right": 2.5,
+        "lower_arm_left": 2.5,
+        "lower_arm_right": 2.5,
+        "hand_left": 1.5,
+        "hand_right": 1.5,
+        "upper_leg_left": 2.5,
+        "upper_leg_right": 2.5,
+        "lower_leg_left": 2.5,
+        "lower_leg_right": 2.5,
+        "foot_left": 1.5,
+        "foot_right": 1.5,
+        "tail": 1.0,
+        "wing_left": 1.5,
+        "wing_right": 1.5,
+        "trunk": 2.0,
+        "horn": 0.5,
+        "shell": 2.0
+      },
+      "kind": "other",
+      "brain": "none",
+      "health": 10.0,
+      "keepsBody": true,
+      "skinnable": true
+    },
+    "lanternring:silk_cocoon": {
+      "creature": {
+        "plan": "person",
+        "hide": 0.0,
+        "flinch": 1.0,
+        "stuff": "flesh",
+        "blood": "9C1410",
+        "brain": true,
+        "known": true
+      },
+      "traits": {
+        "weight": 111.71999,
+        "speed": 4.0,
+        "armour": "",
+        "turns": 0.0,
+        "weak": [
+          "head_left",
+          "head_right"
+        ],
+        "burrows": 0,
+        "eats": "",
+        "thinks": "",
+        "leather": [
+          1,
+          2
+        ],
+        "written": false
+      },
+      "hearts": {
+        "head_left": 8.0,
+        "head_right": 8.0,
+        "forehead": 8.0,
+        "crown": 8.0,
+        "jaw": 5.0,
+        "head_back": 8.0,
+        "neck": 6.0,
+        "chest": 4.0,
+        "side_left": 3.0,
+        "side_right": 3.0,
+        "belly": 3.0,
+        "upper_arm_left": 2.0,
+        "upper_arm_right": 2.0,
+        "lower_arm_left": 2.0,
+        "lower_arm_right": 2.0,
+        "hand_left": 1.0,
+        "hand_right": 1.0,
+        "upper_leg_left": 2.5,
+        "upper_leg_right": 2.5,
+        "lower_leg_left": 2.5,
+        "lower_leg_right": 2.5,
+        "foot_left": 1.5,
+        "foot_right": 1.5,
+        "tail": 1.0,
+        "wing_left": 1.5,
+        "wing_right": 1.5,
+        "trunk": 2.0,
+        "horn": 0.5,
+        "shell": 2.0
+      },
+      "kind": "other",
+      "brain": "head_left",
+      "health": 10.0,
+      "keepsBody": true,
+      "skinnable": true
+    },
+    "lanternring:web_wrap": {
+      "creature": {
+        "plan": "person",
+        "hide": 0.0,
+        "flinch": 1.0,
+        "stuff": "flesh",
+        "blood": "9C1410",
+        "brain": true,
+        "known": true
+      },
+      "traits": {
+        "weight": 194.4,
+        "speed": 4.0,
+        "armour": "",
+        "turns": 0.0,
+        "weak": [
+          "head_left",
+          "head_right"
+        ],
+        "burrows": 0,
+        "eats": "",
+        "thinks": "",
+        "leather": [
+          1,
+          2
+        ],
+        "written": false
+      },
+      "hearts": {
+        "head_left": 8.0,
+        "head_right": 8.0,
+        "forehead": 8.0,
+        "crown": 8.0,
+        "jaw": 5.0,
+        "head_back": 8.0,
+        "neck": 6.0,
+        "chest": 4.0,
+        "side_left": 3.0,
+        "side_right": 3.0,
+        "belly": 3.0,
+        "upper_arm_left": 2.0,
+        "upper_arm_right": 2.0,
+        "lower_arm_left": 2.0,
+        "lower_arm_right": 2.0,
+        "hand_left": 1.0,
+        "hand_right": 1.0,
+        "upper_leg_left": 2.5,
+        "upper_leg_right": 2.5,
+        "lower_leg_left": 2.5,
+        "lower_leg_right": 2.5,
+        "foot_left": 1.5,
+        "foot_right": 1.5,
+        "tail": 1.0,
+        "wing_left": 1.5,
+        "wing_right": 1.5,
+        "trunk": 2.0,
+        "horn": 0.5,
+        "shell": 2.0
+      },
+      "kind": "other",
+      "brain": "head_left",
+      "health": 20.0,
       "keepsBody": true,
       "skinnable": true
     },
@@ -7748,7 +8009,7 @@
         "known": true
       },
       "traits": {
-        "weight": 84.240005,
+        "weight": 131.41441,
         "speed": 4.0,
         "armour": "",
         "turns": 0.0,
@@ -7799,6 +8060,268 @@
       "kind": "villager",
       "brain": "head_left",
       "health": 40.0,
+      "keepsBody": true,
+      "skinnable": true
+    },
+    "lanternring:siege_walker": {
+      "creature": {
+        "plan": "person",
+        "hide": 0.0,
+        "flinch": 1.0,
+        "stuff": "dry",
+        "blood": "none",
+        "brain": true,
+        "known": true
+      },
+      "traits": {
+        "weight": 131.41441,
+        "speed": 4.0,
+        "armour": "",
+        "turns": 0.0,
+        "weak": [
+          "head_left",
+          "head_right"
+        ],
+        "burrows": 0,
+        "eats": "",
+        "thinks": "",
+        "leather": [
+          1,
+          2
+        ],
+        "written": false
+      },
+      "hearts": {
+        "head_left": 8.0,
+        "head_right": 8.0,
+        "forehead": 8.0,
+        "crown": 8.0,
+        "jaw": 5.0,
+        "head_back": 8.0,
+        "neck": 6.0,
+        "chest": 4.0,
+        "side_left": 3.0,
+        "side_right": 3.0,
+        "belly": 3.0,
+        "upper_arm_left": 2.0,
+        "upper_arm_right": 2.0,
+        "lower_arm_left": 2.0,
+        "lower_arm_right": 2.0,
+        "hand_left": 1.0,
+        "hand_right": 1.0,
+        "upper_leg_left": 2.5,
+        "upper_leg_right": 2.5,
+        "lower_leg_left": 2.5,
+        "lower_leg_right": 2.5,
+        "foot_left": 1.5,
+        "foot_right": 1.5,
+        "tail": 1.0,
+        "wing_left": 1.5,
+        "wing_right": 1.5,
+        "trunk": 2.0,
+        "horn": 0.5,
+        "shell": 2.0
+      },
+      "kind": "zombie",
+      "brain": "head_left",
+      "health": 26.0,
+      "keepsBody": true,
+      "skinnable": true
+    },
+    "lanternring:siege_runner": {
+      "creature": {
+        "plan": "giant",
+        "hide": 1.2,
+        "flinch": 0.1,
+        "stuff": "light",
+        "blood": "none",
+        "brain": false,
+        "known": true
+      },
+      "traits": {
+        "weight": 460.19525,
+        "speed": 4.0,
+        "armour": "",
+        "turns": 0.0,
+        "weak": [
+          "head_left",
+          "head_right"
+        ],
+        "burrows": 0,
+        "eats": "",
+        "thinks": "",
+        "leather": [
+          1,
+          2,
+          2
+        ],
+        "written": false
+      },
+      "hearts": {
+        "head_left": 8.0,
+        "head_right": 8.0,
+        "forehead": 8.0,
+        "crown": 8.0,
+        "jaw": 5.0,
+        "head_back": 8.0,
+        "neck": 6.0,
+        "chest": 4.0,
+        "side_left": 3.0,
+        "side_right": 3.0,
+        "belly": 3.0,
+        "upper_arm_left": 2.0,
+        "upper_arm_right": 2.0,
+        "lower_arm_left": 2.0,
+        "lower_arm_right": 2.0,
+        "hand_left": 1.0,
+        "hand_right": 1.0,
+        "upper_leg_left": 2.5,
+        "upper_leg_right": 2.5,
+        "lower_leg_left": 2.5,
+        "lower_leg_right": 2.5,
+        "foot_left": 1.5,
+        "foot_right": 1.5,
+        "tail": 1.0,
+        "wing_left": 1.5,
+        "wing_right": 1.5,
+        "trunk": 2.0,
+        "horn": 0.5,
+        "shell": 2.0
+      },
+      "kind": "other",
+      "brain": "none",
+      "health": 44.0,
+      "keepsBody": true,
+      "skinnable": true
+    },
+    "lanternring:siege_brute": {
+      "creature": {
+        "plan": "person",
+        "hide": 0.0,
+        "flinch": 1.0,
+        "stuff": "dry",
+        "blood": "none",
+        "brain": true,
+        "known": true
+      },
+      "traits": {
+        "weight": 131.41441,
+        "speed": 4.0,
+        "armour": "",
+        "turns": 0.0,
+        "weak": [
+          "head_left",
+          "head_right"
+        ],
+        "burrows": 0,
+        "eats": "",
+        "thinks": "",
+        "leather": [
+          1,
+          2
+        ],
+        "written": false
+      },
+      "hearts": {
+        "head_left": 8.0,
+        "head_right": 8.0,
+        "forehead": 8.0,
+        "crown": 8.0,
+        "jaw": 5.0,
+        "head_back": 8.0,
+        "neck": 6.0,
+        "chest": 4.0,
+        "side_left": 3.0,
+        "side_right": 3.0,
+        "belly": 3.0,
+        "upper_arm_left": 2.0,
+        "upper_arm_right": 2.0,
+        "lower_arm_left": 2.0,
+        "lower_arm_right": 2.0,
+        "hand_left": 1.0,
+        "hand_right": 1.0,
+        "upper_leg_left": 2.5,
+        "upper_leg_right": 2.5,
+        "lower_leg_left": 2.5,
+        "lower_leg_right": 2.5,
+        "foot_left": 1.5,
+        "foot_right": 1.5,
+        "tail": 1.0,
+        "wing_left": 1.5,
+        "wing_right": 1.5,
+        "trunk": 2.0,
+        "horn": 0.5,
+        "shell": 2.0
+      },
+      "kind": "zombie",
+      "brain": "head_left",
+      "health": 320.0,
+      "keepsBody": true,
+      "skinnable": true
+    },
+    "lanternring:siege_ram": {
+      "creature": {
+        "plan": "thing",
+        "hide": 0.0,
+        "flinch": 0.0,
+        "stuff": "wood",
+        "blood": "none",
+        "brain": false,
+        "known": true
+      },
+      "traits": {
+        "weight": 1784.6399,
+        "speed": 4.0,
+        "armour": "",
+        "turns": 0.0,
+        "weak": [
+          "head_left",
+          "head_right"
+        ],
+        "burrows": 0,
+        "eats": "",
+        "thinks": "",
+        "leather": [
+          1,
+          2,
+          2
+        ],
+        "written": false
+      },
+      "hearts": {
+        "head_left": 8.0,
+        "head_right": 8.0,
+        "forehead": 8.0,
+        "crown": 8.0,
+        "jaw": 5.0,
+        "head_back": 8.0,
+        "neck": 6.0,
+        "chest": 4.0,
+        "side_left": 3.0,
+        "side_right": 3.0,
+        "belly": 3.0,
+        "upper_arm_left": 2.5,
+        "upper_arm_right": 2.5,
+        "lower_arm_left": 2.5,
+        "lower_arm_right": 2.5,
+        "hand_left": 1.5,
+        "hand_right": 1.5,
+        "upper_leg_left": 2.5,
+        "upper_leg_right": 2.5,
+        "lower_leg_left": 2.5,
+        "lower_leg_right": 2.5,
+        "foot_left": 1.5,
+        "foot_right": 1.5,
+        "tail": 1.0,
+        "wing_left": 1.5,
+        "wing_right": 1.5,
+        "trunk": 2.0,
+        "horn": 0.5,
+        "shell": 2.0
+      },
+      "kind": "other",
+      "brain": "none",
+      "health": 160.0,
       "keepsBody": true,
       "skinnable": true
     },
@@ -7867,6 +8390,71 @@
       "keepsBody": true,
       "skinnable": false
     },
+    "lanternring:doom_boss": {
+      "creature": {
+        "plan": "person",
+        "hide": 0.0,
+        "flinch": 1.0,
+        "stuff": "flesh",
+        "blood": "9C1410",
+        "brain": true,
+        "known": true
+      },
+      "traits": {
+        "weight": 177.81119,
+        "speed": 4.0,
+        "armour": "",
+        "turns": 0.0,
+        "weak": [
+          "head_left",
+          "head_right"
+        ],
+        "burrows": 0,
+        "eats": "",
+        "thinks": "",
+        "leather": [
+          1,
+          2
+        ],
+        "written": false
+      },
+      "hearts": {
+        "head_left": 8.0,
+        "head_right": 8.0,
+        "forehead": 8.0,
+        "crown": 8.0,
+        "jaw": 5.0,
+        "head_back": 8.0,
+        "neck": 6.0,
+        "chest": 4.0,
+        "side_left": 3.0,
+        "side_right": 3.0,
+        "belly": 3.0,
+        "upper_arm_left": 2.0,
+        "upper_arm_right": 2.0,
+        "lower_arm_left": 2.0,
+        "lower_arm_right": 2.0,
+        "hand_left": 1.0,
+        "hand_right": 1.0,
+        "upper_leg_left": 2.5,
+        "upper_leg_right": 2.5,
+        "lower_leg_left": 2.5,
+        "lower_leg_right": 2.5,
+        "foot_left": 1.5,
+        "foot_right": 1.5,
+        "tail": 1.0,
+        "wing_left": 1.5,
+        "wing_right": 1.5,
+        "trunk": 2.0,
+        "horn": 0.5,
+        "shell": 2.0
+      },
+      "kind": "other",
+      "brain": "head_left",
+      "health": 700.0,
+      "keepsBody": true,
+      "skinnable": true
+    },
     "lanternring:dust_hopper": {
       "creature": {
         "plan": "quad",
@@ -7878,7 +8466,7 @@
         "known": true
       },
       "traits": {
-        "weight": 41.04,
+        "weight": 31.1904,
         "speed": 4.0,
         "armour": "",
         "turns": 0.0,
@@ -7942,7 +8530,7 @@
         "known": true
       },
       "traits": {
-        "weight": 324.0,
+        "weight": 243.00002,
         "speed": 4.0,
         "armour": "",
         "turns": 0.0,
@@ -7955,7 +8543,6 @@
         "thinks": "",
         "leather": [
           1,
-          2,
           2
         ],
         "written": false
@@ -8008,7 +8595,7 @@
         "known": true
       },
       "traits": {
-        "weight": 225.06,
+        "weight": 152.22241,
         "speed": 4.0,
         "armour": "",
         "turns": 0.0,
@@ -8073,7 +8660,7 @@
         "known": true
       },
       "traits": {
-        "weight": 1213.8,
+        "weight": 1199.52,
         "speed": 4.0,
         "armour": "",
         "turns": 0.0,
