@@ -8,7 +8,7 @@ import fs from "node:fs";
 
 const [src, dst = src] = process.argv.slice(2);
 /** Allowed error in blocks for each level, near first. LmobModel.LOD_FROM holds the distances. */
-const ERR = [0.006, 0.07, 0.14, 0.25];
+const ERR = process.env.LMOB_ERR ? process.env.LMOB_ERR.split(",").map(Number) : [0.006, 0.07, 0.14, 0.25]; // SEAPOLISH: LMOB_ERR=0.02,0.07,0.14,0.25 for a lighter near model
 
 const b = fs.readFileSync(src);
 if (b.readUInt32LE(0) !== 0x31424d4c) { console.log(`${src}: not an LMB1 file (already lightened?), left alone`); process.exit(0); }

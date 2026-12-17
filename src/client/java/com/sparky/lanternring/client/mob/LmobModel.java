@@ -26,6 +26,8 @@ public final class LmobModel {
 		final float[][] times;
 		final float[][] vals;
 		public boolean loop;
+		/** SEAPOLISH: the lowest the model reaches anywhere in this clip, in model blocks (NaN until asked). */
+		float lowest = Float.NaN;
 
 		Clip(String name, float duration, int nodes) {
 			this.name = name;
@@ -55,6 +57,8 @@ public final class LmobModel {
 	private final int[][] used;
 	/** Per part: how far its farthest vertex lies from its own origin, on one axis. */
 	private final float[] reach;
+	/** Per part: its box in its own space (SEAPOLISH: for {@link #lowest}). */
+	private final float[][] lo, hi;
 	public final Clip[] clips;
 
 	// scratch (one model is drawn on the render thread only)
@@ -77,6 +81,16 @@ public final class LmobModel {
 		argb = new int[pos.length][];
 		reach = new float[pos.length];
 		for (int m = 0; m < pos.length; m++) for (float v : pos[m]) reach[m] = Math.max(reach[m], Math.abs(v));
+		lo = new float[pos.length][3];
+		hi = new float[pos.length][3];
+		for (int m = 0; m < pos.length; m++) {
+			java.util.Arrays.fill(lo[m], Float.MAX_VALUE);
+			java.util.Arrays.fill(hi[m], -Float.MAX_VALUE);
+			for (int v = 0; v < pos[m].length; v++) {
+				lo[m][v % 3] = Math.min(lo[m][v % 3], pos[m][v]);
+				hi[m][v % 3] = Math.max(hi[m][v % 3], pos[m][v]);
+			}
+		}
 		int most = 0;
 		for (float[] p : pos) most = Math.max(most, p.length / 3);
 		drawn = new float[most * 6];
@@ -107,7 +121,9 @@ public final class LmobModel {
 			if (in == null) throw new IOException("missing " + resource);
 			ByteBuffer b = ByteBuffer.wrap(in.readAllBytes()).order(ByteOrder.LITTLE_ENDIAN);
 			int magic = b.getInt();
-			boolean levelled = magic == 0x32424D4C;
+			// SEAPOLISH: LMB3 is LMB2 with its clips packed in shorts (tools/lmob_keys.mjs): a quarter of the bytes.
+			boolean packed = magic == 0x33424D4C;
+			boolean levelled = packed || magic == 0x32424D4C;
 			if (!levelled && magic != 0x31424D4C) throw new IOException("not an lmob");
 			int n = b.getShort() & 0xFFFF;
 			int[] parent = new int[n], meshOf = new int[n];
@@ -161,10 +177,23 @@ public final class LmobModel {
 				for (int c = 0; c < chs; c++) {
 					int node = b.getShort() & 0xFFFF, path = b.get() & 0xFF, keys = b.getShort() & 0xFFFF;
 					float[] t = new float[keys];
-					for (int k = 0; k < keys; k++) t[k] = b.getFloat();
 					int w = path == 1 ? 4 : 3;
 					float[] v = new float[keys * w];
-					for (int k = 0; k < v.length; k++) v[k] = b.getFloat();
+					if (packed) {
+						// times: the channel's last time, then each as a share of it; turns: unit quaternions times 32767;
+						// places and sizes: low corner and span, then each as a share of the span.
+						float last = b.getFloat();
+						for (int k = 0; k < keys; k++) t[k] = (b.getShort() & 0xFFFF) / 65535f * last;
+						if (path == 1) {
+							for (int k = 0; k < v.length; k++) v[k] = b.getShort() / 32767f;
+						} else {
+							float[] lo = {b.getFloat(), b.getFloat(), b.getFloat()}, span = {b.getFloat(), b.getFloat(), b.getFloat()};
+							for (int k = 0; k < v.length; k++) v[k] = lo[k % 3] + (b.getShort() & 0xFFFF) / 65535f * span[k % 3];
+						}
+					} else {
+						for (int k = 0; k < keys; k++) t[k] = b.getFloat();
+						for (int k = 0; k < v.length; k++) v[k] = b.getFloat();
+					}
 					tm[c] = t;
 					vl[c] = v;
 					chan[node * 3 + path] = c;
@@ -336,6 +365,45 @@ public final class LmobModel {
 			else w.identity();
 			w.translate(r[0], r[1], r[2]).rotate(qa.set(r[3], r[4], r[5], r[6]).normalize()).scale(r[7], r[8], r[9]);
 		}
+	}
+
+	/**
+	 * SEAPOLISH (J: "no clipping through the seabed"): the lowest point any part reaches through the clip, from its parts' boxes
+	 * at sixteen moments, in model blocks from its feet. The renderer lifts the model by it, so arms that dip under the
+	 * feet in a clip lie on the seabed instead of through it. Poses the model: pose again before drawing.
+	 */
+	public float lowest(Clip c) {
+		if (c == null) c = empty == null ? (empty = new Clip("rest", 0, n)) : empty;
+		if (!Float.isNaN(c.lowest)) return c.lowest;
+		float low = Float.MAX_VALUE;
+		for (int i = 0; i < 16; i++) {
+			pose(c, c.duration * i / 16f, null, 0, 0);
+			for (int node = 0; node < n; node++) {
+				int m = meshOf[node];
+				if (m < 0 || world[node].getScale(ps).x * reach[m] < 0.004f) continue;
+				for (int k = 0; k < 8; k++) {
+					world[node].transformPosition(ps.set((k & 1) == 0 ? lo[m][0] : hi[m][0], (k & 2) == 0 ? lo[m][1] : hi[m][1], (k & 4) == 0 ? lo[m][2] : hi[m][2]));
+					low = Math.min(low, ps.y);
+				}
+			}
+		}
+		c.lowest = low == Float.MAX_VALUE ? 0 : low;
+		return c.lowest;
+	}
+
+	private Clip empty;
+
+	/** SEAPOLISH: the model's mean colour as the game draws it (the kraken's arm round its catch takes it). */
+	public int meanColour() {
+		if (Float.isNaN(argbTint)) colour(1f);
+		long r = 0, g = 0, b = 0, k = 0;
+		for (int[] c : argb) for (int x : c) {
+			r += x >> 16 & 255;
+			g += x >> 8 & 255;
+			b += x & 255;
+			k++;
+		}
+		return k == 0 ? 0xFF804040 : 0xFF000000 | (int) (r / k) << 16 | (int) (g / k) << 8 | (int) (b / k);
 	}
 
 	/** From how many blocks away each level is used, at a normal field of view. */

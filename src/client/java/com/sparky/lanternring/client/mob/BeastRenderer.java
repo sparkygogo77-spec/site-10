@@ -35,6 +35,9 @@ public class BeastRenderer extends EntityRenderer<Beast, BeastRenderer.State> im
 		int look, slot = -1, fromSlot = -1;
 		float time, fromTime, blend;
 		com.sparky.lanternring.client.wound.BodyHoles.Hurt hurt;
+		/** SEAPOLISH: the kraken's catch, blocks from its feet (null: it holds nothing), and how wide the catch is. */
+		org.joml.@Nullable Vector3f held;
+		float heldGirth;
 	}
 
 	public BeastRenderer(EntityRendererProvider.Context context, BeastKind kind) {
@@ -89,6 +92,13 @@ public class BeastRenderer extends EntityRenderer<Beast, BeastRenderer.State> im
 		s.time = Mth.lerp(partial, b.prevClipTime, b.clipTime);
 		s.fromTime = b.fromTime;
 		s.blend = b.fade > 0 ? 1f - b.fade / 0.25f : 1f;
+		s.held = null;
+		if (b instanceof com.sparky.lanternring.mob.Kraken k && k.held() != null) {
+			var h = k.held();
+			var at = h.getPosition(partial).subtract(b.getPosition(partial)).add(0, h.getBbHeight() * 0.5, 0);
+			s.held = new org.joml.Vector3f((float) at.x, (float) at.y, (float) at.z);
+			s.heldGirth = h.getBbWidth();
+		}
 	}
 
 	@Override
@@ -119,6 +129,16 @@ public class BeastRenderer extends EntityRenderer<Beast, BeastRenderer.State> im
 		return m.placed();
 	}
 
+	/** How far up the clip(s) now playing must be raised for their lowest point to sit on its feet (SEAPOLISH). */
+	private float lift(LmobModel m, State s) {
+		String a = clipName(kind, look(s), s.slot, n -> m.clipIndex(n) >= 0), b = clipName(kind, look(s), s.fromSlot, n -> m.clipIndex(n) >= 0);
+		LmobModel.Clip ca = a == null || m.clipIndex(a) < 0 ? null : m.clips[m.clipIndex(a)];
+		LmobModel.Clip cb = b == null || m.clipIndex(b) < 0 ? null : m.clips[m.clipIndex(b)];
+		float la = m.lowest(ca), lb = cb == null ? la : m.lowest(cb);
+		float low = cb == null ? la : la * s.blend + lb * (1 - s.blend);
+		return Mth.clamp(-low, -kind.height, kind.height);
+	}
+
 	private void lmobPose(LmobModel m, State s) {
 		String a = clipName(kind, look(s), s.slot, n -> m.clipIndex(n) >= 0), b = clipName(kind, look(s), s.fromSlot, n -> m.clipIndex(n) >= 0);
 		LmobModel.Clip ca = a == null || m.clipIndex(a) < 0 ? null : m.clips[m.clipIndex(a)];
@@ -143,10 +163,29 @@ public class BeastRenderer extends EntityRenderer<Beast, BeastRenderer.State> im
 			if (s.hurt != null) com.sparky.lanternring.client.wound.BodyHoles.submit(pose, collector, rig.placed(p), s.hurt, light);
 		} else {
 			LmobModel model = lmob(look.substring(5));
-			pose.rotateDegrees(Axis.YP, -s.bodyRot);
-			if (kind.scale != 1f) pose.scale(kind.scale, kind.scale, kind.scale);
 			RenderType type = RenderTypes.entityCutout(WHITE);
 			int lit = (Math.max((light >> 4) & 15, 5) << 4) | (light & ~(15 << 4));
+			if (s.held != null) {
+				// SEAPOLISH: the arm from under its body to its catch (world axes, from its feet)
+				float yaw = s.bodyRot * Mth.DEG_TO_RAD;
+				org.joml.Vector3f root = new org.joml.Vector3f(-Mth.sin(yaw) * kind.width * 0.3f, kind.height * 0.3f, Mth.cos(yaw) * kind.width * 0.3f);
+				org.joml.Vector3f to = s.held;
+				float girth = s.heldGirth, time = s.ageInTicks / 20f, thick = Math.max(0.5f, kind.width * 0.07f);
+				int colour = model.meanColour();
+				collector.submitCustomGeometry(pose, type, (p, vc) -> KrakenArm.draw(p, vc, root, to, girth, time, colour, lit, thick));
+			}
+			pose.rotateDegrees(Axis.YP, -s.bodyRot);
+			if (kind.scale != 1f) pose.scale(kind.scale, kind.scale, kind.scale);
+			if (kind.home == BeastKind.Home.WATER) {
+				// SEAPOLISH: tilt with the swim about its middle (the megalodon's breach), and lift the model by the
+				// lowest its clip reaches, so arms or fins that dip under its feet rest on the seabed, never through it
+				if (kind.swimPitch && s.xRot != 0) {
+					pose.translate(0, kind.height * 0.5f / kind.scale, 0);
+					pose.rotateDegrees(Axis.XP, Mth.clamp(s.xRot, -70f, 70f));
+					pose.translate(0, -kind.height * 0.5f / kind.scale, 0);
+				}
+				pose.translate(0, lift(model, s), 0);
+			}
 			int level = LmobModel.level(Math.sqrt(s.distanceToCameraSq) / Math.max(1, kind.height / 4), Math.max(1f, Math.abs(camera.projectionMatrix.m11()) / 1.428f));
 			State at = s;
 			float red = s.hasRedOverlay ? 0.75f : 1.05f;

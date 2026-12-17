@@ -28,6 +28,8 @@ public final class BeastKind {
 	public final double health, speed, runFactor, armour, toughness, attack, reach, knockback;
 	public final Home home;
 	public final boolean hostile, shy, boss, subpar;
+	/** SEAPOLISH: the model tilts nose up and down with its swim (the megalodon). */
+	public final boolean swimPitch;
 	/** Below this share of its health it runs from what hurts it (0: never). */
 	public final double flee;
 	public final List<String> eats, biomes, weak;
@@ -61,6 +63,7 @@ public final class BeastKind {
 		shy = o.has("shy") && o.get("shy").getAsBoolean();
 		boss = o.has("boss") && o.get("boss").getAsBoolean();
 		subpar = o.has("subpar") && o.get("subpar").getAsBoolean();
+		swimPitch = o.has("swimPitch") && o.get("swimPitch").getAsBoolean();
 		flee = num(o, "flee", 0);
 		eats = strings(o, "eats");
 		biomes = strings(o, "biomes");

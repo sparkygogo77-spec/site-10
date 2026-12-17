@@ -277,8 +277,34 @@ public class Beast extends PathfinderMob {
 			return;
 		}
 		moveRelative(getSpeed(), input);
-		move(MoverType.SELF, getDeltaMovement());
-		setDeltaMovement(getDeltaMovement().scale(0.9));
+		Vec3 v = getDeltaMovement();
+		if (!leaping()) {
+			// SEAPOLISH (J 7 Dec, "floating damn kraken wth"): block water holds it. Its back never stands out of the sea
+			// (shallower than its body, it lies on the seabed), and a heavy one settles to the bottom when it is not swimming.
+			double surface = surface();
+			if (getY() + getBbHeight() > surface - 0.2) v = v.add(0, -SeaSettings.SINK.get() / 20, 0);
+			v = v.add(0, -sinks() / 20, 0);
+		}
+		move(MoverType.SELF, v);
+		setDeltaMovement(v.scale(leaping() ? 0.98 : 0.9));
+	}
+
+	/** Water above its feet: the height where its column of water ends (its feet when it is out of the water). */
+	public double surface() {
+		BlockPos.MutableBlockPos p = BlockPos.containing(getX(), getY() + 0.01, getZ()).mutable();
+		int top = Mth.floor(getY() + getBbHeight()) + 6;
+		while (p.getY() <= top && level().getFluidState(p).is(FluidTags.WATER)) p.move(0, 1, 0);
+		return p.getY();
+	}
+
+	/** SEAPOLISH: true while it throws itself out of the water on purpose (the megalodon's breach): no push under then. */
+	protected boolean leaping() {
+		return false;
+	}
+
+	/** SEAPOLISH: how fast it settles in still water, blocks a second (0: it hangs where it is). */
+	protected double sinks() {
+		return 0;
 	}
 
 	// ---- its life ----

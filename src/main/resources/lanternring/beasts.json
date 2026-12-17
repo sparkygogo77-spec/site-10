@@ -1,5 +1,5 @@
 {
-  "_readme": "MODPOLISH (J 16 Dec: 'make my mod as finished as my most polished pieces for everything'). One row per creature of J's in the game, from the take he rated highest (rating). looks: lmob:<file> (assets/lanternring/lmob, vertex colours) or cube:<file> (assets/lanternring/cuberig, pixel-textured boxes), one per look. size: width, height, eye in blocks (his sandbox size: the Builder's glb is 1:1). speed: the walk attribute; run: how much faster it runs; walkBps/runBps: blocks a clip second covers (feet that do not slide). home: land, water (never beaches) or both. hostile: goes for players; shy: keeps away unless cornered (and throws). flee: below this share of health it runs. eats: entity ids it hunts when hungry. weak: body parts a round does most to (BodyPart keys). weight: kg. burrows: blocks it digs down. clips: state -> clip in the model (idle walk run attack hurt death special swim eat). attackSeconds/attackHitAt: the strike clip's length and where in it the blow lands. spawn: weight, min, max (0: never by itself). subpar: out of natural spawning while config/lanternring-mobs.json says subparSpawns false.",
+  "_readme": "MODPOLISH (J 16 Dec: 'make my mod as finished as my most polished pieces for everything'). One row per creature of J's in the game, from the take he rated highest (rating). looks: lmob:<file> (assets/lanternring/lmob, vertex colours) or cube:<file> (assets/lanternring/cuberig, pixel-textured boxes), one per look. size: width, height, eye in blocks (his sandbox size: the Builder's glb is 1:1). speed: the walk attribute; run: how much faster it runs; walkBps/runBps: blocks a clip second covers (feet that do not slide). home: land, water (never beaches) or both. hostile: goes for players; shy: keeps away unless cornered (and throws). flee: below this share of health it runs. eats: entity ids it hunts when hungry. weak: body parts a round does most to (BodyPart keys). weight: kg. burrows: blocks it digs down. clips: state -> clip in the model (idle walk run attack hurt death special swim eat). attackSeconds/attackHitAt: the strike clip's length and where in it the blow lands. spawn: weight, min, max (0: never by itself). subpar: out of natural spawning while config/lanternring-mobs.json says subparSpawns false. swimPitch: the model tilts with its swim (SEAPOLISH). The kraken's and megalodon's hunt numbers: config/lanternring-sea.json, /sea in game.",
 
   "trex": {
     "rating": "7 (victory roar clip; die side 2: 6); body 5 polished. trex_r3_t3a_a101.glb",
@@ -59,12 +59,12 @@
     "speed": 1.3, "run": 1.8, "walkBps": 3, "runBps": 9, "weight": 50000,
     "home": "water", "hostile": true, "flee": 0,
     "eats": ["minecraft:dolphin", "minecraft:squid", "minecraft:glow_squid", "minecraft:cod", "minecraft:salmon", "minecraft:turtle", "lanternring:crab", "player"],
-    "weak": ["head_left", "head_right", "gills", "belly"], "armourWords": "thick hide", "thinks": "circles below, comes up fast for one bite; never leaves the water",
+    "weak": ["head_left", "head_right", "gills", "belly"], "armourWords": "thick hide", "thinks": "smells blood from far off; circles close under the surface, then charges; takes boats and surface swimmers from below in a breach", "swimPitch": true,
     "biomes": ["minecraft:deep_ocean", "minecraft:deep_lukewarm_ocean", "minecraft:warm_ocean", "minecraft:deep_cold_ocean"],
     "spawn": [1, 1, 1],
     "clips": {"idle": "mega_swim", "walk": "mega_swim", "run": "mega_swim_fast", "swim": "mega_swim", "attack": "mega_bite_lunge", "hurt": "mega_hurt", "death": "mega_death", "special": "mega_breach", "eat": "mega_bite_shake"},
     "attackSeconds": 1.3, "attackHitAt": 0.5, "specialSeconds": 3,
-    "sounds": {"hurt": "minecraft:entity.guardian.hurt", "death": "minecraft:entity.elder_guardian.death", "attack": "minecraft:entity.evoker_fangs.attack", "special": "minecraft:entity.generic.splash"},
+    "sounds": {"ambient": "minecraft:entity.warden.heartbeat", "swim": "minecraft:entity.dolphin.swim", "circle": "minecraft:block.bubble_column.whirlpool_ambient", "charge": "minecraft:entity.ravager.roar", "hurt": "minecraft:entity.guardian.hurt", "death": "minecraft:entity.elder_guardian.death", "attack": "minecraft:entity.evoker_fangs.attack", "special": "minecraft:entity.generic.splash"},
     "pitch": 0.4, "volume": 3,
     "drops": [["minecraft:cod", 6, 12], ["minecraft:prismarine_shard", 2, 6], ["minecraft:bone", 2, 5]]
   },
@@ -76,12 +76,12 @@
     "speed": 0.9, "run": 1.8, "walkBps": 2, "runBps": 7, "weight": 30000,
     "home": "water", "hostile": true, "flee": 0.15,
     "eats": ["lanternring:megalodon", "minecraft:dolphin", "minecraft:squid", "minecraft:cod", "minecraft:salmon", "player"],
-    "weak": ["eye_left", "eye_right", "head", "beak"], "armourWords": "none: soft body, thick arms", "thinks": "hides deep, reaches up and grabs, inks and jets off when badly hurt",
+    "weak": ["eye_left", "eye_right", "head", "beak"], "armourWords": "none: soft body, thick arms", "thinks": "hides deep; inks and raises its arms, then grabs a swimmer (or crushes his boat) and drags him under; a friend cutting the arm frees him; inks and jets off when badly hurt",
     "biomes": ["minecraft:deep_ocean", "minecraft:deep_frozen_ocean", "minecraft:deep_cold_ocean"],
     "spawn": [1, 1, 1],
     "clips": {"idle": "kraken_idle", "walk": "kraken_crawl", "swim": "kraken_swim_glide", "run": "kraken_swim_jet", "attack": "kraken_grab", "hurt": "kraken_hurt", "death": "kraken_death", "special": "kraken_slam_arms", "eat": "kraken_feed"},
     "attackSeconds": 1.8, "attackHitAt": 0.5, "specialSeconds": 3.5,
-    "sounds": {"ambient": "minecraft:entity.elder_guardian.ambient", "hurt": "minecraft:entity.elder_guardian.hurt", "death": "minecraft:entity.elder_guardian.death", "attack": "minecraft:entity.squid.squirt", "special": "minecraft:entity.glow_squid.squirt"},
+    "sounds": {"ambient": "minecraft:entity.elder_guardian.ambient", "hurt": "minecraft:entity.elder_guardian.hurt", "death": "minecraft:entity.elder_guardian.death", "attack": "minecraft:entity.squid.squirt", "special": "minecraft:entity.glow_squid.squirt", "ink": "minecraft:entity.squid.squirt", "grab": "minecraft:entity.elder_guardian.flop", "cut": "minecraft:entity.elder_guardian.hurt_land"},
     "pitch": 0.45, "volume": 3,
     "drops": [["minecraft:ink_sac", 6, 14], ["minecraft:glow_ink_sac", 2, 6], ["minecraft:nautilus_shell", 0, 2]]
   },

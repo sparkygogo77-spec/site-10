@@ -49,11 +49,20 @@ public final class Beasts {
 		for (BeastKind k : KINDS.values()) {
 			ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, LanternRing.id(k.id));
 			EntityType<Beast> type = Registry.register(BuiltInRegistries.ENTITY_TYPE, key,
-					EntityType.Builder.<Beast>of(Beast::new, category(k)).sized(k.width, k.height).eyeHeight(k.eye)
+					EntityType.Builder.<Beast>of(factory(k), category(k)).sized(k.width, k.height).eyeHeight(k.eye)
 							.noLootTable().clientTrackingRange(k.boss ? 32 : k.height > 8 ? 16 : 10).build(key));
 			TYPES.put(k.id, type);
 			BY_TYPE.put(type, k);
 		}
+	}
+
+	/** SEAPOLISH: the kraken and the megalodon hunt in their own ways; every other row is a plain {@link Beast}. */
+	private static EntityType.EntityFactory<Beast> factory(BeastKind k) {
+		return switch (k.id) {
+			case "kraken" -> Kraken::new;
+			case "megalodon" -> Megalodon::new;
+			default -> Beast::new;
+		};
 	}
 
 	public static BeastKind kindOf(EntityType<?> type) {
@@ -125,6 +134,8 @@ public final class Beasts {
 
 	public static void init() {
 		MobSounds.register();
+		SeaSettings.init();
+		SeaBlood.init();
 		readSwitch();
 		callTheDeep();
 		for (BeastKind k : KINDS.values()) {

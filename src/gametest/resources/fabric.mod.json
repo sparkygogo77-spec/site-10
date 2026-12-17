@@ -32,6 +32,7 @@
 			"com.sparky.lanternring.test.BodiesServerTest",
 			"com.sparky.lanternring.test.BlockHolesServerTest",
 			"com.sparky.lanternring.test.BeastsServerTest",
+			"com.sparky.lanternring.test.SeaServerTest",
 			"com.sparky.lanternring.test.Bodies2ServerTest",
 			"com.sparky.lanternring.test.BoneyardMobsTest",
 			"com.sparky.lanternring.test.BoneyardServerTest",
