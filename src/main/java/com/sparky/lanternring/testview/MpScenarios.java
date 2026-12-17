@@ -334,6 +334,35 @@ public final class MpScenarios {
 			check("labs: nobody was kicked", !a.hasDisconnected() && !b.hasDisconnected(), "");
 		});
 
+		// 🗡 SWORDARMS: a swings a sword at b (b is sent a's swing pattern and takes the hit), then b guards in time and a's
+		// next blow is parried, sending a reeling.
+		float[] bHealth = new float[1];
+		at(718, "melee", () -> {
+			a.teleportTo(level, o.x, o.y, o.z + 20, java.util.Set.of(), 0, 0, true);
+			b.teleportTo(level, o.x, o.y, o.z + 22.2, java.util.Set.of(), 180, 0, true);
+			for (ServerPlayer p : List.of(a, b)) p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.IRON_SWORD));
+		});
+		at(722, "melee", () -> {
+			bHealth[0] = b.getHealth();
+			com.sparky.lanternring.melee.Melee.landed(a, b);
+			b.hurtServer(level, level.damageSources().playerAttack(a), 3);
+		});
+		at(724, "melee", () -> {
+			int move = com.sparky.lanternring.melee.MeleeState.of(a).move();
+			check("melee: a's swing pattern is set", move >= com.sparky.lanternring.melee.MeleeState.SWING_RL && move <= com.sparky.lanternring.melee.MeleeState.OVERHEAD, "move " + move);
+			check("melee: b is sent a's swing", sees(b, a), "");
+			check("melee: b took the hit", b.getHealth() < bHealth[0], "health " + bHealth[0] + " -> " + b.getHealth());
+			shot("melee_swing");
+		});
+		at(732, "melee", () -> com.sparky.lanternring.melee.Melee.guard(b, true));
+		at(734, "melee", () -> b.hurtServer(level, level.damageSources().playerAttack(a), 3));
+		at(736, "melee", () -> {
+			check("melee: b's guard parried", com.sparky.lanternring.melee.MeleeState.of(b).move() == com.sparky.lanternring.melee.MeleeState.PARRY, "b move " + com.sparky.lanternring.melee.MeleeState.of(b).move());
+			check("melee: a reels off the parry", com.sparky.lanternring.melee.Melee.reeling(a), "a move " + com.sparky.lanternring.melee.MeleeState.of(a).move());
+			shot("melee_parry");
+		});
+		at(739, "melee", () -> com.sparky.lanternring.melee.Melee.guard(b, false));
+
 		// 7. One leaves in the middle of a power: a lasso and a beam out, then a is dropped; the server and b carry on.
 		at(740, "drop", () -> {
 			for (ServerPlayer p : List.of(a, b)) {

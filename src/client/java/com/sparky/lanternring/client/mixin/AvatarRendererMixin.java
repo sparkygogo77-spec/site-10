@@ -19,6 +19,7 @@ public abstract class AvatarRendererMixin {
 	private void lanternring$extractFlightPose(Avatar avatar, AvatarRenderState state, float partialTick, CallbackInfo ci) {
 		FlightPoses.extract(avatar, state, partialTick);
 		LanternCarry.extract(avatar, state);
+		com.sparky.lanternring.client.melee.MeleePoses.extract(avatar, state, partialTick);
 	}
 
 	@Inject(method = "setupRotations(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;FF)V",

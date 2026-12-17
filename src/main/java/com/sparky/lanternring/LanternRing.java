@@ -100,6 +100,8 @@ public class LanternRing implements ModInitializer {
 		com.sparky.lanternring.trees.rip.TreeRip.register();
 		// ⚡ WILDPOWERS: rail spike rifle, chain harpoon, meteor drop, gravity well grenade.
 		com.sparky.lanternring.powers.wild.Wild.register();
+		// 🗡 SWORDARMS: sword patterns everyone sees, guard and parry, the quick knife, kneeling to skin (after BODIES).
+		com.sparky.lanternring.melee.Melee.register();
 		// 🥤 TOOLKIT: six drinks in their own bottles, a coin, and the vending machine that sells them.
 		com.sparky.lanternring.drinks.Drinks.register();
 		com.sparky.lanternring.gunbench.BenchNet.register();

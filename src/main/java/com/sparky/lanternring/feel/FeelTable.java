@@ -58,7 +58,9 @@ public final class FeelTable {
 			"tree_rip", "tree_throw", "tree_swing", "tree_gust", "tree_pierce", "tree_stick",
 			// ⚡ WILDPOWERS: rail spike rifle, chain harpoon, meteor drop, gravity well (client powers/wild/client/WildClient).
 			"rail_charge", "rail_fire", "rail_fizzle", "rail_pinned", "near_miss", "harpoon_fire", "harpoon_hook", "harpoon_reel",
-			"harpoon_flail", "meteor_dive", "meteor_land", "well_pull", "well_burst", "body_thrown");
+			"harpoon_flail", "meteor_dive", "meteor_land", "well_pull", "well_burst", "body_thrown",
+			// 🗡 SWORDARMS: swords, the quick knife, guard and parry.
+			"sword_hit", "sword_hit_heavy", "knife_stab", "sword_parry", "sword_block", "sword_stagger");
 
 	private final JsonObject root;
 	private final Map<String, Response> events = new HashMap<>();

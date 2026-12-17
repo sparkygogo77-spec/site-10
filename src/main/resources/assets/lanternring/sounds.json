@@ -741,5 +741,141 @@
       }
     ],
     "subtitle": "subtitles.lanternring.siege.lost"
+  },
+  "melee.swing_whoosh": {
+    "sounds": [
+      "lanternring:melee/swing_whoosh_1",
+      "lanternring:melee/swing_whoosh_2",
+      "lanternring:melee/swing_whoosh_3"
+    ],
+    "subtitle": "subtitles.lanternring.melee.swing_whoosh"
+  },
+  "melee.swing_heavy": {
+    "sounds": [
+      "lanternring:melee/swing_heavy_1",
+      "lanternring:melee/swing_heavy_2",
+      "lanternring:melee/swing_heavy_3"
+    ],
+    "subtitle": "subtitles.lanternring.melee.swing_heavy"
+  },
+  "melee.hit_flesh": {
+    "sounds": [
+      "lanternring:melee/hit_flesh_1",
+      "lanternring:melee/hit_flesh_2",
+      "lanternring:melee/hit_flesh_3"
+    ],
+    "subtitle": "subtitles.lanternring.melee.hit_flesh"
+  },
+  "melee.hit_bone": {
+    "sounds": [
+      "lanternring:melee/hit_bone_1",
+      "lanternring:melee/hit_bone_2",
+      "lanternring:melee/hit_bone_3"
+    ],
+    "subtitle": "subtitles.lanternring.melee.hit_bone"
+  },
+  "melee.hit_metal": {
+    "sounds": [
+      "lanternring:melee/hit_metal_1",
+      "lanternring:melee/hit_metal_2",
+      "lanternring:melee/hit_metal_3"
+    ],
+    "subtitle": "subtitles.lanternring.melee.hit_metal"
+  },
+  "melee.hit_wood": {
+    "sounds": [
+      "lanternring:melee/hit_wood_1",
+      "lanternring:melee/hit_wood_2",
+      "lanternring:melee/hit_wood_3"
+    ],
+    "subtitle": "subtitles.lanternring.melee.hit_wood"
+  },
+  "melee.hit_stone": {
+    "sounds": [
+      "lanternring:melee/hit_stone_1",
+      "lanternring:melee/hit_stone_2",
+      "lanternring:melee/hit_stone_3"
+    ],
+    "subtitle": "subtitles.lanternring.melee.hit_stone"
+  },
+  "melee.hit_slime": {
+    "sounds": [
+      "lanternring:melee/hit_slime_1",
+      "lanternring:melee/hit_slime_2",
+      "lanternring:melee/hit_slime_3"
+    ],
+    "subtitle": "subtitles.lanternring.melee.hit_slime"
+  },
+  "melee.hit_shell": {
+    "sounds": [
+      "lanternring:melee/hit_shell_1",
+      "lanternring:melee/hit_shell_2",
+      "lanternring:melee/hit_shell_3"
+    ],
+    "subtitle": "subtitles.lanternring.melee.hit_shell"
+  },
+  "melee.knife_out": {
+    "sounds": [
+      "lanternring:melee/knife_out_1",
+      "lanternring:melee/knife_out_2",
+      "lanternring:melee/knife_out_3"
+    ],
+    "subtitle": "subtitles.lanternring.melee.knife_out"
+  },
+  "melee.knife_stab": {
+    "sounds": [
+      "lanternring:melee/knife_stab_1",
+      "lanternring:melee/knife_stab_2",
+      "lanternring:melee/knife_stab_3"
+    ],
+    "subtitle": "subtitles.lanternring.melee.knife_stab"
+  },
+  "melee.knife_backstab": {
+    "sounds": [
+      "lanternring:melee/knife_backstab_1",
+      "lanternring:melee/knife_backstab_2",
+      "lanternring:melee/knife_backstab_3"
+    ],
+    "subtitle": "subtitles.lanternring.melee.knife_backstab"
+  },
+  "melee.guard_up": {
+    "sounds": [
+      "lanternring:melee/guard_up_1",
+      "lanternring:melee/guard_up_2",
+      "lanternring:melee/guard_up_3"
+    ],
+    "subtitle": "subtitles.lanternring.melee.guard_up"
+  },
+  "melee.guard_block": {
+    "sounds": [
+      "lanternring:melee/guard_block_1",
+      "lanternring:melee/guard_block_2",
+      "lanternring:melee/guard_block_3"
+    ],
+    "subtitle": "subtitles.lanternring.melee.guard_block"
+  },
+  "melee.parry": {
+    "sounds": [
+      "lanternring:melee/parry_1",
+      "lanternring:melee/parry_2",
+      "lanternring:melee/parry_3"
+    ],
+    "subtitle": "subtitles.lanternring.melee.parry"
+  },
+  "melee.stagger": {
+    "sounds": [
+      "lanternring:melee/stagger_1",
+      "lanternring:melee/stagger_2",
+      "lanternring:melee/stagger_3"
+    ],
+    "subtitle": "subtitles.lanternring.melee.stagger"
+  },
+  "melee.skin_cut": {
+    "sounds": [
+      "lanternring:melee/skin_cut_1",
+      "lanternring:melee/skin_cut_2",
+      "lanternring:melee/skin_cut_3"
+    ],
+    "subtitle": "subtitles.lanternring.melee.skin_cut"
   }
 }
