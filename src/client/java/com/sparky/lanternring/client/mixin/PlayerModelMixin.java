@@ -56,5 +56,7 @@ public abstract class PlayerModelMixin {
 		com.sparky.lanternring.client.boss.BossPoses.pose((PlayerModel) (Object) this, state);
 		// 🌳 Ripping, holding, throwing and swinging trees.
 		com.sparky.lanternring.client.trees.rip.RipPoses.pose((PlayerModel) (Object) this, state);
+		// ⚡ The rail rifle shouldered, the harpoon hauled or swung, the meteor dive.
+		com.sparky.lanternring.powers.wild.client.WildMotion.pose((PlayerModel) (Object) this, state);
 	}
 }

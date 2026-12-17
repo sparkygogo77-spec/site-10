@@ -525,5 +525,125 @@
       }
     ],
     "subtitle": "subtitles.lanternring.vend_deposit"
+  },
+  "wild.rail_charge": {
+    "sounds": [
+      "lanternring:wild/rail_charge"
+    ],
+    "subtitle": "subtitles.lanternring.wild.rail_charge"
+  },
+  "wild.rail_ready": {
+    "sounds": [
+      "lanternring:wild/rail_ready"
+    ],
+    "subtitle": "subtitles.lanternring.wild.rail_ready"
+  },
+  "wild.rail_fire": {
+    "sounds": [
+      "lanternring:wild/rail_fire"
+    ],
+    "subtitle": "subtitles.lanternring.wild.rail_fire"
+  },
+  "wild.rail_fizzle": {
+    "sounds": [
+      "lanternring:wild/rail_fizzle"
+    ],
+    "subtitle": "subtitles.lanternring.wild.rail_fizzle"
+  },
+  "wild.rail_hit_flesh": {
+    "sounds": [
+      "lanternring:wild/rail_hit_flesh"
+    ],
+    "subtitle": "subtitles.lanternring.wild.rail_hit_flesh"
+  },
+  "wild.rail_hit_block": {
+    "sounds": [
+      "lanternring:wild/rail_hit_block"
+    ],
+    "subtitle": "subtitles.lanternring.wild.rail_hit_block"
+  },
+  "wild.rail_sizzle": {
+    "sounds": [
+      "lanternring:wild/rail_sizzle"
+    ],
+    "subtitle": "subtitles.lanternring.wild.rail_sizzle"
+  },
+  "wild.harpoon_fire": {
+    "sounds": [
+      "lanternring:wild/harpoon_fire"
+    ],
+    "subtitle": "subtitles.lanternring.wild.harpoon_fire"
+  },
+  "wild.harpoon_hook": {
+    "sounds": [
+      "lanternring:wild/harpoon_hook"
+    ],
+    "subtitle": "subtitles.lanternring.wild.harpoon_hook"
+  },
+  "wild.harpoon_clang": {
+    "sounds": [
+      "lanternring:wild/harpoon_clang"
+    ],
+    "subtitle": "subtitles.lanternring.wild.harpoon_clang"
+  },
+  "wild.chain_reel": {
+    "sounds": [
+      "lanternring:wild/chain_reel"
+    ],
+    "subtitle": "subtitles.lanternring.wild.chain_reel"
+  },
+  "wild.chain_snap": {
+    "sounds": [
+      "lanternring:wild/chain_snap"
+    ],
+    "subtitle": "subtitles.lanternring.wild.chain_snap"
+  },
+  "wild.chain_whoosh": {
+    "sounds": [
+      "lanternring:wild/chain_whoosh"
+    ],
+    "subtitle": "subtitles.lanternring.wild.chain_whoosh"
+  },
+  "wild.flail_hit": {
+    "sounds": [
+      "lanternring:wild/flail_hit"
+    ],
+    "subtitle": "subtitles.lanternring.wild.flail_hit"
+  },
+  "wild.meteor_dive": {
+    "sounds": [
+      "lanternring:wild/meteor_dive"
+    ],
+    "subtitle": "subtitles.lanternring.wild.meteor_dive"
+  },
+  "wild.meteor_impact": {
+    "sounds": [
+      "lanternring:wild/meteor_impact"
+    ],
+    "subtitle": "subtitles.lanternring.wild.meteor_impact"
+  },
+  "wild.meteor_rumble": {
+    "sounds": [
+      "lanternring:wild/meteor_rumble"
+    ],
+    "subtitle": "subtitles.lanternring.wild.meteor_rumble"
+  },
+  "wild.well_arm": {
+    "sounds": [
+      "lanternring:wild/well_arm"
+    ],
+    "subtitle": "subtitles.lanternring.wild.well_arm"
+  },
+  "wild.well_hum": {
+    "sounds": [
+      "lanternring:wild/well_hum"
+    ],
+    "subtitle": "subtitles.lanternring.wild.well_hum"
+  },
+  "wild.well_burst": {
+    "sounds": [
+      "lanternring:wild/well_burst"
+    ],
+    "subtitle": "subtitles.lanternring.wild.well_burst"
   }
 }

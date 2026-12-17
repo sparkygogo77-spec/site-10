@@ -1,6 +1,15 @@
 {
   "_readme": "What is new per jar, newest block first. A jar that adds or changes something adds a block here. id: never reused (a changed item gets a new id, e.g. web_shooter@2, so it is given again). item/count: put in the inventory once on join. task: one short line for the panel's New tab. done: trigger ids passed to WhatsNew.done; or use: true = the item was used since it arrived.",
   "releases": [
+   {"version": "2026-12-16-wild", "things": [
+    {"id": "rail_rifle", "task": "Rail rifle: charge, fire, pin a mob to a wall", "item": "lanternring:rail_rifle", "count": 1, "done": ["wild.rail_pin"]},
+    {"id": "rail_spikes", "task": "Hit anything with a rail spike", "item": "lanternring:rail_spike", "count": 16, "done": ["wild.rail_hit"]},
+    {"id": "chain_harpoon", "task": "Harpoon a mob and reel it in", "item": "lanternring:chain_harpoon", "count": 1, "done": ["wild.harpoon_reel"]},
+    {"id": "harpoon_flail", "task": "Swing a hooked mob into another", "done": ["wild.harpoon_smash"]},
+    {"id": "harpoon_wall", "task": "Harpoon a wall and reel yourself to it", "done": ["wild.harpoon_wall"]},
+    {"id": "meteor_core", "task": "Meteor core in hand, up high, hold Shift: land a crater", "item": "lanternring:meteor_core", "count": 1, "done": ["wild.meteor_land"]},
+    {"id": "gravity_grenade", "task": "Throw a gravity well and watch it fling", "item": "lanternring:gravity_grenade", "count": 8, "done": ["wild.well_burst"]}
+   ]},
    {"version": "2026-12-07", "things": [
     {"id": "web_shooter", "task": "Swing: hold right click on a block up to 50 away", "item": "lanternring:web_shooter", "count": 2, "done": ["web_shooter"]},
     {"id": "web_zip", "task": "Double-click a mob: it is thrown to you", "done": ["web_zip"]},

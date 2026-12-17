@@ -1,0 +1,25 @@
+{
+	"ambientocclusion": false,
+	"textures": {"t": "lanternring:item/wild/harpoon_head", "particle": "lanternring:item/wild/harpoon_head"},
+	"elements": [
+		{"name":"eye_top","from":[0,8.75,7.5],"to":[2,9.25,8.5],"faces":{"north":{"uv":[10,2.25,11,2.5],"texture":"#t"},"east":{"uv":[14,2.25,14.5,2.5],"texture":"#t"},"south":{"uv":[11,2.25,12,2.5],"texture":"#t"},"west":{"uv":[14.5,2.25,15,2.5],"texture":"#t"},"up":{"uv":[14,1.25,15,1.75],"texture":"#t"},"down":{"uv":[15,1.25,16,1.75],"texture":"#t"}}},
+		{"name":"eye_bottom","from":[0,6.75,7.5],"to":[2,7.25,8.5],"faces":{"north":{"uv":[12,2.25,13,2.5],"texture":"#t"},"east":{"uv":[15,2.25,15.5,2.5],"texture":"#t"},"south":{"uv":[13,2.25,14,2.5],"texture":"#t"},"west":{"uv":[15.5,2.25,16,2.5],"texture":"#t"},"up":{"uv":[0,1.75,1,2.25],"texture":"#t"},"down":{"uv":[1,1.75,2,2.25],"texture":"#t"}}},
+		{"name":"eye_back","from":[0,7.25,7.5],"to":[0.5,8.75,8.5],"faces":{"north":{"uv":[8.5,0,8.75,0.75],"texture":"#t"},"east":{"uv":[7.5,0,8,0.75],"texture":"#t"},"south":{"uv":[8.75,0,9,0.75],"texture":"#t"},"west":{"uv":[8,0,8.5,0.75],"texture":"#t"},"up":{"uv":[8,1.75,8.25,2.25],"texture":"#t"},"down":{"uv":[8.25,1.75,8.5,2.25],"texture":"#t"}}},
+		{"name":"shaft","from":[2,7.5,7.5],"to":[11,8.5,8.5],"faces":{"north":{"uv":[9,0,13.5,0.5],"texture":"#t"},"east":{"uv":[6,1.75,6.5,2.25],"texture":"#t"},"south":{"uv":[0,0.75,4.5,1.25],"texture":"#t"},"west":{"uv":[6.5,1.75,7,2.25],"texture":"#t"},"up":{"uv":[4.5,0.75,9,1.25],"texture":"#t"},"down":{"uv":[9,0.75,13.5,1.25],"texture":"#t"}}},
+		{"name":"head","from":[11,7.25,7.25],"to":[14,8.75,8.75],"faces":{"north":{"uv":[0,0,1.5,0.75],"texture":"#t"},"east":{"uv":[6,0,6.75,0.75],"texture":"#t"},"south":{"uv":[1.5,0,3,0.75],"texture":"#t"},"west":{"uv":[6.75,0,7.5,0.75],"texture":"#t"},"up":{"uv":[3,0,4.5,0.75],"texture":"#t"},"down":{"uv":[4.5,0,6,0.75],"texture":"#t"}}},
+		{"name":"point","from":[14,7.6,7.6],"to":[16,8.4,8.4],"faces":{"north":{"uv":[2,1.75,3,2.25],"texture":"#t"},"east":{"uv":[7,1.75,7.5,2.25],"texture":"#t"},"south":{"uv":[3,1.75,4,2.25],"texture":"#t"},"west":{"uv":[7.5,1.75,8,2.25],"texture":"#t"},"up":{"uv":[4,1.75,5,2.25],"texture":"#t"},"down":{"uv":[5,1.75,6,2.25],"texture":"#t"}}},
+		{"name":"barb_top","from":[9,8.5,7.75],"to":[13,9.5,8.25],"rotation":{"angle":22.5,"axis":"z","origin":[13,8.5,8]},"faces":{"north":{"uv":[13.5,0.75,15.5,1.25],"texture":"#t"},"east":{"uv":[8.5,1.75,8.75,2.25],"texture":"#t"},"south":{"uv":[0,1.25,2,1.75],"texture":"#t"},"west":{"uv":[8.75,1.75,9,2.25],"texture":"#t"},"up":{"uv":[9.5,1.75,11.5,2],"texture":"#t"},"down":{"uv":[11.5,1.75,13.5,2],"texture":"#t"}}},
+		{"name":"barb_bottom","from":[9,6.5,7.75],"to":[13,7.5,8.25],"rotation":{"angle":-22.5,"axis":"z","origin":[13,7.5,8]},"faces":{"north":{"uv":[2,1.25,4,1.75],"texture":"#t"},"east":{"uv":[9,1.75,9.25,2.25],"texture":"#t"},"south":{"uv":[4,1.25,6,1.75],"texture":"#t"},"west":{"uv":[9.25,1.75,9.5,2.25],"texture":"#t"},"up":{"uv":[13.5,1.75,15.5,2],"texture":"#t"},"down":{"uv":[0,2.25,2,2.5],"texture":"#t"}}},
+		{"name":"barb_left","from":[9,7.75,6.5],"to":[13,8.25,7.5],"rotation":{"angle":22.5,"axis":"y","origin":[13,8,7.5]},"faces":{"north":{"uv":[2,2.25,4,2.5],"texture":"#t"},"east":{"uv":[0,2.5,0.5,2.75],"texture":"#t"},"south":{"uv":[4,2.25,6,2.5],"texture":"#t"},"west":{"uv":[0.5,2.5,1,2.75],"texture":"#t"},"up":{"uv":[6,1.25,8,1.75],"texture":"#t"},"down":{"uv":[8,1.25,10,1.75],"texture":"#t"}}},
+		{"name":"barb_right","from":[9,7.75,8.5],"to":[13,8.25,9.5],"rotation":{"angle":-22.5,"axis":"y","origin":[13,8,8.5]},"faces":{"north":{"uv":[6,2.25,8,2.5],"texture":"#t"},"east":{"uv":[1,2.5,1.5,2.75],"texture":"#t"},"south":{"uv":[8,2.25,10,2.5],"texture":"#t"},"west":{"uv":[1.5,2.5,2,2.75],"texture":"#t"},"up":{"uv":[10,1.25,12,1.75],"texture":"#t"},"down":{"uv":[12,1.25,14,1.75],"texture":"#t"}}}
+	],
+	"display": {
+		"fixed": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]},
+		"gui": {"rotation": [14.43, 14.0, 43.22], "translation": [0.0, 0.0, 0.0], "scale": [0.95, 0.95, 0.95]},
+		"ground": {"rotation": [-0.0, 0.0, -0.0], "translation": [0.0, 2.0, 0.0], "scale": [0.5, 0.5, 0.5]},
+		"thirdperson_righthand": {"rotation": [-0.0, 0.0, 45.0], "translation": [0.0, 2.0, 0.0], "scale": [0.5, 0.5, 0.5]},
+		"thirdperson_lefthand": {"rotation": [-0.0, 0.0, -45.0], "translation": [0.0, 2.0, 0.0], "scale": [0.5, 0.5, 0.5]},
+		"firstperson_righthand": {"rotation": [-0.0, 0.0, 45.0], "translation": [0.0, 2.0, 0.0], "scale": [0.5, 0.5, 0.5]},
+		"firstperson_lefthand": {"rotation": [-0.0, 0.0, -45.0], "translation": [0.0, 2.0, 0.0], "scale": [0.5, 0.5, 0.5]}
+	}
+}
