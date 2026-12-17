@@ -91,6 +91,7 @@ final class Defence {
 
 	/** One tick of a townsman while the bell is going. True if he is busy with it; false hands him back to his day (he hides). */
 	static boolean step(Townsman t, Town town, ServerLevel level) {
+		if (SiegeHook.fighter(t, town, level)) return true;
 		if (!fights(t, town)) {
 			t.think("Inside. Bar the door.");
 			return false;

@@ -18,5 +18,6 @@ public abstract class FogColorMixin {
 			Vector4f color, CallbackInfo ci) {
 		float keep = SunDim.vanillaKeep(partialTick);
 		if (keep < 1f) color.set(color.x * keep, color.y * keep, color.z * keep, color.w);
+		com.sparky.lanternring.client.siege.SiegeClient.fog(color, partialTick);
 	}
 }

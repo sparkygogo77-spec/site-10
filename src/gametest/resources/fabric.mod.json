@@ -42,7 +42,8 @@
 			"com.sparky.lanternring.test.NestServerTest",
 			"com.sparky.lanternring.test.BossCoopServerTest",
 			"com.sparky.lanternring.test.TreeRipServerTest",
-			"com.sparky.lanternring.test.WildPowersServerTest"
+			"com.sparky.lanternring.test.WildPowersServerTest",
+			"com.sparky.lanternring.test.SiegeServerTest"
 		],
 		"fabric-client-gametest": [
 			"com.sparky.lanternring.test.RingLabTest",
@@ -214,7 +215,8 @@
 			"com.sparky.lanternring.test.GunplayShotsTest",
 			"com.sparky.lanternring.test.BossShotsTest",
 			"com.sparky.lanternring.test.TreeRipShotsTest",
-			"com.sparky.lanternring.test.WildPowersShotsTest"
+			"com.sparky.lanternring.test.WildPowersShotsTest",
+			"com.sparky.lanternring.test.SiegeShotsTest"
 		]
 	},
 	"mixins": [

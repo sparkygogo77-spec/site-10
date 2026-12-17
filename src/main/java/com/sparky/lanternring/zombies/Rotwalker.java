@@ -180,7 +180,7 @@ public class Rotwalker extends Monster {
 	}
 
 	/** Half of them the Cinder, the rest its mixes. */
-	void look(double r) {
+	protected void look(double r) {
 		entityData.set(LOOK, r < 0.5 ? 0 : r < 0.7 ? 1 : r < 0.85 ? 2 : 3);
 	}
 
@@ -236,16 +236,16 @@ public class Rotwalker extends Monster {
 		return idle;
 	}
 
-	void setState(int s) {
+	protected void setState(int s) {
 		if (entityData.get(STATE) != s) entityData.set(STATE, s);
 	}
 
-	private void act() {
+	protected void act() {
 		entityData.set(ACTION, entityData.get(ACTION) + 1);
 	}
 
 	/** Takes the roll: tier, speed and clip; the synced tier and variant follow. */
-	void setRoll(String tier, double speed, String clip) {
+	protected void setRoll(String tier, double speed, String clip) {
 		this.tier = tier;
 		this.speed = speed;
 		this.clip = clip;
@@ -410,7 +410,7 @@ public class Rotwalker extends Monster {
 		idle = false;
 	}
 
-	void faceToward(Vec3 at) {
+	protected void faceToward(Vec3 at) {
 		double dx = at.x - getX(), dz = at.z - getZ();
 		if (dx * dx + dz * dz < 1e-6) return;
 		float yaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90f;
@@ -420,7 +420,7 @@ public class Rotwalker extends Monster {
 		setYHeadRot(yaw);
 	}
 
-	double horizontal(Vec3 p) {
+	protected double horizontal(Vec3 p) {
 		double dx = p.x - getX(), dz = p.z - getZ();
 		return Math.sqrt(dx * dx + dz * dz);
 	}
@@ -536,9 +536,16 @@ public class Rotwalker extends Monster {
 
 	/* ---- damage: only the game's shots (and its own kill) hurt it ---- */
 
+	/** 🏰 SIEGENIGHT: true for a kind that is no game's and takes damage as monsters do (siege/SiegeWalker). */
+	protected boolean freeBody() {
+		return false;
+	}
+
 	@Override
 	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
 		if (source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurtServer(level, source, amount);
+		// 🏰 SIEGENIGHT: one out of any game that lives by the world's own rules (a siege's horde) is hurt like any monster.
+		if (game == null && freeBody()) return super.hurtServer(level, source, amount);
 		if (game != null && source.getEntity() instanceof ServerPlayer p && game.has(p) && body != null) {
 			// Other weapons count as a body hit at their own damage, through the same rules.
 			game.shot(this, p, "body", amount, false);

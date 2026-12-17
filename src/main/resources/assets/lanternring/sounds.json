@@ -645,5 +645,101 @@
       "lanternring:wild/well_burst"
     ],
     "subtitle": "subtitles.lanternring.wild.well_burst"
+  },
+  "siege.horn": {
+    "sounds": [
+      {
+        "name": "lanternring:siege/horn_1",
+        "attenuation_distance": 160
+      },
+      {
+        "name": "lanternring:siege/horn_2",
+        "attenuation_distance": 160
+      }
+    ],
+    "subtitle": "subtitles.lanternring.siege.horn"
+  },
+  "siege.drums": {
+    "sounds": [
+      {
+        "name": "lanternring:siege/drums_1",
+        "attenuation_distance": 96
+      },
+      {
+        "name": "lanternring:siege/drums_2",
+        "attenuation_distance": 96
+      }
+    ],
+    "subtitle": "subtitles.lanternring.siege.drums"
+  },
+  "siege.ram": {
+    "sounds": [
+      {
+        "name": "lanternring:siege/ram_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "lanternring:siege/ram_2",
+        "attenuation_distance": 48
+      }
+    ],
+    "subtitle": "subtitles.lanternring.siege.ram"
+  },
+  "siege.roar": {
+    "sounds": [
+      {
+        "name": "lanternring:siege/roar_1",
+        "attenuation_distance": 48
+      },
+      {
+        "name": "lanternring:siege/roar_2",
+        "attenuation_distance": 48
+      }
+    ],
+    "subtitle": "subtitles.lanternring.siege.roar"
+  },
+  "siege.slam": {
+    "sounds": [
+      {
+        "name": "lanternring:siege/slam_1",
+        "attenuation_distance": 40
+      },
+      {
+        "name": "lanternring:siege/slam_2",
+        "attenuation_distance": 40
+      }
+    ],
+    "subtitle": "subtitles.lanternring.siege.slam"
+  },
+  "siege.snarl": {
+    "sounds": [
+      {
+        "name": "lanternring:siege/snarl_1",
+        "attenuation_distance": 32
+      },
+      {
+        "name": "lanternring:siege/snarl_2",
+        "attenuation_distance": 32
+      }
+    ],
+    "subtitle": "subtitles.lanternring.siege.snarl"
+  },
+  "siege.won": {
+    "sounds": [
+      {
+        "name": "lanternring:siege/won",
+        "attenuation_distance": 128
+      }
+    ],
+    "subtitle": "subtitles.lanternring.siege.won"
+  },
+  "siege.lost": {
+    "sounds": [
+      {
+        "name": "lanternring:siege/lost",
+        "attenuation_distance": 128
+      }
+    ],
+    "subtitle": "subtitles.lanternring.siege.lost"
   }
 }

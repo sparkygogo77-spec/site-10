@@ -2367,5 +2367,17 @@
 	"subtitles.lanternring.wild.meteor_rumble": "Ground rumbles",
 	"subtitles.lanternring.wild.well_arm": "Gravity well opens",
 	"subtitles.lanternring.wild.well_hum": "Gravity well hums",
-	"subtitles.lanternring.wild.well_burst": "Gravity well bursts"
+	"subtitles.lanternring.wild.well_burst": "Gravity well bursts",
+	"subtitles.lanternring.siege.horn": "War horn sounds far off",
+	"subtitles.lanternring.siege.drums": "War drums beat",
+	"subtitles.lanternring.siege.ram": "Battering ram strikes",
+	"subtitles.lanternring.siege.roar": "Brute roars",
+	"subtitles.lanternring.siege.slam": "Brute slams the ground",
+	"subtitles.lanternring.siege.snarl": "Dread Runner snarls",
+	"subtitles.lanternring.siege.won": "Victory horn",
+	"subtitles.lanternring.siege.lost": "The city falls",
+	"entity.lanternring.siege_walker": "Siege Rotwalker",
+	"entity.lanternring.siege_runner": "Dread Runner",
+	"entity.lanternring.siege_brute": "Siege Brute",
+	"entity.lanternring.siege_ram": "Battering Ram"
 }
