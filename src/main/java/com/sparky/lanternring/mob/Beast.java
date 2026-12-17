@@ -356,6 +356,11 @@ public class Beast extends PathfinderMob {
 	}
 
 	private void boss(ServerLevel level) {
+		if (com.sparky.lanternring.boss.Bosses.drive(this, level)) {
+			// ⚔ BOSSCOOP: the boss kit runs the fight and its own bar
+			if (bar != null) bar.removeAllPlayers();
+			return;
+		}
 		if (bar == null) return;
 		bar.setProgress(getHealth() / getMaxHealth());
 		if (gazeTicks > 0 && --gazeTicks == 0) gazed = null;

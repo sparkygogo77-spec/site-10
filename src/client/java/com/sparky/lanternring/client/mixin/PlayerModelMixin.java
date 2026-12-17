@@ -52,5 +52,7 @@ public abstract class PlayerModelMixin {
 		com.sparky.lanternring.client.toolkit.ToolPoses.pose((PlayerModel) (Object) this, state);
 		// 🛬 Grab-fly: holding a body out in front, bracing, the slam and the dive.
 		com.sparky.lanternring.flight.slam.client.SlamPoses.pose((PlayerModel) (Object) this, state);
+		// ⚔ Boss co-op: crawling while down, struggling in a boss's grip, breaking free, lifting a teammate.
+		com.sparky.lanternring.client.boss.BossPoses.pose((PlayerModel) (Object) this, state);
 	}
 }

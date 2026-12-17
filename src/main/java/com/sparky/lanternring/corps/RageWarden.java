@@ -31,6 +31,7 @@ public class RageWarden extends Warden {
 
 	@Override
 	protected void customServerAiStep(ServerLevel level) {
+		com.sparky.lanternring.boss.Bosses.drive(this, level);
 		// A warden left calm for a minute digs down and leaves; this one stays.
 		if (!getBrain().hasMemoryValue(MemoryModuleType.DIG_COOLDOWN)) getBrain().setMemoryWithExpiry(MemoryModuleType.DIG_COOLDOWN, Unit.INSTANCE, 1200L);
 		super.customServerAiStep(level);

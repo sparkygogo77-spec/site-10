@@ -47,6 +47,7 @@ public class LanternRing implements ModInitializer {
 		MoveGrace.register();
 		MpBoot.register();
 		MpCleanup.register();
+		com.sparky.lanternring.boss.Bosses.init();
 		com.sparky.lanternring.testview.MpScenarios.register();
 		ModComponents.init();
 		ModParticles.init();

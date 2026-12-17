@@ -103,6 +103,8 @@ public class LanternRingClient implements ClientModInitializer {
 
 		// Updates: check for a newer jar on joining a world; the chat link runs /lanternring update.
 		RingUpdater.init();
+		// ⚔ BOSSCOOP: the boss fight's lines, tells, weak-point marker and the downed player's crawl.
+		com.sparky.lanternring.client.boss.BossClient.init();
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> RingUpdater.onJoin());
 		// Complementary: a Lantern Ring copy of the pack with the corps' own light colours.
 		ShaderPackPatcher.init();

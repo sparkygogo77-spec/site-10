@@ -135,7 +135,13 @@ public abstract class ConstructAlly extends PathfinderMob {
 
 	/** What this construct may go for: hostile mobs (the Brood also hunts what its owner frightened). */
 	protected boolean canHunt(LivingEntity target) {
+		if (wild()) return target instanceof Player p && !p.getAbilities().instabuild && !p.isSpectator();
 		return isBadMob(target);
+	}
+
+	/** ⚔ BOSSCOOP: a wild construct with no owner (a boss): its charge does not run down and it hunts players. */
+	protected boolean wild() {
+		return false;
 	}
 
 	/** The corps whose colour its light takes: the ring's that summoned it. */
@@ -182,9 +188,11 @@ public abstract class ConstructAlly extends PathfinderMob {
 				place = index < 0 ? Formation.Place.ALONE : new Formation.Place(index, group.size());
 				formed(group);
 			}
-			int life = entityData.get(LIFE) - 1;
-			entityData.set(LIFE, life);
-			if (life <= 0) shatter(level);
+			if (!wild()) {
+				int life = entityData.get(LIFE) - 1;
+				entityData.set(LIFE, life);
+				if (life <= 0) shatter(level);
+			}
 		} else if (random.nextInt(3) == 0) {
 			// A little light drifting off it all the time, more as it runs low.
 			Vec3 at = position().add((random.nextDouble() - 0.5) * getBbWidth(), random.nextDouble() * getBbHeight(),
@@ -206,6 +214,8 @@ public abstract class ConstructAlly extends PathfinderMob {
 
 	@Override
 	public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+		// ⚔ BOSSCOOP: a wild one (a boss) has a body: hits take health, as any mob's
+		if (wild()) return super.hurtServer(level, source, amount);
 		if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
 			// /kill and the void.
 			shatter(level);
