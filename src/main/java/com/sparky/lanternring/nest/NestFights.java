@@ -27,6 +27,7 @@ public final class NestFights {
 	private static final class Brood {
 		final long[] lit = {-1, -1};
 		boolean settled, cleared;
+		net.minecraft.world.phys.Vec3 where = net.minecraft.world.phys.Vec3.ZERO;
 	}
 
 	/** Webs closing behind the players: the cells left to fill, and how many are owed. */
@@ -57,6 +58,7 @@ public final class NestFights {
 		for (EggSac s : sacs(level, sac, c)) s.burnNow();
 		if (b.lit[c] >= 0) return;
 		b.lit[c] = level.getGameTime();
+		b.where = sac.position();
 		int other = 1 - c;
 		if (b.lit[other] >= 0 && !b.settled) {
 			b.settled = true;
@@ -123,7 +125,7 @@ public final class NestFights {
 				// Too slow: the other chamber's sacs split and the brood pours out.
 				b.settled = true;
 				int late = 1 - c;
-				for (EggSac s : level.getEntitiesOfClass(EggSac.class, everywhere(level), s -> s.nest() == e.getKey() && (s.chamber() & 1) == late)) s.hatchNow();
+				for (EggSac s : level.getEntitiesOfClass(EggSac.class, new AABB(b.where, b.where).inflate(80, 24, 80), s -> s.nest() == e.getKey() && (s.chamber() & 1) == late)) s.hatchNow();
 			}
 		}
 		for (Iterator<Closing> it = CLOSING.iterator(); it.hasNext(); ) {
@@ -139,10 +141,6 @@ public final class NestFights {
 			}
 			if (c.next >= c.cells.size()) it.remove();
 		}
-	}
-
-	private static AABB everywhere(ServerLevel level) {
-		return new AABB(-3.0e7, level.getMinY(), -3.0e7, 3.0e7, level.getMaxY(), 3.0e7);
 	}
 
 	static void clear() {

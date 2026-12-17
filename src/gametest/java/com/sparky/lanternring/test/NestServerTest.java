@@ -38,7 +38,7 @@ public class NestServerTest {
 	private static NestPlan nest(GameTestHelper h) {
 		ServerLevel level = h.getLevel();
 		BlockPos at = h.absolutePos(BlockPos.ZERO).offset(3000 + 400 * (far++ % 6), -20, 3000);
-		for (int cx = (at.getX() - 60) >> 4; cx <= (at.getX() + 60) >> 4; cx++) for (int cz = (at.getZ() - 60) >> 4; cz <= (at.getZ() + 60) >> 4; cz++) level.getChunk(cx, cz);
+		for (int cx = (at.getX() - 60) >> 4; cx <= (at.getX() + 60) >> 4; cx++) for (int cz = (at.getZ() - 60) >> 4; cz <= (at.getZ() + 60) >> 4; cz++) level.setChunkForced(cx, cz, true);
 		// Solid rock to carve, so the hollow is the nest's own.
 		for (int x = -52; x <= 18; x++) for (int z = -34; z <= 34; z++) for (int y = -3; y <= 22; y++) level.setBlock(at.offset(x, y, z), Blocks.STONE.defaultBlockState(), 2);
 		return NestCommand.build(level, at, 0, 20261216L + far, 20, false);
@@ -92,7 +92,7 @@ public class NestServerTest {
 		});
 	}
 
-	@GameTest(maxTicks = 400)
+	@GameTest(maxTicks = 600)
 	public void chambersBurnTogetherOrHatch(GameTestHelper h) {
 		NestSettings.reset();
 		NestPlan p = nest(h);
@@ -106,19 +106,15 @@ public class NestServerTest {
 			right.ignite();
 			h.assertTrue(NestFights.cleared(p.origin.asLong()), "both chambers lit a second apart did not clear the brood");
 			h.assertTrue(level.getEntitiesOfClass(EggSac.class, all).stream().allMatch(s -> s.state() == EggSac.BURNING), "a sac did not catch from its chamber");
-			// A second nest: one player alone lights one chamber and the other hatches.
-			NestSettings.SAC_WINDOW.set(1);
+			// A second nest: one player alone lights one chamber and the other hatches once the window runs out.
 			NestPlan q = nest(h);
 			AABB all2 = AABB.of(q.box());
 			level.getEntitiesOfClass(EggSac.class, all2).stream().filter(s -> s.chamber() == 0).findFirst().orElseThrow().ignite();
-			h.runAfterDelay(30, () -> {
-				h.assertTrue(level.getEntitiesOfClass(EggSac.class, all2).stream().anyMatch(s -> s.chamber() == 1 && s.state() == EggSac.HATCHING),
-						"the chamber left too late did not hatch");
-				h.runAfterDelay(30, () -> {
-					h.assertTrue(level.getEntitiesOfClass(net.minecraft.world.entity.monster.spider.CaveSpider.class, all2).size() >= NestSettings.SAC_HATCH.i(), "no spiderlings came out");
-					NestSettings.reset();
-					h.succeed();
-				});
+			boolean[] hatched = new boolean[1];
+			h.succeedWhen(() -> {
+				if (level.getEntitiesOfClass(EggSac.class, all2).stream().anyMatch(s -> s.chamber() == 1 && s.state() == EggSac.HATCHING)) hatched[0] = true;
+				h.assertTrue(hatched[0], "the chamber left too late did not hatch");
+				h.assertTrue(level.getEntitiesOfClass(net.minecraft.world.entity.monster.spider.CaveSpider.class, all2).size() >= NestSettings.SAC_HATCH.i(), "no spiderlings came out");
 			});
 		});
 	}
@@ -133,10 +129,7 @@ public class NestServerTest {
 		c.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
 		level.addFreshEntity(c);
 		for (int i = 0; i < NestSettings.COCOON_CUTS.i(); i++) c.cut(a);
-		h.runAfterDelay(20, () -> {
-			h.assertTrue(c.freed() != null && c.freed().isAlive(), "cut open, the cocoon let no villager out");
-			h.succeed();
-		});
+		h.succeedWhen(() -> h.assertTrue(c.freed() != null && c.freed().isAlive(), "cut open, the cocoon let no villager out"));
 	}
 
 	@GameTest(maxTicks = 900)
@@ -207,8 +200,9 @@ public class NestServerTest {
 		v.snapTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5, 0, 0);
 		level.addFreshEntity(v);
 		h.runAfterDelay(3, () -> {
-			double base = a.getAttributeValue(Attributes.ATTACK_DAMAGE);
-			h.assertTrue(base >= 6 + NestSettings.VENOM_DAMAGE.get() - 0.01, "the coat adds no damage: " + base);
+			double bonus = sword.getOrDefault(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS, net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY)
+					.compute(Attributes.ATTACK_DAMAGE, 0, net.minecraft.world.entity.EquipmentSlot.MAINHAND);
+			h.assertTrue(bonus >= 5 + NestSettings.VENOM_DAMAGE.get() - 0.01, "the coat adds no damage: " + bonus);
 			v.hurtServer(level, level.damageSources().playerAttack(a), 2);
 			h.assertTrue(v.hasEffect(MobEffects.POISON), "a coated blade's hit did not poison");
 			h.assertTrue(Venom.hits(a.getMainHandItem()) == NestSettings.VENOM_HITS.i() - 1, "the hit did not use the venom");

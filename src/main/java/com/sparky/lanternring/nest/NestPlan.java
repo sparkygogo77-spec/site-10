@@ -97,6 +97,7 @@ public final class NestPlan {
 	/** What part of the nest a cell (local u, height y over the floor, w) is in, or ROCK. */
 	int part(double u, double y, double w) {
 		if (y < 0) return ROCK;
+		if (sq(u - SHAFT_U) + sq(w - SHAFT_W) <= SHAFT_R * SHAFT_R && y <= shaft) return SHAFT;
 		if (sq((u) / HALL_R) + sq((y - HALL_Y + 4) / HALL_RY) + sq(w / HALL_R) <= 1 && y <= HALL_Y + 10) return HALL;
 		for (int s = -1; s <= 1; s += 2) {
 			if (sq(u / CHAMBER_R) + sq((y - 2.5) / (CHAMBER_R * 0.85)) + sq((w - s * CHAMBER_W) / CHAMBER_R) <= 1) return CHAMBER;
@@ -107,7 +108,6 @@ public final class NestPlan {
 		for (int i = 0; i + 1 < TUNNEL.length; i++) {
 			if (segment(u, y, w, TUNNEL[i][0], TUNNEL[i][1], TUNNEL[i + 1][0], TUNNEL[i + 1][1], TUNNEL_R)) return TUNNEL_CELL;
 		}
-		if (sq(u - SHAFT_U) + sq(w - SHAFT_W) <= SHAFT_R * SHAFT_R && y <= shaft) return SHAFT;
 		return ROCK;
 	}
 
