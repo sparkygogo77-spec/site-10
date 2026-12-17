@@ -265,6 +265,7 @@ public class FallingTree extends Entity {
 		level.playSound(null, mid.x, mid.y, mid.z, ToolSounds.TREE_CRASH, SoundSource.BLOCKS, Math.min(3f, 1.2f + logs() * 0.08f), 0.9f + random.nextFloat() * 0.15f);
 		// The ground shakes for anyone close (a small camera knock is the client's: see ToolkitClient).
 		level.sendParticles(ParticleTypes.POOF, mid.x, mid.y - 0.5, mid.z, 20, 1.5, 0.2, 1.5, 0.02);
+		com.sparky.lanternring.trees.rip.Reactions.felled(level, mid, logs(), this); // 🌳 TREERIP: animals run from the landing
 	}
 
 	private void breakUp(ServerLevel level) {

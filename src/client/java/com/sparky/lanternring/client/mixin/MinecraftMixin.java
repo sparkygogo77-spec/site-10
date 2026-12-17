@@ -23,6 +23,11 @@ public abstract class MinecraftMixin {
 	@Inject(method = "startUseItem", at = @At("HEAD"), cancellable = true)
 	private void lanternring$placeLantern(CallbackInfo ci) {
 		Minecraft mc = (Minecraft) (Object) this;
+		// 🌳 TREERIP: the use button on a tree in the tree zone rips it (and lets a dragged redwood go).
+		if (com.sparky.lanternring.client.trees.rip.TreeRipClient.use(mc)) {
+			ci.cancel();
+			return;
+		}
 		if (LanternPlaceInput.consumesUse(mc) || LanternChargeInput.beforeUse(mc)) ci.cancel();
 		// Right click with a web-shooter is its line (WebShooterClient reads the key itself).
 		else if (com.sparky.lanternring.client.WebShooterClient.ownsRightClick(mc)) ci.cancel();
@@ -32,6 +37,11 @@ public abstract class MinecraftMixin {
 	@Inject(method = "startAttack", at = @At("HEAD"), cancellable = true)
 	private void lanternring$anvilNoAttack(CallbackInfoReturnable<Boolean> cir) {
 		Minecraft mc = (Minecraft) (Object) this;
+		// 🌳 TREERIP: with trees held, the attack button throws one (or swings a dragged redwood).
+		if (com.sparky.lanternring.client.trees.rip.TreeRipClient.attack(mc)) {
+			cir.setReturnValue(false);
+			return;
+		}
 		if (AnvilInput.ownsLeftClick(mc) || DelugeRecallInput.ownsLeftClick(mc) || LanternChargeInput.ownsLeftClick(mc) || LassoFx.picking(mc)
 				|| com.sparky.lanternring.client.CombatInput.ownsLeftClick(mc)
 				|| com.sparky.lanternring.client.zombies.GunInput.ownsLeftClick(mc)
@@ -50,7 +60,8 @@ public abstract class MinecraftMixin {
 		if (AnvilInput.ownsLeftClick(mc) || DelugeRecallInput.ownsLeftClick(mc) || LanternChargeInput.ownsLeftClick(mc) || LassoFx.picking(mc)
 				|| com.sparky.lanternring.client.CombatInput.ownsLeftClick(mc)
 				|| com.sparky.lanternring.client.zombies.GunInput.ownsLeftClick(mc)
-				|| com.sparky.lanternring.client.WebShooterClient.ownsLeftClick(mc)) {
+				|| com.sparky.lanternring.client.WebShooterClient.ownsLeftClick(mc)
+				|| com.sparky.lanternring.client.trees.rip.TreeRipClient.ownsLeftClick(mc)) {
 			if (mc.gameMode != null && mc.gameMode.isDestroying()) mc.gameMode.stopDestroyBlock();
 			ci.cancel();
 		}
