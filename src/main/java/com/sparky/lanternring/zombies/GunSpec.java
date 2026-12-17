@@ -22,6 +22,8 @@ public final class GunSpec extends ZombieNumbers.Weapon implements Cloneable {
 	public String start_mode = "", special;
 	/** 🎯 GUNPLAY: points it costs on a chalk wall (0: worked out from its numbers, {@link com.sparky.lanternring.gunplay.WallChalk#cost}). */
 	public int wall_cost;
+	/** 🔍 VIEWMODEL: when its spent cases come out: "fire" (thrown out each shot) or "reload" (a revolver: they stay in the cylinder until it is opened). */
+	public String ejects = "fire";
 
 	public GunSpec copy() {
 		try {

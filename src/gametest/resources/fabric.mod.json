@@ -44,7 +44,8 @@
 			"com.sparky.lanternring.test.TreeRipServerTest",
 			"com.sparky.lanternring.test.WildPowersServerTest",
 			"com.sparky.lanternring.test.SiegeServerTest",
-			"com.sparky.lanternring.test.MeleeServerTest"
+			"com.sparky.lanternring.test.MeleeServerTest",
+			"com.sparky.lanternring.test.ViewModelServerTest"
 		],
 		"fabric-client-gametest": [
 			"com.sparky.lanternring.test.RingLabTest",
@@ -218,7 +219,8 @@
 			"com.sparky.lanternring.test.TreeRipShotsTest",
 			"com.sparky.lanternring.test.WildPowersShotsTest",
 			"com.sparky.lanternring.test.SiegeShotsTest",
-			"com.sparky.lanternring.test.MeleeShotsTest"
+			"com.sparky.lanternring.test.MeleeShotsTest",
+			"com.sparky.lanternring.test.ViewModelTest"
 		]
 	},
 	"mixins": [

@@ -32,8 +32,7 @@ import org.joml.Vector3f;
  * sights to the middle of the view. A rifle has the other hand under the barrel; the other hand also brings the magazine.
  */
 public final class GunFirstPerson {
-	/** Where the grip sits at rest, in first-person hand space (x right, y up, -z ahead) for a right hand. */
-	private static final Vector3f REST = new Vector3f(0.25f, -0.25f, -0.62f), REST_RIFLE = new Vector3f(0.22f, -0.22f, -0.52f);
+	/** Where the grip sits at rest is {@link com.sparky.lanternring.client.gunbench.ViewModel#rest} now (🔍 VIEWMODEL: centre, right corner, low). */
 	private static final Cut.Quads DOT = Cut.box(1, 1, 1, WoundTex.WHITE, 5);
 	private static final float SIZE = 2f, SIZE_RIFLE = 1.15f;
 
@@ -60,10 +59,11 @@ public final class GunFirstPerson {
 		GunAnim anim = GunModels.anim(now);
 		Rig.Play play = GunModels.play(g.model(), anim, GunModels.rounds(now));
 		boolean right = avatar.mainArm == HumanoidArm.RIGHT;
-		float f = right ? 1 : -1, aim = GunInput.aim(partialTick), size = g.rifle() ? SIZE_RIFLE : SIZE;
+		// 🔍 VIEWMODEL: a bigger gun by default, times this player's size for it (gun lab, View).
+		float f = right ? 1 : -1, aim = GunInput.aim(partialTick), size = (g.rifle() ? SIZE_RIFLE : SIZE) * com.sparky.lanternring.client.gunbench.ViewModel.size(spec);
 
 		// At rest the gun points a touch in, so its line crosses the middle far off; aiming, its sights are on the line of sight.
-		Vector3f at = new Vector3f(g.rifle() ? REST_RIFLE : REST).lerp(eye(g, sight, size), aim);
+		Vector3f at = com.sparky.lanternring.client.gunbench.ViewModel.rest(spec, g.rifle()).lerp(eye(g, sight, size), aim);
 		// 🎯 GUNFEEL (J, 16 Dec): breath, steps and the mouse move the gun, never the aim; down the sights almost nothing.
 		Sway sw = Sway.step(mc, aim);
 		at.add(sw.x * f, sw.y, 0);
@@ -79,8 +79,11 @@ public final class GunFirstPerson {
 		at.add((g.rifle() ? -0.06f : -0.1f) * lift, (g.rifle() ? 0.07f : 0.15f) * lift, (g.rifle() ? -0.06f : -0.1f) * lift);
 		// From the hip the barrel points at what the crosshair is on, so its line always comes back to dead centre.
 		float far = Sway.far(mc), inward = (float) Math.toDegrees(Math.atan2(Math.abs(at.x), far)), upward = (float) Math.toDegrees(Math.atan2(-at.y, far));
-		float pitch = (GunKick.up() - equip * 25 + (1 - aim) * upward + sw.pitch) * Mth.DEG_TO_RAD, yaw = f * ((1 - aim) * inward + GunKick.side()) * Mth.DEG_TO_RAD + sw.yaw * Mth.DEG_TO_RAD,
-				roll = f * ((1 - aim) * 2 - GunKick.roll()) * Mth.DEG_TO_RAD + sw.roll * Mth.DEG_TO_RAD;
+		// 🔍 VIEWMODEL: the look-over (the inspect key): brought in and turned to show one side, rolled over to show the other, put back.
+		Inspect look = Inspect.of(mc, anim, partialTick, aim);
+		at.add(look.x * f, look.y, look.z);
+		float pitch = (GunKick.up() - equip * 25 + (1 - aim) * upward + sw.pitch + look.pitch) * Mth.DEG_TO_RAD, yaw = f * ((1 - aim) * inward + GunKick.side() + look.yaw) * Mth.DEG_TO_RAD + sw.yaw * Mth.DEG_TO_RAD,
+				roll = f * ((1 - aim) * 2 - GunKick.roll() + look.roll) * Mth.DEG_TO_RAD + sw.roll * Mth.DEG_TO_RAD;
 		// For a left hand only where it is and how it leans are mirrored; the gun itself stays as it was made.
 		Matrix4f m = new Matrix4f().translation(at.x * f, at.y, at.z).rotateY(yaw).rotateX(pitch).rotateZ(roll).rotateY(Mth.HALF_PI).scale(size).translate(-g.grip().x, -g.grip().y, -g.grip().z);
 		poseStack.pushPose();
@@ -92,14 +95,16 @@ public final class GunFirstPerson {
 		// The hand round the grip: under the slide, the forearm coming up from the corner.
 		Vector3f fist = m.transformPosition(new Vector3f(g.grip().x + 0.02f, g.grip().y - (g.rifle() ? 0.06f : 0.035f), 0));
 		fist.x *= f;
-		arm(avatar, right, fist, new Vector3f(fist).add(Mth.lerp(aim, 0.2f, 0.42f), Mth.lerp(aim, -0.42f, -0.5f), 0.6f), new Vector3f(0.75f, 0.65f, 0), poseStack, collector, light);
+		// 🔍 VIEWMODEL: a smaller hand by default (gun lab, View: Hand size), drawn smaller about the fist so it stays on the grip.
+		float handSize = com.sparky.lanternring.client.gunbench.ViewModel.hand(spec);
+		arm(avatar, right, fist, new Vector3f(fist).add(Mth.lerp(aim, 0.2f, 0.42f), Mth.lerp(aim, -0.42f, -0.5f), 0.6f), new Vector3f(0.75f, 0.65f, 0), handSize, poseStack, collector, light);
 
 		// The other one: under a rifle's barrel, and on the magazine while it reloads.
 		if (!g.rifle() && on <= 0.01f) return true;
 		Vector3f other = g.rifle() ? m.transformPosition(new Vector3f(g.fore()).add(0.02f, -0.085f, 0)) : new Vector3f(-0.3f * f, -0.95f, -0.5f);
 		if (on > 0) other.lerp(m.transformPosition(g.model().nodeAt("g_mag", play).add(0, g.rifle() ? -0.12f : -0.08f, 0)), on);
 		other.x *= -f;
-		arm(avatar, !right, other, new Vector3f(other).add(0.42f, -0.4f, 0.4f), new Vector3f(0.5f, -0.8f, 0.2f), poseStack, collector, light);
+		arm(avatar, !right, other, new Vector3f(other).add(0.42f, -0.4f, 0.4f), new Vector3f(0.5f, -0.8f, 0.2f), handSize, poseStack, collector, light);
 		return true;
 	}
 
@@ -186,13 +191,41 @@ public final class GunFirstPerson {
 		return x * x * (3 - 2 * x);
 	}
 
+	/**
+	 * 🔍 VIEWMODEL: the look-over, played on every gun whether its model has a {@code g_inspect} clip or not (one that has plays
+	 * it on top). The gun comes in toward the middle and turns to show its left side, rolls over to show its top and right side,
+	 * then goes back. Aiming cuts it off at once, so the sights are never late.
+	 */
+	public record Inspect(float x, float y, float z, float yaw, float pitch, float roll) {
+		static final Inspect NONE = new Inspect(0, 0, 0, 0, 0, 0);
+
+		/** How far through the look-over the gun in hand is: 0 to 1, or -1 when it is not being looked over. */
+		public static float through(Minecraft mc, GunAnim a, float partial) {
+			if (a.clip() != GunAnim.INSPECT || mc.level == null || a.ticks() <= 0) return -1;
+			float t = mc.level.getGameTime() % 1_000_000 + partial - a.start() % 1_000_000;
+			float f = t / a.ticks();
+			return f < 0 || f >= 1 ? -1 : f;
+		}
+
+		static Inspect of(Minecraft mc, GunAnim a, float partial, float aim) {
+			float p = through(mc, a, partial);
+			if (p < 0 || aim >= 0.99f) return NONE;
+			float k = (1 - aim) * smooth(p / 0.16f) * smooth((1 - p) / 0.16f);
+			// Left side first, then over onto its back to show the top and the right.
+			float over = smooth((p - 0.42f) / 0.2f) * smooth((0.86f - p) / 0.12f);
+			float side = 1 - over;
+			float sway = Mth.sin(p * Mth.PI * 3) * 1.5f;
+			return new Inspect(-0.13f * k, 0.05f * k, 0.1f * k, k * (side * 48 - over * 18 + sway), k * (side * -6 + over * 14), k * (side * 22 - over * 62));
+		}
+	}
+
 	/** One arm from its elbow to its fist, both as for a right hand. */
-	private static void arm(AvatarRenderState avatar, boolean right, Vector3f fist, Vector3f elbow, Vector3f back, PoseStack poseStack, SubmitNodeCollector collector, int light) {
+	private static void arm(AvatarRenderState avatar, boolean right, Vector3f fist, Vector3f elbow, Vector3f back, float scale, PoseStack poseStack, SubmitNodeCollector collector, int light) {
 		AvatarRenderer<?> renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(avatar);
 		ModelPart part = right ? renderer.getModel().rightArm : renderer.getModel().leftArm;
 		part.resetPose();
 		poseStack.pushPose();
-		RingFirstPerson.aimArm(poseStack, part, right, avatar.skin.model() == PlayerModelType.SLIM, 0, 0, fist, elbow, back);
+		RingFirstPerson.aimArm(poseStack, part, right, avatar.skin.model() == PlayerModelType.SLIM, 0, 0, fist, elbow, back, scale);
 		Identifier skin = avatar.skin.body().texturePath();
 		if (right) renderer.renderRightHand(poseStack, collector, light, skin, avatar.showRightSleeve);
 		else renderer.renderLeftHand(poseStack, collector, light, skin, avatar.showLeftSleeve);
